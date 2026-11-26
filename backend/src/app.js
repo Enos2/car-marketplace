@@ -6,6 +6,7 @@
 //   environment file, then builds the Express app with the full
 //   security stack in this order:
 //
+//     0. Request ID (X-Request-Id) and one access-log line per request
 //     1. Helmet security headers (strict API CSP, HSTS in production)
 //     2. CORS allow-list (exact origins from CLIENT_URL, never "*")
 //     3. Body parsers with small size limits, cookie parser
@@ -45,6 +46,7 @@ const errorHandler = require('./middleware/errorHandler');
 const { attachUser } = require('./middleware/auth');
 const { csrfProtection } = require('./middleware/csrf');
 const { sanitizeBody } = require('./middleware/validate');
+const requestContext = require('./middleware/requestContext');
 const logger = require('./utils/logger');
 const viewingSweepCron = require('./jobs/viewingSweepCron');
 const auctionSweepCron = require('./jobs/auctionSweepCron');
@@ -59,6 +61,9 @@ app.disable('x-powered-by');
 if (env.isProd) {
   app.set('trust proxy', 1);
 }
+
+// ---- 0. Request ID and access log -----------------------------
+app.use(requestContext);
 
 // ---- 1. Security headers --------------------------------------
 // This server only returns JSON and image files, so the CSP is
@@ -97,7 +102,7 @@ app.use(
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
-    exposedHeaders: ['RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After'],
+    exposedHeaders: ['RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After', 'X-Request-Id'],
     maxAge: 600,
   })
 );
@@ -115,7 +120,7 @@ app.use(
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Too many requests. Please slow down.' },
-    skip: (req) => req.path === '/api/health',
+    skip: (req) => req.path === '/api/health' || req.path === '/api/ready',
   })
 );
 

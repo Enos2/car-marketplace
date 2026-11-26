@@ -5,6 +5,16 @@
 //   Single mount point for all Rotavo Motors API routers. CSRF
 //   protection, rate limiting and user lookup are applied before
 //   this router in app.js.
+//
+//   Two health checks, for two different jobs:
+//     GET /api/health  LIVENESS. Always 200 while the process is up.
+//                      Point the host's "restart if unhealthy" check
+//                      here, so a short database outage does not make
+//                      the host restart a perfectly good server.
+//     GET /api/ready   READINESS. 200 only when the database answers a
+//                      ping, otherwise 503. Point uptime monitors and
+//                      load balancers here.
+//   Both are deliberately minimal: no versions, uptime or host details.
 // =============================================================
 
 'use strict';
@@ -40,10 +50,25 @@ const { inquiryLimiter, bookingLimiter } = require('../middleware/rateLimiters')
 
 const router = express.Router();
 
-// Health
-router.get('/health', async (req, res) => {
-  // Deliberately minimal: no uptime, versions or host details.
-  const dbOk = mongoose.connection.readyState === 1;
+// Liveness: the process is running. Reports the database state but never fails on it.
+router.get('/health', (req, res) => {
+  res.status(200).json({
+    ok: true,
+    db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+  });
+});
+
+// Readiness: the database actually answers.
+router.get('/ready', async (req, res) => {
+  let dbOk = false;
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await mongoose.connection.db.admin().ping();
+      dbOk = true;
+    } catch (err) {
+      dbOk = false;
+    }
+  }
   res.status(dbOk ? 200 : 503).json({
     ok: dbOk,
     db: dbOk ? 'connected' : 'disconnected',

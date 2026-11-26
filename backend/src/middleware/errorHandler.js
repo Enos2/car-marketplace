@@ -7,9 +7,12 @@
 //   JSON responses. Never leaks stack traces, query details or
 //   database values in production.
 //
-//   Response shape: { error: string, code?: string, details?: any }
+//   Response shape: { error: string, code?: string, details?: any,
+//   requestId?: string }
 //   `code` is a stable machine-readable value (for example
 //   CSRF_INVALID, MFA_REQUIRED) that the frontend can react to.
+//   `requestId` matches the X-Request-Id header and the server log
+//   line, so a user can quote it and support can find the failure.
 // =============================================================
 
 'use strict';
@@ -75,6 +78,7 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
 
   if (status >= 500) {
     logger.error('Unhandled request error', {
+      requestId: req.id,
       message: err.message,
       stack: env.isDev ? err.stack : undefined,
       path: req.originalUrl ? req.originalUrl.split('?')[0] : '',
@@ -87,6 +91,7 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
   const body = { error: message };
   if (code) body.code = code;
   if (details) body.details = details;
+  if (req.id) body.requestId = req.id;
   if (env.isDev && status >= 500) body.stack = err.stack;
 
   res.status(status).json(body);

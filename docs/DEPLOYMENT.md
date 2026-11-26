@@ -1,0 +1,172 @@
+<!--
+=============================================================
+FILE: docs/DEPLOYMENT.md
+=============================================================
+Purpose:
+  Step-by-step guide to putting the Rotavo Motors backend into
+  production, plus a launch checklist and the known limits.
+=============================================================
+-->
+
+# Rotavo Motors: deployment guide
+
+The web app is on Firebase Hosting (`https://rotavo-motors.web.app`). The API is a Node/Express server (for example on Render) talking to MongoDB (for example Atlas) and an S3-compatible bucket for photos.
+
+Everything below is for the **API** unless it says otherwise.
+
+---
+
+## 1. Before you deploy
+
+You need:
+
+| Thing | Why |
+|---|---|
+| A MongoDB database (Atlas or other) | Stores everything. Create a database user for the app only. |
+| An S3-compatible bucket (Cloudflare R2, AWS S3, Backblaze B2) | Stores listing photos. The server's own disk is wiped on most hosts, so photos would vanish. |
+| An email provider (SMTP) | Sends email verification, password reset and security alerts. |
+| A host for the API (Render, Railway, a VPS) | Runs `npm start`. |
+
+---
+
+## 2. Environment variables
+
+Set these in your host's dashboard. Never commit a real `.env` file. Every variable is explained in `.env.example`.
+
+**Generate each secret separately** (all different, at least 32 characters):
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+**Must be set in production**
+
+| Variable | Value |
+|---|---|
+| `NODE_ENV` | `production` |
+| `PORT` | whatever the host gives you (often set for you) |
+| `CLIENT_URL` | `https://rotavo-motors.web.app` (exact origin, no trailing slash; comma separate several) |
+| `MONGODB_URI` | your connection string |
+| `JWT_ACCESS_SECRET` | random secret 1 |
+| `SESSION_SECRET` | random secret 2 (different from 1) |
+| `RECEIPT_SIGNED_URL_SECRET` | random secret 3 |
+| `MFA_ENCRYPTION_KEY` | 64 hex characters (random secret 4) |
+| `COOKIE_SAMESITE` | `none` (web app and API are on different sites; the server then forces secure cookies) |
+| `STORAGE_DRIVER` | `s3` |
+| `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_BASE_URL` | from your bucket (`S3_ENDPOINT` too for R2/B2) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | from your email provider |
+
+The server **refuses to start** in production if a secret is a placeholder or under 16 characters, and it prints warnings if a secret is under 32 characters, two secrets are identical, local storage is used, or `CLIENT_URL` is not HTTPS. Read the start-up log after every deploy.
+
+**Install the optional packages** you use. They are loaded only when needed:
+
+```bash
+npm install            # installs optionalDependencies too (nodemailer, @aws-sdk/client-s3)
+```
+
+**Email warning:** in production, if SMTP is not configured, emails are silently not sent. People then cannot reset a forgotten password. Do **not** set `REQUIRE_VERIFIED_EMAIL=true` until email delivery works.
+
+**Frontend** (build-time, in `frontend/.env.production`):
+
+```
+VITE_API_URL=https://YOUR-API-HOST/api
+```
+
+If your API address changes, also update `connect-src` in `frontend/firebase.json`, otherwise the browser will block the calls.
+
+---
+
+## 3. First deploy
+
+1. **Deploy the API** with start command `npm start` from the `backend` folder (build command `npm install`).
+2. **Point your host's health check at `/api/health`.** This is the *liveness* check: it stays 200 while the process is up, so a short database outage does not cause restarts.
+3. **Point uptime monitoring at `/api/ready`.** This is the *readiness* check: it returns 503 when the database does not answer.
+4. **Create the database indexes** (see section 4).
+5. **Create the first admin** (see section 5).
+6. **Deploy the frontend:** `cd frontend && npm run build && firebase deploy`.
+7. Open the site, sign in as the admin, and set up two-factor authentication when asked.
+
+---
+
+## 4. Database indexes
+
+Searches, bids and the "one booking per time slot" protection depend on indexes. Check them against the real database before a release:
+
+```bash
+cd backend
+node scripts/syncIndexes.js            # report only: changes nothing
+node scripts/syncIndexes.js --apply    # create the missing indexes
+```
+
+`--apply` only **creates** indexes. Dropping indexes that are not in the code needs the extra flag `--drop-extra`, so read the report first. If a unique index cannot be built because existing data breaks the rule, the script prints the error and carries on with the other collections.
+
+If you migrated old data, also run once: `node scripts/backfillSlotKeys.js`.
+
+---
+
+## 5. First administrator
+
+The development seed refuses to run in production, so use this instead:
+
+```bash
+cd backend
+node scripts/createAdmin.js --email you@example.com --name "Your Name"
+```
+
+- The script prints a random temporary password **once**. Or set `ADMIN_PASSWORD` in the environment to choose your own (14+ characters, upper case, lower case, a number). The password is never accepted as a command-line argument.
+- If the email already has an account, nothing changes. Add `--promote` to make that existing user an admin. Their password is not touched.
+- Administrators must use two-factor authentication when `ADMIN_REQUIRE_MFA` is on (the default in production).
+
+---
+
+## 6. Launch checklist
+
+Tick every line before you tell anyone the site is live.
+
+**Secrets and access**
+- [ ] Four different random secrets set; none are the placeholder values.
+- [ ] No `.env` file is committed. `git log -p -- .env` shows nothing.
+- [ ] The MongoDB user can only reach the app's database. Network access is limited to your host where possible.
+- [ ] If you can, give the app's database user **no update or delete rights** on the `auditlogs` collection (the app already refuses to edit it; this adds a second lock).
+
+**Photos and email**
+- [ ] `STORAGE_DRIVER=s3` and a test upload survives a redeploy.
+- [ ] A test password-reset email arrives.
+
+**Behaviour**
+- [ ] Start-up log shows **no** `[env] WARNING` lines.
+- [ ] `https://YOUR-API/api/ready` returns `{"ok":true,"db":"connected"}`.
+- [ ] Sign in works from the live site (cookies are accepted across the two domains).
+- [ ] Admin account has two-factor set up. A second admin exists so you cannot lock yourself out.
+- [ ] A test listing goes through: create, submit, approve, appears on the site.
+- [ ] `npm run audit:prod` in `backend` shows no high or critical problems.
+
+**Backups**
+- [ ] Automatic database backups are switched on, and you have restored one to a test database at least once.
+
+---
+
+## 7. Running it day to day
+
+- **Find a problem a user reports.** Every response has an `X-Request-Id` header, and error responses include a `requestId`. Ask the user for it (or find it in the browser's network tab) and search your logs for that value. Logs are one JSON line per request: method, path, status, time in ms. They never contain request bodies, cookies or IP addresses.
+- **Closing accounts.** Users can export their data and close their own account from the API (`GET /api/account/export`, `POST /api/account/delete`). Closing erases personal details and photos. Audit-log lines (which include IP addresses) are kept on purpose as a security record.
+- **Moderation.** The admin listing queue can be sorted by risk (`?sort=risk`) and filtered (`?risk=high`). The score is advice only; a person decides.
+- **Rotating a secret.** Changing `SESSION_SECRET` or `JWT_ACCESS_SECRET` will invalidate sign-in and security cookies, so expect every user to have to sign in again. Changing `MFA_ENCRYPTION_KEY` makes existing two-factor secrets unreadable, so those users would need to set two-factor up again. Plan these changes for a quiet time and test on a copy first.
+
+---
+
+## 8. Known limits (read these)
+
+1. **Run exactly one API instance for now.** Rate limits are counted in the server's memory and the background jobs (viewing and auction sweeps) run inside the server. Several instances would each keep their own counts, so limits would be weaker, and jobs would run more than once. Moving rate limits to Redis and the jobs to a single worker is the step before scaling out.
+2. **Free hosting sleeps.** On many free plans the server is stopped after a quiet period, and the first request afterwards can take 30+ seconds. Use a paid plan that stays running for a real launch.
+3. **Paid viewings are switched off in code** (`PAID_VIEWINGS_ENABLED=false`). Do not turn this on until a payment provider, signed webhooks, refunds and reconciliation are built and tested. Mount any payment webhook **before** the CSRF check in `app.js` (a note is there).
+4. **Prices are not converted between currencies** in search alerts, compare highlights and similar listings. They only compare listings in the same currency.
+5. **Account closing is blocked** while a user has a live or unsettled auction or a booked viewing. This is on purpose, so other people are not left hanging.
+
+---
+
+<!--
+=============================================================
+END OF FILE: docs/DEPLOYMENT.md
+=============================================================
+-->

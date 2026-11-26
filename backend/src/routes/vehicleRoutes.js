@@ -2,7 +2,7 @@
 // FILE: backend/src/routes/vehicleRoutes.js
 // =============================================================
 // Purpose:
-//   Vehicle routes. Public reads (list, compare, detail), protected
+//   Vehicle routes. Public reads (list, compare, detail, similar), protected
 //   seller writes, image upload, favorite toggle.
 // =============================================================
 
@@ -12,6 +12,7 @@ const express = require('express');
 const {
   listVehicles,
   compareVehicles,
+  getSimilarVehicles,
   getVehicleById,
   createVehicle,
   updateVehicle,
@@ -37,6 +38,7 @@ const router = express.Router();
 router.get('/', listVehicles);
 // Must be registered before '/:id', or "compare" would be read as an id.
 router.get('/compare', compareVehicles);
+router.get('/:id/similar', idRule, validate, getSimilarVehicles);
 router.get('/:id', idRule, validate, getVehicleById);
 
 // ----- Seller writes -----------------------------------------

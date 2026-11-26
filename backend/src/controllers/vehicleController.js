@@ -13,6 +13,10 @@
 //   mileage, newest year). Price is only highlighted when every car
 //   is priced in the same currency.
 //
+//   Similar: GET /api/vehicles/:id/similar returns up to 6 other
+//   live listings ranked by how alike they are (make, model, body
+//   type, price, year, fuel, county), same currency only.
+//
 //   Alerts and risk: lowering the price of a live listing alerts the
 //   buyers who favourited it. Submitting a listing for review stores
 //   an advisory risk score for moderators (listingRiskService).
@@ -286,6 +290,72 @@ const compareVehicles = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * How alike two listings are, as a score (higher = more alike).
+ * Make and model matter most, then body type, price closeness, year,
+ * fuel and location. Pure function.
+ */
+function similarityScore(base, other) {
+  const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.trim().toLowerCase() === b.trim().toLowerCase();
+  let score = 0;
+  if (same(base.make, other.make)) score += 3;
+  if (same(base.make, other.make) && same(base.model, other.model)) score += 3;
+  if (same(base.bodyType, other.bodyType)) score += 2;
+  if (same(base.fuelType, other.fuelType)) score += 1;
+  if (same(base.location && base.location.county, other.location && other.location.county)) score += 1;
+
+  const yearGap = Math.abs(Number(base.year) - Number(other.year));
+  if (yearGap <= 2) score += 2;
+  else if (yearGap <= 5) score += 1;
+
+  const p1 = Number(base.priceAmount);
+  const p2 = Number(other.priceAmount);
+  if (base.priceCurrency === other.priceCurrency && p1 > 0 && p2 > 0) {
+    const gap = Math.abs(p1 - p2) / p1;
+    if (gap <= 0.15) score += 2;
+    else if (gap <= 0.3) score += 1;
+  }
+  return score;
+}
+
+const SIMILAR_LIMIT = 6;
+
+const getSimilarVehicles = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
+
+  const base = await Vehicle.findOne({ _id: id, status: 'published' })
+    .select('make model year bodyType fuelType priceAmount priceCurrency location.county')
+    .lean();
+  if (!base) throw ApiError.notFound('Vehicle not found');
+
+  // Same make, OR same body type at a similar price. Currency must match
+  // because we do not convert here.
+  const lowPrice = Math.floor(base.priceAmount * 0.7);
+  const highPrice = Math.ceil(base.priceAmount * 1.3);
+  const candidates = await Vehicle.find({
+    _id: { $ne: base._id },
+    status: 'published',
+    priceCurrency: base.priceCurrency,
+    $or: [
+      { make: base.make },
+      { bodyType: base.bodyType, priceAmount: { $gte: lowPrice, $lte: highPrice } },
+    ],
+  })
+    .sort({ featured: -1, createdAt: -1 })
+    .limit(40)
+    .populate('seller', 'name role verificationStatus')
+    .lean();
+
+  const ranked = candidates
+    .map((v) => ({ v, score: similarityScore(base, v) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, SIMILAR_LIMIT)
+    .map((x) => toPublic(x.v));
+
+  res.json({ data: ranked });
+});
+
 const getVehicleById = asyncHandler(async (req, res) => {
   const { id } = req.params;
   if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
@@ -522,6 +592,7 @@ const toggleFavorite = asyncHandler(async (req, res) => {
 module.exports = {
   listVehicles,
   compareVehicles,
+  getSimilarVehicles,
   getVehicleById,
   createVehicle,
   updateVehicle,
@@ -533,6 +604,7 @@ module.exports = {
   // exported for tests and other controllers
   _internal: {
     pickWritable, buildPublicFilter, toPublic, forOwner, stripImages, parseCompareIds, buildHighlights,
+    similarityScore,
   },
 };
 
