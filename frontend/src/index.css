@@ -2,29 +2,66 @@
    FILE: frontend/src/index.css
    =============================================================
    Purpose:
-     White page, red primary, black footer. Theme tokens must be
-     inside @theme { } so Tailwind v4 generates the utilities
-     (bg-brand-500, text-brand-500, border-brand-500, etc.).
+     Rotavo Motors design system, art direction "Modern Motorhouse":
+       - Graphite surfaces for the header, hero, footer, admin shell
+       - Warm ivory page background
+       - Vermilion for primary actions and active states
+       - Champagne as a small premium accent (featured / verified)
+       - Slate for quiet text
+
+     Theme tokens live inside @theme { } so Tailwind v4 generates the
+     utilities (bg-brand-500, text-graphite-900, border-champagne ...).
+     The existing "brand-*" names are kept on purpose: every page that
+     already uses bg-brand-500 / text-brand-500 picks up the new colour
+     without being edited.
+
+     Contrast (WCAG AA, 4.5:1 for normal text):
+       brand-500 #C93826  on white 5.2:1, on ivory 4.7:1
+       white on brand-500 5.2:1
+       --color-vermilion #E24A35 is for dark graphite backgrounds only.
+
+     Fonts: Sora (display) and Inter (interface). Two families only.
    ============================================================= */
 
 @import "tailwindcss";
 
 /* ---------- Theme tokens (Tailwind v4) ---------- */
 @theme {
-  --color-brand-50:  #fef2f2;
-  --color-brand-100: #fee2e2;
-  --color-brand-500: #dc1e1e;
-  --color-brand-600: #c41a1a;
-  --color-brand-700: #a31515;
-  --color-brand-hover: #c41a1a;
-  --color-brand-ring: rgba(220, 30, 30, 0.35);
+  /* Action colour (kept under the legacy "brand" name) */
+  --color-brand-50:  #fdf1ee;
+  --color-brand-100: #fad9d3;
+  --color-brand-500: #c93826;
+  --color-brand-600: #b02f1f;
+  --color-brand-700: #8e2518;
+  --color-brand-hover: #b02f1f;
+  --color-brand-ring: rgba(201, 56, 38, 0.35);
 
-  --color-success: #059669;
-  --color-warning: #d97706;
+  /* Bright vermilion: only on dark graphite surfaces */
+  --color-vermilion: #e24a35;
+
+  /* Surfaces */
+  --color-graphite-950: #0f1318;
+  --color-graphite-900: #15191f;
+  --color-graphite-800: #20262e;
+  --color-graphite-700: #2f3742;
+  --color-graphite-600: #444d5a;
+  --color-ivory: #f6f5f2;
+  --color-ivory-200: #ecebe6;
+
+  /* Accents and text */
+  --color-champagne: #c59a55;
+  --color-champagne-dark: #8a6a2e;
+  --color-slate: #68717d;
+
+  /* Status */
+  --color-success: #0f7a55;
+  --color-warning: #b45309;
   --color-danger: #b91c1c;
 
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, "Helvetica Neue", sans-serif;
+  --font-display: "Sora", "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
 }
 
 /* ---------- Base ---------- */
@@ -32,37 +69,219 @@ html {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-ivory);
+  color: var(--color-graphite-900);
 }
 
 h1, h2, h3 {
+  font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 h4 {
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   font-size: 0.75rem;
 }
 
-/* Section title with red underline */
+/* Skip link: first thing a keyboard user can tab to */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  background: var(--color-graphite-900);
+  color: #fff;
+  padding: 0.75rem 1.25rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* ---------- Typography helpers ---------- */
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-champagne);
+}
+.eyebrow-dark {
+  color: var(--color-champagne-dark);
+}
+
+/* Section title with a small champagne rule */
 .section-title {
   position: relative;
   display: inline-block;
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.6rem;
 }
 .section-title::after {
   content: '';
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 3rem;
+  width: 2.5rem;
   height: 3px;
-  background: #dc1e1e;
+  background: var(--color-champagne);
 }
 
-/* Reveal animation */
+/* ---------- Buttons: one dominant action per view ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 10px;
+  padding: 0.7rem 1.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--color-brand-500);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-brand-600);
+}
+.btn-dark {
+  background: var(--color-graphite-900);
+  color: #fff;
+}
+.btn-dark:hover:not(:disabled) {
+  background: var(--color-graphite-700);
+}
+.btn-outline {
+  background: transparent;
+  color: var(--color-graphite-900);
+  border: 1.5px solid var(--color-graphite-900);
+}
+.btn-outline:hover:not(:disabled) {
+  background: var(--color-graphite-900);
+  color: #fff;
+}
+.btn-outline-light {
+  background: transparent;
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+}
+.btn-outline-light:hover:not(:disabled) {
+  background: #fff;
+  color: var(--color-graphite-900);
+}
+
+/* ---------- Forms ---------- */
+.label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-graphite-700);
+}
+.field {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #d4d4d8;
+  background: #fff;
+  padding: 0.7rem 0.85rem;
+  font-size: 0.9rem;
+  color: var(--color-graphite-900);
+}
+.field::placeholder {
+  color: #8b8f97;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 3px var(--color-brand-ring);
+}
+.field-hint {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--color-slate);
+}
+
+/* ---------- Surfaces ---------- */
+.card {
+  background: #fff;
+  border: 1px solid var(--color-ivory-200);
+  border-radius: 12px;
+}
+.panel-dark {
+  background: var(--color-graphite-900);
+  color: #fff;
+  border-radius: 12px;
+}
+
+.notice {
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  border: 1px solid;
+}
+.notice-error   { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.notice-success { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.notice-info    { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+.notice-warn    { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+/* ---------- Badges: each one has a defined meaning ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.badge-new      { background: var(--color-brand-500); color: #fff; }
+.badge-used     { background: var(--color-graphite-900); color: #fff; }
+.badge-featured { background: var(--color-champagne); color: var(--color-graphite-950); }
+.badge-verified { background: #ecfdf5; color: #065f46; }
+.badge-pending  { background: #fffbeb; color: #92400e; }
+.badge-sold     { background: #e4e4e7; color: #3f3f46; }
+
+/* ---------- Loading skeleton ---------- */
+.skeleton {
+  background: linear-gradient(90deg, #ebeae5 25%, #f6f5f2 37%, #ebeae5 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+  border-radius: 8px;
+}
+@keyframes skeleton-shimmer {
+  0%   { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+/* ---------- Hero ---------- */
+.hero-bg {
+  background:
+    linear-gradient(105deg, rgba(15, 19, 24, 0.96) 0%, rgba(15, 19, 24, 0.82) 48%, rgba(15, 19, 24, 0.55) 100%),
+    url('/hero-road.svg') center / cover no-repeat;
+  background-color: var(--color-graphite-900);
+}
+
+/* ---------- Reveal animation ---------- */
 .reveal {
   opacity: 0;
   transform: translateY(12px);
@@ -84,12 +303,18 @@ h4 {
     scroll-behavior: auto !important;
   }
   .reveal { opacity: 1; transform: none; }
+  .skeleton { animation: none; }
 }
 
+/* ---------- Keyboard focus: always visible ---------- */
 :focus-visible {
-  outline: 2px solid #dc1e1e;
+  outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
   border-radius: 6px;
+}
+.on-dark :focus-visible,
+.panel-dark :focus-visible {
+  outline-color: var(--color-champagne);
 }
 
 @media (min-width: 768px) {
