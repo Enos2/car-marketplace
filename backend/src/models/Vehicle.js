@@ -2,7 +2,11 @@
 // FILE: backend/src/models/Vehicle.js
 // =============================================================
 // Purpose:
-//   Mongoose schema for a vehicle listing (spec §6).
+//   Mongoose schema for a vehicle listing (spec §6). Rotavo Motors
+//   additions: per-image thumbnail URL, content hash and perceptual
+//   hash (used to flag the same photo reused across sellers), and
+//   a flags block that moderators can see (duplicate photos plus an
+//   advisory risk score and the reasons behind it).
 // =============================================================
 
 'use strict';
@@ -27,10 +31,14 @@ const vehicleImageSchema = new Schema(
   {
     storageKey: { type: String, required: true },
     url: { type: String, required: true },
+    thumbUrl: { type: String, default: '' },
     width: { type: Number, default: 0 },
     height: { type: Number, default: 0 },
     sizeBytes: { type: Number, default: 0 },
     mimeType: { type: String, default: '' },
+    // Fingerprints for fraud detection (not exposed to the public UI).
+    sha256: { type: String, default: '' },
+    phash: { type: String, default: '' },
     isPrimary: { type: Boolean, default: false },
     order: { type: Number, default: 0 },
   },
@@ -96,6 +104,29 @@ const vehicleSchema = new Schema(
       reason: { type: String, trim: true, default: '' },
     },
 
+    // Automated fraud signals shown to moderators.
+    flags: {
+      duplicateImage: { type: Boolean, default: false },
+      duplicateOf: { type: [{ type: Schema.Types.ObjectId, ref: 'Vehicle' }], default: [] },
+      // Scam/quality score from listingRiskService (0-100). Advisory only.
+      riskScore: { type: Number, default: 0, min: 0, max: 100, index: true },
+      riskLevel: { type: String, enum: ['low', 'medium', 'high'], default: 'low' },
+      riskReasons: {
+        type: [
+          new Schema(
+            {
+              code: { type: String, required: true },
+              message: { type: String, default: '' },
+              points: { type: Number, default: 0 },
+            },
+            { _id: false }
+          ),
+        ],
+        default: [],
+      },
+      riskAssessedAt: { type: Date, default: null },
+    },
+
     stats: {
       views: { type: Number, default: 0 },
       favorites: { type: Number, default: 0 },
@@ -118,6 +149,7 @@ vehicleSchema.index({
   description: 'text',
 });
 
+vehicleSchema.index({ 'images.phash': 1 });
 vehicleSchema.index({ status: 1, publishedAt: -1 });
 vehicleSchema.index({ status: 1, featured: 1, publishedAt: -1 });
 vehicleSchema.index({ status: 1, make: 1, model: 1 });

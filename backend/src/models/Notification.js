@@ -1,0 +1,60 @@
+// =============================================================
+// FILE: backend/src/models/Notification.js
+// =============================================================
+// Purpose:
+//   In-app notification for a user (new enquiry, listing decision,
+//   outbid alert, viewing booked, auction result, saved-search match,
+//   price drop, security alert).
+//   Notifications older than 180 days are removed automatically.
+// =============================================================
+
+'use strict';
+
+const mongoose = require('mongoose');
+
+const { Schema } = mongoose;
+
+const TYPES = [
+  'enquiry.new',
+  'listing.approved',
+  'listing.rejected',
+  'listing.removed',
+  'listing.resubmitted',
+  'viewing.booked',
+  'viewing.cancelled',
+  'auction.outbid',
+  'auction.won',
+  'auction.ended',
+  'auction.approved',
+  'auction.rejected',
+  'alert.savedSearch',
+  'alert.priceDrop',
+  'security.alert',
+  'system',
+];
+
+const notificationSchema = new Schema(
+  {
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    type: { type: String, enum: TYPES, default: 'system' },
+    title: { type: String, required: true, trim: true, maxlength: 140 },
+    body: { type: String, trim: true, default: '', maxlength: 500 },
+    // In-app path only (for example /vehicles/abc), never an external URL.
+    link: { type: String, trim: true, default: '', maxlength: 300 },
+    readAt: { type: Date, default: null },
+  },
+  { timestamps: { createdAt: true, updatedAt: false }, versionKey: false }
+);
+
+notificationSchema.index({ user: 1, createdAt: -1 });
+notificationSchema.index({ user: 1, readAt: 1 });
+notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 180 * 24 * 60 * 60 });
+
+const Notification = mongoose.model('Notification', notificationSchema);
+Notification.TYPES = TYPES;
+
+module.exports = Notification;
+
+// =============================================================
+// END OF FILE: backend/src/models/Notification.js
+// =============================================================

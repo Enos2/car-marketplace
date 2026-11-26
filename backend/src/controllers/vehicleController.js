@@ -3,8 +3,26 @@
 // =============================================================
 // Purpose:
 //   Vehicle listing endpoints for Rotavo Motors. Public reads
-//   (list, detail), seller-scoped writes (create, update, delete,
-//   submit), image upload/delete, favourite toggle.
+//   (list, detail, side-by-side compare), seller-scoped writes
+//   (create, update, delete, submit), image upload/delete, favourite
+//   toggle.
+//
+//   Compare: GET /api/vehicles/compare?ids=a,b,c takes 2 to 4 live
+//   listings and returns them in the order asked, any ids that are
+//   no longer available, and highlights (lowest price, lowest
+//   mileage, newest year). Price is only highlighted when every car
+//   is priced in the same currency.
+//
+//   Similar: GET /api/vehicles/:id/similar returns up to 6 other
+//   live listings ranked by how alike they are (make, model, body
+//   type, price, year, fuel, county), same currency only.
+//
+//   Alerts and risk: lowering the price of a live listing alerts the
+//   buyers who favourited it. Submitting a listing for review stores
+//   an advisory risk score for moderators (listingRiskService).
+//   Sellers never receive that score, the fraud flags, or photo
+//   fingerprints and storage keys: every seller-facing response goes
+//   through forOwner()/stripImages().
 //
 //   Security rules enforced here:
 //     - Sellers can only write the fields in WRITABLE_FIELDS. They
@@ -30,6 +48,12 @@ const ApiError = require('../utils/ApiError');
 const env = require('../config/env');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const imageService = require('../services/imageService');
+const { notifyPriceDrop } = require('../services/alertService');
+const { assessAndStore } = require('../services/listingRiskService');
+
+const COMPARE_MIN = 2;
+const COMPARE_MAX = 4;
+const MILES_TO_KM = 1.609344;
 
 // ---------- field policy -------------------------------------
 const WRITABLE_FIELDS = [
@@ -154,6 +178,27 @@ function toPublic(vehicle) {
   return v;
 }
 
+/** Photos without the fraud fingerprints and internal storage key. */
+function stripImages(images) {
+  if (!Array.isArray(images)) return [];
+  return images.map((img) => {
+    const { sha256, phash, storageKey, ...rest } = img; // eslint-disable-line no-unused-vars
+    return rest;
+  });
+}
+
+/**
+ * What a seller may see of their OWN listing. Moderation reasons stay
+ * (they explain a rejection), but the fraud flags and risk score do
+ * not: showing them would teach scammers how to stay under the limits.
+ */
+function forOwner(vehicle) {
+  const v = vehicle && typeof vehicle.toObject === 'function' ? vehicle.toObject() : { ...vehicle };
+  delete v.flags;
+  v.images = stripImages(v.images);
+  return v;
+}
+
 // ---------- public reads -------------------------------------
 const listVehicles = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
@@ -173,6 +218,142 @@ const listVehicles = asyncHandler(async (req, res) => {
     Vehicle.countDocuments(filter),
   ]);
   res.json(paginatedResponse(items.map(toPublic), total, p));
+});
+
+/**
+ * Read the ids for a comparison from ?ids=a,b,c (or repeated ?ids=a&ids=b).
+ * @returns {string[]} 2 to 4 unique, valid ObjectId strings, in request order
+ */
+function parseCompareIds(query) {
+  const raw = query ? query.ids : undefined;
+  const parts = (Array.isArray(raw) ? raw : [raw])
+    .filter((x) => typeof x === 'string')
+    .slice(0, 20) // never process an unbounded list
+    .flatMap((s) => s.split(','))
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const unique = [...new Set(parts)];
+  if (unique.length < COMPARE_MIN || unique.length > COMPARE_MAX) {
+    throw ApiError.badRequest(`Choose between ${COMPARE_MIN} and ${COMPARE_MAX} vehicles to compare`);
+  }
+  if (!unique.every((id) => /^[a-f\d]{24}$/i.test(id))) {
+    throw ApiError.badRequest('Invalid vehicle id');
+  }
+  return unique;
+}
+
+function mileageInKm(v) {
+  const n = Number(v.mileage);
+  if (!Number.isFinite(n)) return Infinity;
+  return v.mileageUnit === 'mi' ? n * MILES_TO_KM : n;
+}
+
+/** Ids of every vehicle that ties for the best value; empty if all are equal. */
+function bestIds(vehicles, valueOf, prefer) {
+  const values = vehicles.map(valueOf).filter((n) => Number.isFinite(n));
+  if (values.length < 2) return [];
+  const best = prefer === 'min' ? Math.min(...values) : Math.max(...values);
+  if (values.every((n) => n === best)) return [];
+  return vehicles.filter((v) => valueOf(v) === best).map((v) => String(v._id));
+}
+
+/**
+ * What stands out in a comparison. Price is only compared when every
+ * car uses the same currency (we do not convert here).
+ */
+function buildHighlights(vehicles) {
+  const sameCurrency = new Set(vehicles.map((v) => v.priceCurrency)).size <= 1;
+  return {
+    sameCurrency,
+    lowestPrice: sameCurrency ? bestIds(vehicles, (v) => Number(v.priceAmount), 'min') : [],
+    lowestMileage: bestIds(vehicles, mileageInKm, 'min'),
+    newest: bestIds(vehicles, (v) => Number(v.year), 'max'),
+  };
+}
+
+const compareVehicles = asyncHandler(async (req, res) => {
+  const ids = parseCompareIds(req.query);
+
+  const found = await Vehicle.find({ _id: { $in: ids }, status: 'published' })
+    .populate('seller', 'name role verificationStatus')
+    .lean();
+
+  const byId = new Map(found.map((v) => [String(v._id), v]));
+  const ordered = ids.map((id) => byId.get(id)).filter(Boolean);
+  const missing = ids.filter((id) => !byId.has(id));
+
+  res.json({
+    data: ordered.map(toPublic),
+    missing,
+    highlights: buildHighlights(ordered),
+  });
+});
+
+/**
+ * How alike two listings are, as a score (higher = more alike).
+ * Make and model matter most, then body type, price closeness, year,
+ * fuel and location. Pure function.
+ */
+function similarityScore(base, other) {
+  const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.trim().toLowerCase() === b.trim().toLowerCase();
+  let score = 0;
+  if (same(base.make, other.make)) score += 3;
+  if (same(base.make, other.make) && same(base.model, other.model)) score += 3;
+  if (same(base.bodyType, other.bodyType)) score += 2;
+  if (same(base.fuelType, other.fuelType)) score += 1;
+  if (same(base.location && base.location.county, other.location && other.location.county)) score += 1;
+
+  const yearGap = Math.abs(Number(base.year) - Number(other.year));
+  if (yearGap <= 2) score += 2;
+  else if (yearGap <= 5) score += 1;
+
+  const p1 = Number(base.priceAmount);
+  const p2 = Number(other.priceAmount);
+  if (base.priceCurrency === other.priceCurrency && p1 > 0 && p2 > 0) {
+    const gap = Math.abs(p1 - p2) / p1;
+    if (gap <= 0.15) score += 2;
+    else if (gap <= 0.3) score += 1;
+  }
+  return score;
+}
+
+const SIMILAR_LIMIT = 6;
+
+const getSimilarVehicles = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
+
+  const base = await Vehicle.findOne({ _id: id, status: 'published' })
+    .select('make model year bodyType fuelType priceAmount priceCurrency location.county')
+    .lean();
+  if (!base) throw ApiError.notFound('Vehicle not found');
+
+  // Same make, OR same body type at a similar price. Currency must match
+  // because we do not convert here.
+  const lowPrice = Math.floor(base.priceAmount * 0.7);
+  const highPrice = Math.ceil(base.priceAmount * 1.3);
+  const candidates = await Vehicle.find({
+    _id: { $ne: base._id },
+    status: 'published',
+    priceCurrency: base.priceCurrency,
+    $or: [
+      { make: base.make },
+      { bodyType: base.bodyType, priceAmount: { $gte: lowPrice, $lte: highPrice } },
+    ],
+  })
+    .sort({ featured: -1, createdAt: -1 })
+    .limit(40)
+    .populate('seller', 'name role verificationStatus')
+    .lean();
+
+  const ranked = candidates
+    .map((v) => ({ v, score: similarityScore(base, v) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, SIMILAR_LIMIT)
+    .map((x) => toPublic(x.v));
+
+  res.json({ data: ranked });
 });
 
 const getVehicleById = asyncHandler(async (req, res) => {
@@ -195,7 +376,7 @@ const createVehicle = asyncHandler(async (req, res) => {
     seller: req.userId,
     status: 'draft',
   });
-  res.status(201).json({ data: vehicle });
+  res.status(201).json({ data: forOwner(vehicle) });
 });
 
 const updateVehicle = asyncHandler(async (req, res) => {
@@ -208,6 +389,7 @@ const updateVehicle = asyncHandler(async (req, res) => {
   }
 
   const changes = pickWritable(req.body);
+  const previousPrice = { priceAmount: vehicle.priceAmount, priceCurrency: vehicle.priceCurrency };
 
   const materialChange = MATERIAL_FIELDS.some(
     (f) => f in changes && !sameValue(changes[f], vehicle[f])
@@ -227,7 +409,14 @@ const updateVehicle = asyncHandler(async (req, res) => {
   }
 
   await vehicle.save();
-  res.json({ data: vehicle, requiresReview: sentBackToReview });
+
+  // A live listing got cheaper: tell the buyers who favourited it.
+  // Not awaited; best-effort so it can never fail the seller's edit.
+  if (vehicle.status === 'published') {
+    notifyPriceDrop(vehicle, previousPrice);
+  }
+
+  res.json({ data: forOwner(vehicle), requiresReview: sentBackToReview });
 });
 
 const deleteVehicle = asyncHandler(async (req, res) => {
@@ -260,9 +449,12 @@ const submitForReview = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('Add at least one image before submitting');
   }
 
+  // Give moderators an advisory risk score. Never blocks the submission.
+  await assessAndStore(vehicle);
+
   vehicle.status = 'pending';
   await vehicle.save();
-  res.json({ data: vehicle });
+  res.json({ data: forOwner(vehicle) });
 });
 
 // ---------- images -------------------------------------------
@@ -345,7 +537,7 @@ const uploadImages = asyncHandler(async (req, res) => {
     throw err;
   }
 
-  res.status(201).json({ data: vehicle.images, status: vehicle.status });
+  res.status(201).json({ data: stripImages(vehicle.toObject().images), status: vehicle.status });
 });
 
 const deleteImage = asyncHandler(async (req, res) => {
@@ -372,7 +564,7 @@ const deleteImage = asyncHandler(async (req, res) => {
 
   // Remove the file only after the database change succeeded.
   await imageService.deleteVehicleImage(storageKey);
-  res.json({ data: vehicle.images });
+  res.json({ data: stripImages(vehicle.toObject().images) });
 });
 
 // ---------- favourites ---------------------------------------
@@ -399,6 +591,8 @@ const toggleFavorite = asyncHandler(async (req, res) => {
 
 module.exports = {
   listVehicles,
+  compareVehicles,
+  getSimilarVehicles,
   getVehicleById,
   createVehicle,
   updateVehicle,
@@ -408,7 +602,10 @@ module.exports = {
   deleteImage,
   toggleFavorite,
   // exported for tests and other controllers
-  _internal: { pickWritable, buildPublicFilter, toPublic },
+  _internal: {
+    pickWritable, buildPublicFilter, toPublic, forOwner, stripImages, parseCompareIds, buildHighlights,
+    similarityScore,
+  },
 };
 
 // =============================================================

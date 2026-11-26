@@ -2,8 +2,20 @@
 // FILE: backend/src/middleware/rateLimiters.js
 // =============================================================
 // Purpose:
-//   Per-route rate limits. authLimiter is now keyed on IP and
-//   capped tighter than before.
+//   Per-route rate limits for Rotavo Motors.
+//     authLimiter           register and login
+//     mfaLimiter            second-factor codes (6-digit codes are
+//                           guessable, so this is tight)
+//     passwordResetLimiter  forgot/reset password and email links
+//     refreshLimiter        session refresh
+//     uploadLimiter, inquiryLimiter, bookingLimiter,
+//     bidLimiter, markViewedLimiter
+//     accountLimiter        data export and account deletion (5/hour)
+//
+//   NOTE: these counters live in this server's memory. If you run
+//   more than one instance, move them to a shared store such as
+//   Redis (see rate-limit-redis) or limits can be bypassed by
+//   spreading requests across instances.
 // =============================================================
 
 'use strict';
@@ -19,6 +31,27 @@ const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   message: { error: 'Too many attempts. Try again later.' },
+  ...base,
+});
+
+const mfaLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 8,
+  message: { error: 'Too many verification attempts. Try again later.' },
+  ...base,
+});
+
+const passwordResetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 6,
+  message: { error: 'Too many requests. Try again later.' },
+  ...base,
+});
+
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: { error: 'Too many session refresh attempts.' },
   ...base,
 });
 
@@ -43,6 +76,13 @@ const bookingLimiter = rateLimit({
   ...base,
 });
 
+const bidLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: { error: 'Too many bids. Slow down.' },
+  ...base,
+});
+
 const markViewedLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 120,
@@ -50,11 +90,23 @@ const markViewedLimiter = rateLimit({
   ...base,
 });
 
+const accountLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many account requests. Try again later.' },
+  ...base,
+});
+
 module.exports = {
+  accountLimiter,
   authLimiter,
+  mfaLimiter,
+  passwordResetLimiter,
+  refreshLimiter,
   uploadLimiter,
   inquiryLimiter,
   bookingLimiter,
+  bidLimiter,
   markViewedLimiter,
 };
 

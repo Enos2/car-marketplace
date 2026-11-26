@@ -2,9 +2,17 @@
 // FILE: backend/src/middleware/errorHandler.js
 // =============================================================
 // Purpose:
-//   Centralized error handler. Converts known error shapes
-//   (ApiError, Mongoose, JWT) into safe JSON responses. Never
-//   leaks stack traces or internals in production (spec §17).
+//   Centralised error handler for Rotavo Motors. Converts known
+//   error shapes (ApiError, Mongoose, JWT, body-parser) into safe
+//   JSON responses. Never leaks stack traces, query details or
+//   database values in production.
+//
+//   Response shape: { error: string, code?: string, details?: any,
+//   requestId?: string }
+//   `code` is a stable machine-readable value (for example
+//   CSRF_INVALID, MFA_REQUIRED) that the frontend can react to.
+//   `requestId` matches the X-Request-Id header and the server log
+//   line, so a user can quote it and support can find the failure.
 // =============================================================
 
 'use strict';
@@ -13,9 +21,10 @@ const env = require('../config/env');
 const logger = require('../utils/logger');
 
 function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-vars
-  let status = err.status || 500;
+  let status = err.status || err.statusCode || 500;
   let message = err.message || 'Server error';
   let details = err.details;
+  let code = err.code && typeof err.code === 'string' ? err.code : undefined;
 
   // Mongoose validation
   if (err.name === 'ValidationError') {
@@ -27,17 +36,36 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
     }));
   }
 
-  // Mongoose bad ObjectId
+  // Mongoose bad ObjectId or bad value type
   if (err.name === 'CastError') {
     status = 400;
-    message = 'Invalid identifier';
+    message = 'Invalid identifier or value';
+    details = undefined;
   }
 
-  // Mongo duplicate key
+  // Mongo duplicate key. Never echo the conflicting values back.
   if (err.code === 11000) {
     status = 409;
-    message = 'Duplicate resource';
-    details = err.keyValue;
+    const pattern = err.keyPattern || {};
+    if (pattern.slotKeys) {
+      message = 'That time slot is already booked';
+      code = 'SLOT_TAKEN';
+    } else if (pattern.email) {
+      message = 'An account with this email already exists';
+    } else {
+      message = 'This record already exists';
+    }
+    details = undefined;
+  }
+
+  // Malformed JSON or oversized request bodies
+  if (err.type === 'entity.parse.failed') {
+    status = 400;
+    message = 'Malformed request body';
+  }
+  if (err.type === 'entity.too.large') {
+    status = 413;
+    message = 'Request body too large';
   }
 
   // JWT errors should normally be caught before here, but be safe.
@@ -46,17 +74,24 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
     message = 'Invalid or expired token';
   }
 
+  if (!Number.isInteger(status) || status < 400 || status > 599) status = 500;
+
   if (status >= 500) {
     logger.error('Unhandled request error', {
+      requestId: req.id,
       message: err.message,
       stack: env.isDev ? err.stack : undefined,
-      path: req.originalUrl,
+      path: req.originalUrl ? req.originalUrl.split('?')[0] : '',
       method: req.method,
     });
+    // Do not reveal internal messages for unexpected failures in production.
+    if (env.isProd && !err.isApiError) message = 'Server error';
   }
 
   const body = { error: message };
+  if (code) body.code = code;
   if (details) body.details = details;
+  if (req.id) body.requestId = req.id;
   if (env.isDev && status >= 500) body.stack = err.stack;
 
   res.status(status).json(body);
