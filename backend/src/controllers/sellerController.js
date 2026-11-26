@@ -3,7 +3,8 @@
 // =============================================================
 // Purpose:
 //   Public seller profile reads + own profile update + seller
-//   dashboard analytics (spec §9).
+//   dashboard analytics (spec §9) for Rotavo Motors. Public reads
+//   never include internal fraud or moderation fields.
 // =============================================================
 
 'use strict';
@@ -53,11 +54,18 @@ const getPublicSeller = asyncHandler(async (req, res) => {
 
 const getPublicSellerVehicles = asyncHandler(async (req, res) => {
   const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
   const p = parsePagination(req.query);
 
+  // Internal fraud fingerprints and moderation notes are never public.
   const filter = { seller: id, status: 'published' };
   const [items, total] = await Promise.all([
-    Vehicle.find(filter).sort({ publishedAt: -1 }).skip(p.skip).limit(p.limit).lean(),
+    Vehicle.find(filter)
+      .select('-flags -moderation -images.sha256 -images.phash -images.storageKey')
+      .sort({ publishedAt: -1 })
+      .skip(p.skip)
+      .limit(p.limit)
+      .lean(),
     Vehicle.countDocuments(filter),
   ]);
   res.json(paginatedResponse(items, total, p));

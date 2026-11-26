@@ -2,8 +2,26 @@
 // FILE: backend/src/controllers/authController.js
 // =============================================================
 // Purpose:
-//   Auth flows with account lockout after repeated failures.
-//   Generic error messages to avoid account enumeration.
+//   Every authentication flow for Rotavo Motors:
+//
+//     register, login (with account lockout and a generic error so
+//     accounts cannot be enumerated), second-factor login, refresh
+//     (rotating refresh tokens), logout, logout everywhere, CSRF
+//     token, current user, session list/revoke, change password,
+//     forgot/reset password, email verification, and two-factor
+//     (TOTP) setup, enable, disable and backup codes.
+//
+//   Security properties:
+//     - Passwords are bcrypt-hashed in the User model; they are
+//       never logged or returned.
+//     - Failed logins and failed second-factor codes share one
+//       lockout counter (5 failures -> 15 minute lock).
+//     - Unknown emails still burn bcrypt time (no timing oracle).
+//     - TOTP codes cannot be replayed (last used time-step is
+//       stored atomically); backup codes are single-use.
+//     - Password change/reset bumps tokenVersion and revokes every
+//       refresh token, which ends all other sessions immediately.
+//     - Security events are written to the append-only audit log.
 // =============================================================
 
 'use strict';
@@ -13,20 +31,158 @@ const SellerProfile = require('../models/SellerProfile');
 const AuditLog = require('../models/AuditLog');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
-const { signAccessToken } = require('../services/tokenService');
+const logger = require('../utils/logger');
 const env = require('../config/env');
-const { COOKIE_NAME } = require('../middleware/auth');
+const { encryptString, decryptString } = require('../utils/crypto');
+const { signMfaChallengeToken, verifyMfaChallengeToken } = require('../services/tokenService');
+const sessions = require('../services/sessionService');
+const totp = require('../services/totpService');
+const { createToken, consumeToken } = require('../services/oneTimeTokenService');
+const { buttonEmail } = require('../services/emailService');
+const { notify } = require('../services/notificationService');
+const { issueCsrfToken } = require('../middleware/csrf');
 
-function cookieOptions() {
+const VALIDATE_MODIFIED = { validateModifiedOnly: true };
+
+// ---------- helpers -------------------------------------------
+async function audit(req, actor, action, targetId, metadata = {}) {
+  try {
+    await AuditLog.create({
+      actor: actor || null,
+      action,
+      targetType: 'user',
+      targetId: targetId || actor || null,
+      metadata,
+      ip: req.ip || '',
+      userAgent: (req.get('user-agent') || '').slice(0, 300),
+    });
+  } catch (err) {
+    logger.error('Audit log write failed', { action, reason: err.message });
+  }
+}
+
+/** The only user fields the browser is allowed to see. */
+function publicUser(u) {
+  const o = typeof u.toJSON === 'function' ? u.toJSON() : { ...u };
   return {
-    httpOnly: true,
-    sameSite: env.isProd ? 'none' : 'lax',
-    secure: env.isProd,
-    path: '/',
-    maxAge: 15 * 60 * 1000,
+    _id: o._id,
+    name: o.name,
+    email: o.email,
+    phone: o.phone,
+    role: o.role,
+    verificationStatus: o.verificationStatus,
+    status: o.status,
+    contactPreferences: o.contactPreferences,
+    emailVerifiedAt: o.emailVerifiedAt || null,
+    lastLoginAt: o.lastLoginAt || null,
+    createdAt: o.createdAt,
+    mfa: { enabled: !!(o.mfa && o.mfa.enabled) },
   };
 }
 
+/** Send an email without making the caller wait or fail. */
+function sendInBackground(params) {
+  buttonEmail(params).catch((err) => {
+    logger.warn('Background email failed', { reason: err && err.message });
+  });
+}
+
+function sendVerificationEmail(user, rawToken) {
+  const url = `${env.APP_URL}/verify-email?token=${encodeURIComponent(rawToken)}`;
+  sendInBackground({
+    to: user.email,
+    subject: `Verify your email for ${env.APP_NAME}`,
+    heading: 'Confirm your email address',
+    paragraphs: [
+      `Hi ${user.name}, welcome to ${env.APP_NAME}.`,
+      'Please confirm your email address so we can keep your account secure.',
+    ],
+    ctaLabel: 'Verify email',
+    ctaUrl: url,
+    footnote: 'This link expires in 24 hours. If you did not create this account, you can ignore this email.',
+  });
+}
+
+function sendSecurityAlert(user, heading, detail) {
+  sendInBackground({
+    to: user.email,
+    subject: `${env.APP_NAME} security alert`,
+    heading,
+    paragraphs: [
+      detail,
+      'If this was you, no action is needed. If it was not, reset your password immediately and contact support.',
+    ],
+  });
+  notify(user._id, { type: 'security.alert', title: heading, body: detail, link: '/account/security' });
+}
+
+async function loadWithPassword(userId) {
+  return User.findById(userId).select('+passwordHash');
+}
+
+async function loadWithMfaSecrets(userId) {
+  return User.findById(userId).select(
+    '+passwordHash +mfa.secretEnc +mfa.pendingSecretEnc +mfa.backupCodeHashes'
+  );
+}
+
+async function registerFailure(user) {
+  user.registerFailedLogin();
+  await user.save(VALIDATE_MODIFIED);
+}
+
+async function bumpTokenVersion(userId) {
+  await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
+  return User.findById(userId);
+}
+
+/**
+ * Verify a 6-digit authenticator code or a backup code.
+ * Authenticator codes can be used once (replay-protected); a
+ * backup code is consumed when it matches.
+ * @returns {Promise<'totp'|'backup'|null>}
+ */
+async function verifySecondFactor(user, code) {
+  const cleaned = String(code || '').trim();
+  const digits = cleaned.replace(/\s/g, '');
+
+  if (/^\d{6}$/.test(digits)) {
+    if (!user.mfa || !user.mfa.secretEnc) return null;
+    let secret;
+    try {
+      secret = decryptString(user.mfa.secretEnc, env.MFA_KEY);
+    } catch (err) {
+      logger.error('Could not decrypt two-factor secret', { user: String(user._id), reason: err.message });
+      return null;
+    }
+    const step = totp.verifyTotp(secret, digits);
+    if (step === null) return null;
+
+    // Atomic replay guard: only one request can claim a given time step.
+    const claimed = await User.updateOne(
+      { _id: user._id, 'mfa.lastUsedStep': { $lt: step } },
+      { $set: { 'mfa.lastUsedStep': step } }
+    );
+    return claimed.modifiedCount === 1 ? 'totp' : null;
+  }
+
+  const hashes = (user.mfa && user.mfa.backupCodeHashes) || [];
+  const match = totp.matchBackupCode(cleaned, hashes);
+  if (!match) return null;
+
+  const consumed = await User.updateOne(
+    { _id: user._id, 'mfa.backupCodeHashes': match },
+    { $pull: { 'mfa.backupCodeHashes': match } }
+  );
+  return consumed.modifiedCount === 1 ? 'backup' : null;
+}
+
+// ---------- csrf ----------------------------------------------
+const csrf = asyncHandler(async (req, res) => {
+  res.json({ csrfToken: issueCsrfToken(res) });
+});
+
+// ---------- register ------------------------------------------
 const register = asyncHandler(async (req, res) => {
   const { name, email, password, role, phone } = req.body;
 
@@ -37,7 +193,7 @@ const register = asyncHandler(async (req, res) => {
     name,
     email,
     phone: phone || '',
-    role: role === 'seller' ? 'seller' : 'buyer',
+    role: role === 'seller' ? 'seller' : 'buyer', // admin can never be self-assigned
     passwordHash: password,
   });
 
@@ -45,52 +201,42 @@ const register = asyncHandler(async (req, res) => {
     await SellerProfile.create({ user: user._id });
   }
 
-  const token = signAccessToken(user);
-  res.cookie(COOKIE_NAME, token, cookieOptions());
+  const { csrfToken } = await sessions.issueSession({ req, res, user, mfa: false });
 
-  await AuditLog.create({
-    actor: user._id,
-    action: 'auth.register',
-    targetType: 'user',
-    targetId: user._id,
-    ip: req.ip,
-    userAgent: req.get('user-agent') || '',
-  });
+  try {
+    const raw = await createToken(user._id, 'email-verify', 24 * 60, req.ip || '');
+    sendVerificationEmail(user, raw);
+  } catch (err) {
+    logger.warn('Could not create email verification token', { reason: err.message });
+  }
 
-  res.status(201).json({ user: user.toJSON() });
+  await audit(req, user._id, 'auth.register', user._id, { role: user.role });
+
+  res.status(201).json({ user: publicUser(user), csrfToken });
 });
 
+// ---------- login ---------------------------------------------
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
   const user = await User.findOne({ email }).select('+passwordHash');
-  if (!user) throw ApiError.unauthorized('Invalid credentials');
+  if (!user) {
+    await User.dummyVerify(password);
+    throw ApiError.unauthorized('Invalid credentials');
+  }
 
-  // Locked accounts respond identically to bad passwords (no info leak).
+  // Locked accounts answer exactly like a wrong password.
   if (user.isLocked()) {
-    await AuditLog.create({
-      actor: user._id,
-      action: 'auth.login.locked',
-      targetType: 'user',
-      targetId: user._id,
-      ip: req.ip,
-      userAgent: req.get('user-agent') || '',
-    });
+    await User.dummyVerify(password);
+    await audit(req, user._id, 'auth.login.locked', user._id);
     throw ApiError.unauthorized('Invalid credentials');
   }
 
   const ok = await user.verifyPassword(password);
   if (!ok) {
-    user.registerFailedLogin();
-    await user.save();
-    await AuditLog.create({
-      actor: user._id,
-      action: 'auth.login.failed',
-      targetType: 'user',
-      targetId: user._id,
-      ip: req.ip,
-      userAgent: req.get('user-agent') || '',
-      metadata: { failedAttempts: user.failedLoginAttempts },
+    await registerFailure(user);
+    await audit(req, user._id, 'auth.login.failed', user._id, {
+      failedAttempts: user.failedLoginAttempts,
     });
     throw ApiError.unauthorized('Invalid credentials');
   }
@@ -99,35 +245,380 @@ const login = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('Account suspended');
   }
 
+  // Second factor required: hand back a short-lived challenge, no session yet.
+  // The failure counter is deliberately NOT reset here, so a password
+  // holder cannot grind through authenticator codes.
+  if (user.mfa && user.mfa.enabled) {
+    return res.json({
+      mfaRequired: true,
+      challengeToken: signMfaChallengeToken(user),
+    });
+  }
+
   user.lastLoginAt = new Date();
   user.clearFailedLogins();
-  await user.save();
+  await user.save(VALIDATE_MODIFIED);
 
-  const token = signAccessToken(user);
-  res.cookie(COOKIE_NAME, token, cookieOptions());
+  const { csrfToken } = await sessions.issueSession({ req, res, user, mfa: false });
+  await audit(req, user._id, 'auth.login.success', user._id);
 
-  await AuditLog.create({
-    actor: user._id,
-    action: 'auth.login.success',
-    targetType: 'user',
-    targetId: user._id,
-    ip: req.ip,
-    userAgent: req.get('user-agent') || '',
-  });
+  return res.json({ user: publicUser(user), csrfToken });
+});
 
-  res.json({ user: user.toJSON() });
+const loginMfa = asyncHandler(async (req, res) => {
+  const { challengeToken, code } = req.body;
+
+  let payload;
+  try {
+    payload = verifyMfaChallengeToken(challengeToken);
+  } catch {
+    throw ApiError.unauthorized('Verification expired. Please sign in again.').withCode('MFA_CHALLENGE_EXPIRED');
+  }
+
+  const user = await loadWithMfaSecrets(payload.sub);
+  if (!user || user.status !== 'active' || !(user.mfa && user.mfa.enabled)) {
+    throw ApiError.unauthorized('Invalid verification code');
+  }
+  if (user.isLocked()) {
+    await audit(req, user._id, 'auth.mfa.locked', user._id);
+    throw ApiError.unauthorized('Invalid verification code');
+  }
+
+  const method = await verifySecondFactor(user, code);
+  if (!method) {
+    await registerFailure(user);
+    await audit(req, user._id, 'auth.mfa.failed', user._id, {
+      failedAttempts: user.failedLoginAttempts,
+    });
+    throw ApiError.unauthorized('Invalid verification code');
+  }
+
+  user.lastLoginAt = new Date();
+  user.clearFailedLogins();
+  await user.save(VALIDATE_MODIFIED);
+
+  const { csrfToken } = await sessions.issueSession({ req, res, user, mfa: true });
+  await audit(req, user._id, 'auth.login.success', user._id, { mfa: method });
+
+  if (method === 'backup') {
+    const remaining = Math.max(0, ((user.mfa.backupCodeHashes || []).length) - 1);
+    sendSecurityAlert(user, 'A backup code was used to sign in', `Backup codes remaining: ${remaining}.`);
+  }
+
+  res.json({ user: publicUser(user), csrfToken });
+});
+
+// ---------- refresh / logout ----------------------------------
+const refresh = asyncHandler(async (req, res) => {
+  const { user, csrfToken } = await sessions.rotateSession({ req, res });
+  res.json({ user: publicUser(user), csrfToken });
 });
 
 const logout = asyncHandler(async (req, res) => {
-  res.clearCookie(COOKIE_NAME, { ...cookieOptions(), maxAge: 0 });
+  const doc = await sessions.revokeCurrentSession(req);
+  sessions.clearAuthCookies(res);
+  if (doc) await audit(req, doc.user, 'auth.logout', doc.user);
+  res.json({ ok: true });
+});
+
+const logoutAll = asyncHandler(async (req, res) => {
+  await sessions.revokeAllForUser(req.userId, 'user-revoked');
+  await bumpTokenVersion(req.userId);
+  sessions.clearAuthCookies(res);
+  await audit(req, req.userId, 'auth.logout.all', req.userId);
   res.json({ ok: true });
 });
 
 const me = asyncHandler(async (req, res) => {
-  res.json({ user: req.user || null });
+  if (!req.user) return res.json({ user: null });
+
+  const mfaEnabled = !!(req.user.mfa && req.user.mfa.enabled);
+  res.json({
+    user: publicUser(req.user),
+    security: {
+      mfaVerified: !!(req.auth && req.auth.mfa),
+      // true when this admin must enrol in two-factor before using admin pages
+      mfaSetupRequired: req.user.role === 'admin' && env.ADMIN_REQUIRE_MFA && !mfaEnabled,
+      mfaVerificationRequired: req.user.role === 'admin' && env.ADMIN_REQUIRE_MFA && mfaEnabled && !(req.auth && req.auth.mfa),
+      emailVerified: !!req.user.emailVerifiedAt,
+    },
+  });
 });
 
-module.exports = { register, login, logout, me };
+// ---------- sessions ------------------------------------------
+const listMySessions = asyncHandler(async (req, res) => {
+  const items = await sessions.listSessions(req.userId, req.auth && req.auth.sid);
+  res.json({ data: items });
+});
+
+const revokeMySession = asyncHandler(async (req, res) => {
+  const ok = await sessions.revokeSessionById(req.userId, req.params.id);
+  if (!ok) throw ApiError.notFound('Session not found');
+  if (req.auth && req.auth.sid === req.params.id) sessions.clearAuthCookies(res);
+  await audit(req, req.userId, 'auth.session.revoked', req.userId, { family: req.params.id });
+  res.json({ ok: true });
+});
+
+// ---------- password ------------------------------------------
+const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  const user = await loadWithPassword(req.userId);
+  if (!user) throw ApiError.unauthorized('Authentication required');
+
+  const ok = await user.verifyPassword(currentPassword);
+  if (!ok) {
+    await audit(req, user._id, 'auth.password.change.failed', user._id);
+    throw ApiError.forbidden('Current password is incorrect').withCode('BAD_PASSWORD');
+  }
+  if (currentPassword === newPassword) {
+    throw ApiError.badRequest('Choose a password you have not used before');
+  }
+
+  user.passwordHash = newPassword; // hashed by the model's save hook
+  user.passwordChangedAt = new Date();
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  await user.save(VALIDATE_MODIFIED);
+
+  // End every session, then give this browser a fresh one.
+  await sessions.revokeAllForUser(user._id, 'password-change');
+  const { csrfToken } = await sessions.issueSession({
+    req,
+    res,
+    user,
+    mfa: !!(req.auth && req.auth.mfa),
+  });
+
+  await audit(req, user._id, 'auth.password.changed', user._id);
+  sendSecurityAlert(user, 'Your password was changed', 'Your password was just changed and other devices were signed out.');
+
+  res.json({ ok: true, csrfToken });
+});
+
+const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+  const generic = {
+    ok: true,
+    message: 'If an account exists for that email, a reset link has been sent.',
+  };
+
+  const user = await User.findOne({ email, status: 'active' });
+  if (user) {
+    const raw = await createToken(user._id, 'password-reset', 30, req.ip || '');
+    const url = `${env.APP_URL}/reset-password?token=${encodeURIComponent(raw)}`;
+    sendInBackground({
+      to: user.email,
+      subject: `Reset your ${env.APP_NAME} password`,
+      heading: 'Reset your password',
+      paragraphs: [
+        `We received a request to reset the password for your ${env.APP_NAME} account.`,
+        'This link works once and expires in 30 minutes.',
+      ],
+      ctaLabel: 'Choose a new password',
+      ctaUrl: url,
+      footnote: 'If you did not ask for this, ignore this email. Your password has not changed.',
+    });
+    await audit(req, user._id, 'auth.password.reset.requested', user._id);
+  }
+
+  // Same response whether or not the account exists.
+  res.json(generic);
+});
+
+const resetPassword = asyncHandler(async (req, res) => {
+  const { token, password } = req.body;
+
+  const record = await consumeToken(token, 'password-reset');
+  if (!record) {
+    throw ApiError.badRequest('This reset link is invalid or has expired').withCode('TOKEN_INVALID');
+  }
+
+  const user = await loadWithPassword(record.user);
+  if (!user || user.status !== 'active') {
+    throw ApiError.badRequest('This reset link is invalid or has expired').withCode('TOKEN_INVALID');
+  }
+
+  user.passwordHash = password;
+  user.passwordChangedAt = new Date();
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  user.clearFailedLogins();
+  // Receiving the email proves control of the mailbox.
+  if (!user.emailVerifiedAt) user.emailVerifiedAt = new Date();
+  await user.save(VALIDATE_MODIFIED);
+
+  await sessions.revokeAllForUser(user._id, 'password-change');
+  sessions.clearAuthCookies(res);
+
+  await audit(req, user._id, 'auth.password.reset', user._id);
+  sendSecurityAlert(user, 'Your password was reset', 'Your password was reset using an emailed link and all devices were signed out.');
+
+  res.json({ ok: true });
+});
+
+// ---------- email verification --------------------------------
+const verifyEmail = asyncHandler(async (req, res) => {
+  const record = await consumeToken(req.body.token, 'email-verify');
+  if (!record) {
+    throw ApiError.badRequest('This verification link is invalid or has expired').withCode('TOKEN_INVALID');
+  }
+  await User.updateOne(
+    { _id: record.user, emailVerifiedAt: null },
+    { $set: { emailVerifiedAt: new Date() } }
+  );
+  await audit(req, record.user, 'auth.email.verified', record.user);
+  res.json({ ok: true });
+});
+
+const resendVerification = asyncHandler(async (req, res) => {
+  if (req.user.emailVerifiedAt) return res.json({ ok: true, alreadyVerified: true });
+  const raw = await createToken(req.userId, 'email-verify', 24 * 60, req.ip || '');
+  sendVerificationEmail(req.user, raw);
+  res.json({ ok: true });
+});
+
+// ---------- two-factor (TOTP) ---------------------------------
+const mfaSetup = asyncHandler(async (req, res) => {
+  const user = await loadWithMfaSecrets(req.userId);
+  if (!user) throw ApiError.unauthorized('Authentication required');
+
+  // Re-enter the password so a stolen session cannot enrol an attacker's device.
+  if (!(await user.verifyPassword(req.body.password))) {
+    throw ApiError.forbidden('Password is incorrect').withCode('BAD_PASSWORD');
+  }
+  if (user.mfa && user.mfa.enabled) {
+    throw ApiError.conflict('Two-factor authentication is already enabled');
+  }
+
+  const secret = totp.generateSecret();
+  user.mfa.pendingSecretEnc = encryptString(secret, env.MFA_KEY);
+  await user.save(VALIDATE_MODIFIED);
+
+  res.json({
+    secret,
+    otpauthUri: totp.buildOtpauthUri({ secret, account: user.email, issuer: env.APP_NAME }),
+  });
+});
+
+const mfaEnable = asyncHandler(async (req, res) => {
+  const user = await loadWithMfaSecrets(req.userId);
+  if (!user) throw ApiError.unauthorized('Authentication required');
+  if (user.mfa && user.mfa.enabled) throw ApiError.conflict('Two-factor authentication is already enabled');
+  if (!user.mfa || !user.mfa.pendingSecretEnc) {
+    throw ApiError.badRequest('Start setup first');
+  }
+
+  const secret = decryptString(user.mfa.pendingSecretEnc, env.MFA_KEY);
+  const step = totp.verifyTotp(secret, req.body.code);
+  if (step === null) throw ApiError.badRequest('That code is not valid. Check your authenticator app and try again.');
+
+  const { plain, hashes } = totp.generateBackupCodes(8);
+  const result = await User.updateOne(
+    { _id: user._id, 'mfa.enabled': { $ne: true } },
+    {
+      $set: {
+        'mfa.enabled': true,
+        'mfa.enabledAt': new Date(),
+        'mfa.secretEnc': user.mfa.pendingSecretEnc,
+        'mfa.pendingSecretEnc': '',
+        'mfa.lastUsedStep': step,
+        'mfa.backupCodeHashes': hashes,
+      },
+    }
+  );
+  if (result.modifiedCount !== 1) throw ApiError.conflict('Two-factor authentication is already enabled');
+
+  // Sign out every other device; keep this one and mark it verified.
+  const fresh = await bumpTokenVersion(user._id);
+  await sessions.revokeAllForUser(user._id, 'user-revoked', req.auth && req.auth.sid);
+  await sessions.markSessionMfa(user._id, req.auth && req.auth.sid);
+  sessions.reissueAccessCookie(res, fresh, { mfa: true, sid: req.auth && req.auth.sid });
+
+  await audit(req, user._id, 'auth.mfa.enabled', user._id);
+  sendSecurityAlert(user, 'Two-factor authentication was turned on', 'Your account now requires a code from your authenticator app at sign-in.');
+
+  // Backup codes are shown exactly once.
+  res.json({ ok: true, backupCodes: plain, user: publicUser(fresh) });
+});
+
+const mfaDisable = asyncHandler(async (req, res) => {
+  const user = await loadWithMfaSecrets(req.userId);
+  if (!user) throw ApiError.unauthorized('Authentication required');
+  if (!(user.mfa && user.mfa.enabled)) throw ApiError.badRequest('Two-factor authentication is not enabled');
+
+  if (user.role === 'admin' && env.ADMIN_REQUIRE_MFA) {
+    throw ApiError.forbidden('Administrators cannot turn off two-factor authentication');
+  }
+  if (!(await user.verifyPassword(req.body.password))) {
+    throw ApiError.forbidden('Password is incorrect').withCode('BAD_PASSWORD');
+  }
+  if (!(await verifySecondFactor(user, req.body.code))) {
+    throw ApiError.forbidden('Verification code is incorrect').withCode('BAD_CODE');
+  }
+
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $set: {
+        'mfa.enabled': false,
+        'mfa.enabledAt': null,
+        'mfa.secretEnc': '',
+        'mfa.pendingSecretEnc': '',
+        'mfa.lastUsedStep': 0,
+        'mfa.backupCodeHashes': [],
+      },
+    }
+  );
+
+  const fresh = await bumpTokenVersion(user._id);
+  await sessions.revokeAllForUser(user._id, 'user-revoked', req.auth && req.auth.sid);
+  sessions.reissueAccessCookie(res, fresh, { mfa: false, sid: req.auth && req.auth.sid });
+
+  await audit(req, user._id, 'auth.mfa.disabled', user._id);
+  sendSecurityAlert(user, 'Two-factor authentication was turned off', 'Your account no longer requires an authenticator code at sign-in.');
+
+  res.json({ ok: true, user: publicUser(fresh) });
+});
+
+const mfaRegenerateBackupCodes = asyncHandler(async (req, res) => {
+  const user = await loadWithMfaSecrets(req.userId);
+  if (!user) throw ApiError.unauthorized('Authentication required');
+  if (!(user.mfa && user.mfa.enabled)) throw ApiError.badRequest('Two-factor authentication is not enabled');
+
+  if (!(await user.verifyPassword(req.body.password))) {
+    throw ApiError.forbidden('Password is incorrect').withCode('BAD_PASSWORD');
+  }
+  if (!(await verifySecondFactor(user, req.body.code))) {
+    throw ApiError.forbidden('Verification code is incorrect').withCode('BAD_CODE');
+  }
+
+  const { plain, hashes } = totp.generateBackupCodes(8);
+  await User.updateOne({ _id: user._id }, { $set: { 'mfa.backupCodeHashes': hashes } });
+
+  await audit(req, user._id, 'auth.mfa.backup_codes.regenerated', user._id);
+  res.json({ ok: true, backupCodes: plain });
+});
+
+module.exports = {
+  csrf,
+  register,
+  login,
+  loginMfa,
+  refresh,
+  logout,
+  logoutAll,
+  me,
+  listMySessions,
+  revokeMySession,
+  changePassword,
+  forgotPassword,
+  resetPassword,
+  verifyEmail,
+  resendVerification,
+  mfaSetup,
+  mfaEnable,
+  mfaDisable,
+  mfaRegenerateBackupCodes,
+};
 
 // =============================================================
 // END OF FILE: backend/src/controllers/authController.js

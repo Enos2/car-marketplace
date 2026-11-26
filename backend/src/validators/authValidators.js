@@ -2,29 +2,41 @@
 // FILE: backend/src/validators/authValidators.js
 // =============================================================
 // Purpose:
-//   Auth validation with stronger password rules.
+//   Request validation for every authentication endpoint:
+//   register, login, second-factor login, password change,
+//   password reset, email verification and two-factor management.
+//   Passwords must be 10-128 characters with upper case, lower
+//   case and a number.
 // =============================================================
 
 'use strict';
 
-const { body } = require('express-validator');
+const { body, param } = require('express-validator');
 
 const PASSWORD_MIN = 10;
 
-const strongPassword = body('password')
-  .isString()
-  .isLength({ min: PASSWORD_MIN, max: 128 })
-  .withMessage(`Password must be at least ${PASSWORD_MIN} characters`)
-  .matches(/[A-Z]/).withMessage('Password must contain an uppercase letter')
-  .matches(/[a-z]/).withMessage('Password must contain a lowercase letter')
-  .matches(/[0-9]/).withMessage('Password must contain a number');
+function strongPasswordField(field = 'password') {
+  return body(field)
+    .isString().withMessage('Password is required')
+    .isLength({ min: PASSWORD_MIN, max: 128 })
+    .withMessage(`Password must be ${PASSWORD_MIN}-128 characters`)
+    .matches(/[A-Z]/).withMessage('Password must contain an uppercase letter')
+    .matches(/[a-z]/).withMessage('Password must contain a lowercase letter')
+    .matches(/[0-9]/).withMessage('Password must contain a number');
+}
+
+const codeField = body('code')
+  .isString().withMessage('Code is required')
+  .trim()
+  .isLength({ min: 6, max: 20 })
+  .withMessage('Enter the 6-digit code or a backup code');
 
 const registerRules = [
-  body('name').isString().trim().isLength({ min: 2, max: 120 }),
-  body('email').isEmail().normalizeEmail(),
-  strongPassword,
+  body('name').isString().trim().isLength({ min: 2, max: 120 }).withMessage('Name must be 2-120 characters'),
+  body('email').isEmail().withMessage('Enter a valid email').normalizeEmail(),
+  strongPasswordField('password'),
   body('role').optional().isIn(['buyer', 'seller']),
-  body('phone').optional().isString().trim().isLength({ max: 32 }),
+  body('phone').optional({ values: 'falsy' }).isString().trim().isLength({ max: 32 }),
 ];
 
 const loginRules = [
@@ -32,7 +44,52 @@ const loginRules = [
   body('password').isString().isLength({ min: 1, max: 128 }),
 ];
 
-module.exports = { registerRules, loginRules };
+const mfaLoginRules = [
+  body('challengeToken').isString().isLength({ min: 20, max: 2000 }),
+  codeField,
+];
+
+const changePasswordRules = [
+  body('currentPassword').isString().isLength({ min: 1, max: 128 }),
+  strongPasswordField('newPassword'),
+];
+
+const forgotPasswordRules = [body('email').isEmail().normalizeEmail()];
+
+const resetPasswordRules = [
+  body('token').isString().isLength({ min: 20, max: 200 }),
+  strongPasswordField('password'),
+];
+
+const verifyEmailRules = [body('token').isString().isLength({ min: 20, max: 200 })];
+
+const mfaSetupRules = [body('password').isString().isLength({ min: 1, max: 128 })];
+
+const mfaEnableRules = [codeField];
+
+const mfaDisableRules = [
+  body('password').isString().isLength({ min: 1, max: 128 }),
+  codeField,
+];
+
+const mfaBackupCodesRules = mfaDisableRules;
+
+const sessionIdRule = [param('id').isUUID().withMessage('Invalid session id')];
+
+module.exports = {
+  registerRules,
+  loginRules,
+  mfaLoginRules,
+  changePasswordRules,
+  forgotPasswordRules,
+  resetPasswordRules,
+  verifyEmailRules,
+  mfaSetupRules,
+  mfaEnableRules,
+  mfaDisableRules,
+  mfaBackupCodesRules,
+  sessionIdRule,
+};
 
 // =============================================================
 // END OF FILE: backend/src/validators/authValidators.js

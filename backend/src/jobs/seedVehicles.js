@@ -2,28 +2,35 @@
 // FILE: backend/src/jobs/seedVehicles.js
 // =============================================================
 // Purpose:
-//   Development seed for vehicle listings. Creates sample
-//   vehicles owned by a placeholder seller so the public feed
-//   is not empty during early development.
+//   Development seed for Rotavo Motors vehicle listings. Creates
+//   sample vehicles owned by a placeholder demo seller so the public
+//   feed is not empty during early development.
 //
 // Usage:
 //   cd backend
 //   node src/jobs/seedVehicles.js
 //
-// Safe to re-run: clears existing vehicles first.
+// Safe to re-run: it only replaces vehicles owned by the demo
+// seller. Other sellers' listings are never touched. It refuses to
+// run when NODE_ENV=production or when MONGODB_URI points at a remote
+// cluster (mongodb+srv://) unless SEED_ALLOW_REMOTE=true is set.
+// The demo seller password is random and printed once.
 // =============================================================
 
 'use strict';
 
-require('dotenv').config();
+const path = require('path');
+const crypto = require('crypto');
+
+require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
 
 const { connectDB, disconnectDB } = require('../config/db');
 const Vehicle = require('../models/Vehicle');
 const User = require('../models/User');
 const SellerProfile = require('../models/SellerProfile');
 
-const SELLER_EMAIL = 'demo.seller@car-marketplace.local';
-const SELLER_PASSWORD = 'DemoSeller!2026'; // dev-only
+const SELLER_EMAIL = (process.env.SEED_SELLER_EMAIL || 'demo.seller@rotavo.local').toLowerCase();
+const SELLER_PASSWORD = process.env.SEED_SELLER_PASSWORD || `${crypto.randomBytes(12).toString('base64url')}Aa1!`;
 
 async function ensureDemoSeller() {
   let seller = await User.findOne({ email: SELLER_EMAIL });
@@ -34,6 +41,7 @@ async function ensureDemoSeller() {
       passwordHash: SELLER_PASSWORD,
       role: 'seller',
       verificationStatus: 'verified',
+      emailVerifiedAt: new Date(),
     });
     await SellerProfile.create({
       user: seller._id,
@@ -44,7 +52,8 @@ async function ensureDemoSeller() {
       publicEmail: SELLER_EMAIL,
       publicPhone: '+254700000000',
     });
-    console.log(`[seed] Created demo seller: ${SELLER_EMAIL}`);
+    console.log(`[seed] Created demo seller: ${SELLER_EMAIL} / ${SELLER_PASSWORD}`);
+    console.log('[seed] Save this password now. It is not stored anywhere.');
   }
   return seller;
 }
@@ -144,18 +153,23 @@ const SAMPLE_VEHICLES = [
 
 async function seed() {
   try {
-    await connectDB();
-
+    const uri = process.env.MONGODB_URI || '';
     if (process.env.NODE_ENV === 'production') {
       console.error('[seed] Refusing to run against production');
-      await disconnectDB();
+      process.exit(1);
+    }
+    if (/^mongodb\+srv:/i.test(uri) && process.env.SEED_ALLOW_REMOTE !== 'true') {
+      console.error('[seed] MONGODB_URI is a remote cluster. Set SEED_ALLOW_REMOTE=true only if you are sure.');
       process.exit(1);
     }
 
+    await connectDB();
+
     const seller = await ensureDemoSeller();
 
-    const deleted = await Vehicle.deleteMany({});
-    console.log(`[seed] Cleared ${deleted.deletedCount} existing vehicles`);
+    // Only the demo seller's vehicles are replaced.
+    const deleted = await Vehicle.deleteMany({ seller: seller._id });
+    console.log(`[seed] Cleared ${deleted.deletedCount} existing demo vehicles`);
 
     const now = new Date();
     const withSeller = SAMPLE_VEHICLES.map((v, i) => ({

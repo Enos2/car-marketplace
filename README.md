@@ -1,2 +1,168 @@
-# car-marketplace
-Full-stack vehicle marketplace with buyer, seller/dealer and admin workflows. React + Node/Express + MongoDB. KES/USD dual-currency display, secure image uploads, moderation, enquiries.
+<!-- =============================================================
+     FILE: README.md   (project root)
+     =============================================================
+     Purpose:
+       Project overview, setup, security summary, deployment and
+       operations notes for Rotavo Motors. Keep this file in step
+       with .env.example and the code.
+     ============================================================= -->
+
+# Rotavo Motors
+
+**Find the right car. Buy with confidence.**
+
+Rotavo Motors is a full-stack vehicle marketplace for Kenya with buyer, seller/dealer and administrator workflows.
+
+Live site: <https://rotavo-motors.web.app>
+
+> The GitHub repository is still called `car-marketplace`. That is only the repository name; the product name everywhere users can see it is **Rotavo Motors**.
+
+## What it does
+
+- **Buyers:** search and filter vehicles, save favourites and searches, contact sellers, book viewings, bid in auctions, report suspicious listings.
+- **Sellers and dealers:** create and manage listings with photos, receive enquiries, set viewing availability, run auctions.
+- **Administrators:** moderate listings, users, reports, viewings and auctions, with a full audit log.
+- **Everyone:** KES / USD display, in-app notifications, account security centre.
+
+## Tech stack
+
+| Layer | Technology |
+|-------|------------|
+| Frontend | React 19, Vite, React Router 7, Tailwind CSS 4, Axios |
+| Backend | Node.js, Express, Mongoose |
+| Database | MongoDB |
+| Images | Multer (memory) + Sharp (re-encode to WebP, strips metadata) |
+| Hosting | Firebase Hosting (frontend), Render (API), S3-compatible bucket (photos) |
+
+## Project layout
+
+```
+.env.example          every environment variable, documented
+backend/
+  src/app.js          API entry point and security middleware stack
+  src/config/         environment validation, database
+  src/controllers/    business logic
+  src/middleware/     auth, CSRF, rate limits, uploads, validation, errors
+  src/models/         Mongoose schemas
+  src/routes/         API routes
+  src/services/       tokens, sessions, two-factor, email, images, viewings
+  src/jobs/           cron sweeps and development seed scripts
+  tests/              automated tests (npm test)
+frontend/
+  src/components/     Layout, Logo, VehicleCard, filters, shared form parts
+  src/context/        AuthContext (sign-in state)
+  src/pages/          public, buyer, seller and admin pages
+  src/services/api.js the only place the browser talks to the API
+  firebase.json       hosting config and security headers
+```
+
+## Security summary
+
+| Area | What is in place |
+|------|------------------|
+| Passwords | bcrypt (cost 12); 10+ characters with upper, lower and a number; generic "Invalid credentials" error; timing-safe for unknown emails |
+| Lockout | 5 failed sign-ins (password or two-factor) lock the account for 15 minutes |
+| Sessions | Short-lived access cookie (15 min) plus a rotating refresh cookie. Refresh tokens are stored only as hashes. Re-using an old refresh token revokes the whole session family (theft detection). Up to 10 devices per user |
+| Sign-out | Logout, sign out everywhere, per-device revoke; password change/reset ends all other sessions |
+| Two-factor | TOTP authenticator codes (replay-protected), single-use backup codes, secrets encrypted at rest (AES-256-GCM). **Required for administrators** when `ADMIN_REQUIRE_MFA` is on (default in production) |
+| CSRF | Every POST/PUT/PATCH/DELETE needs an allowed `Origin` and a signed double-submit token (`X-CSRF-Token`) |
+| CORS | Exact origin allow-list from `CLIENT_URL`; never `*` |
+| Headers | Helmet (strict API CSP, HSTS in production), `no-store` on API responses; the frontend sends its own CSP, HSTS, `X-Frame-Options` and more via `firebase.json` |
+| Input | Request validation, `$`/`.` key stripping, small body limits |
+| Rate limits | Global and per route (auth, two-factor, password reset, refresh, uploads, enquiries, bookings, bids) |
+| Uploads | Type allow-list, size/count limits, decoded and re-encoded with Sharp, safe generated filenames |
+| Auctions | A bid is accepted by one atomic conditional update; anti-sniping extensions; seller cannot bid on own auction |
+| Viewings | Database-level slot keys prevent double booking; overlapping times rejected |
+| Payments | **Disabled in code** until a real provider, signed webhooks, refunds and reconciliation exist |
+| Audit | Authentication events and admin actions are written to an append-only audit log |
+
+Rate limits are held in server memory. If you run more than one API instance, move them to a shared store such as Redis.
+
+## Run it locally
+
+Requirements: Node.js 20 or newer and a MongoDB instance.
+
+```bash
+# 1. Configuration (project root)
+cp .env.example .env
+#    edit .env: set MONGODB_URI and three different long random secrets
+
+# 2. Backend
+cd backend
+npm install
+npm run dev                  # http://localhost:5000  (health: /api/health)
+
+# 3. Frontend (second terminal)
+cd frontend
+npm install
+echo "VITE_API_URL=http://localhost:5000/api" > .env.local
+npm run dev                  # http://localhost:5173
+```
+
+### Create a development admin
+
+```bash
+cd backend
+node src/jobs/seedUsers.js   # prints a one-time password; refuses to run in production
+```
+
+In production, register normally, then promote the account in MongoDB:
+
+```js
+db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
+```
+
+On first sign-in an administrator is sent to **Account → Security** to set up two-factor authentication before any admin page opens.
+
+### Tests and checks
+
+```bash
+cd backend  && npm test          # backend tests
+cd frontend && npm run lint      # code quality
+cd frontend && npm run build     # production build
+```
+
+## Deploying
+
+### API (Render or similar)
+
+Set every variable from `.env.example` in the host's dashboard. For production make sure:
+
+- `NODE_ENV=production`
+- `CLIENT_URL=https://rotavo-motors.web.app` (exact, HTTPS, no trailing slash)
+- `COOKIE_SAMESITE=none` (the frontend and API are on different sites; cookies are then `Secure`)
+- three **different** secrets of 32+ characters; `MFA_ENCRYPTION_KEY` set
+- `STORAGE_DRIVER=s3` with the bucket details, because local disk is wiped on most hosts
+- SMTP set, otherwise verification and password-reset emails cannot be delivered
+
+After upgrading from an older version, run the one-off migration once:
+
+```bash
+cd backend && node scripts/backfillSlotKeys.js
+```
+
+### Frontend (Firebase Hosting)
+
+```bash
+cd frontend
+npm run build
+firebase deploy --only hosting
+```
+
+`frontend/firebase.json` sends the Content-Security-Policy. Its `connect-src` must list your API's origin. If the API moves, update it there too.
+
+## Before you take real users or money
+
+- [ ] Real backups of MongoDB and the photo bucket, and a tested restore
+- [ ] Uptime and error monitoring with alerts
+- [ ] Legal review of Terms and Privacy; confirm public contact details (`VITE_CONTACT_*`)
+- [ ] Define what "Verified seller" means and what evidence an administrator checks before using that badge
+- [ ] Do **not** switch on paid viewings or checkout until payment provider integration, signed webhook validation, idempotent state changes, refunds and reconciliation are built and tested
+
+## Roadmap
+
+Vehicle comparison, seller/dealer verification workflow, dealer team accounts and bulk upload, email/SMS saved-search alerts, vehicle history and inspection records, SEO landing pages, Kiswahili.
+
+<!-- =============================================================
+     END OF FILE: README.md   (project root)
+     ============================================================= -->

@@ -1,96 +1,152 @@
 // =============================================================
-// FILE: backend/src/controllers/metaController.js
+// FILE: backend/src/controllers/inquiryController.js
 // =============================================================
 // Purpose:
-//   Static metadata for filter dropdowns (spec §11). Hard-coded
-//   for now; will become an admin-managed collection when the
-//   admin UI needs to edit these values (spec §10).
-//
-//   Kept in one file so the migration to a Mongo-backed version
-//   is a single-file change.
+//   Buyer → seller enquiry flow for Rotavo Motors (spec §8). When
+//   a new enquiry is created the seller gets an in-app notification
+//   and a best-effort email. Sellers cannot enquire on their own
+//   listings. Seller inbox updates only accept known status values.
 // =============================================================
 
 'use strict';
 
-const asyncHandler = require('../utils/asyncHandler');
+const crypto = require('crypto');
+const Inquiry = require('../models/Inquiry');
 const Vehicle = require('../models/Vehicle');
+const User = require('../models/User');
+const asyncHandler = require('../utils/asyncHandler');
+const ApiError = require('../utils/ApiError');
+const { parsePagination, paginatedResponse } = require('../utils/pagination');
+const emailService = require('../services/emailService');
+const logger = require('../utils/logger');
+const { notify } = require('../services/notificationService');
 
-const MAKES = [
-  'Toyota',
-  'Nissan',
-  'Subaru',
-  'Mazda',
-  'Honda',
-  'Mitsubishi',
-  'Isuzu',
-  'Suzuki',
-  'Volkswagen',
-  'BMW',
-  'Mercedes-Benz',
-  'Audi',
-  'Land Rover',
-  'Ford',
-  'Chevrolet',
-  'Hyundai',
-  'Kia',
-  'Peugeot',
-  'Renault',
-  'Other',
-];
+function hashIp(ip) {
+  return crypto.createHash('sha256').update(String(ip || '')).digest('hex').slice(0, 32);
+}
 
-const COUNTIES = [
-  'Nairobi',
-  'Mombasa',
-  'Kisumu',
-  'Nakuru',
-  'Kiambu',
-  'Machakos',
-  'Kajiado',
-  'Uasin Gishu',
-  'Nyeri',
-  'Meru',
-  'Kakamega',
-  'Kisii',
-  'Other',
-];
+const createInquiry = asyncHandler(async (req, res) => {
+  const { vehicleId } = req.params;
+  const { name, email, phone, preferredContact, message } = req.body;
 
-const PRICE_BANDS_KES = [
-  { label: 'Under 500K', min: 0, max: 50_000_000 },
-  { label: '500K – 1M', min: 50_000_000, max: 100_000_000 },
-  { label: '1M – 2M', min: 100_000_000, max: 200_000_000 },
-  { label: '2M – 5M', min: 200_000_000, max: 500_000_000 },
-  { label: 'Over 5M', min: 500_000_000, max: null },
-];
+  const vehicle = await Vehicle.findById(vehicleId)
+    .select('seller status make model year')
+    .lean();
+  if (!vehicle) throw ApiError.notFound('Vehicle not found');
+  if (vehicle.status !== 'published') throw ApiError.badRequest('Vehicle not available');
+  if (req.userId && String(vehicle.seller) === String(req.userId)) {
+    throw ApiError.badRequest('You cannot send an enquiry about your own listing');
+  }
 
-// -------- GET /api/meta -------------------------------------
-// One call returns everything a filter sidebar needs.
-const getMeta = asyncHandler(async (req, res) => {
-  res.json({
-    data: {
-      makes: MAKES,
-      counties: COUNTIES,
-      bodyTypes: Vehicle.BODY_TYPE,
-      fuelTypes: Vehicle.FUEL_TYPE,
-      transmissions: Vehicle.TRANSMISSION,
-      conditions: Vehicle.CONDITION,
-      priceBandsKES: PRICE_BANDS_KES,
-      currencies: ['KES', 'USD'],
+  const inquiry = await Inquiry.create({
+    vehicle: vehicleId,
+    seller: vehicle.seller,
+    buyer: req.userId || null,
+    name,
+    email,
+    phone: phone || '',
+    preferredContact: preferredContact || 'any',
+    message,
+    meta: {
+      ipHash: hashIp(req.ip),
+      userAgent: (req.get('user-agent') || '').slice(0, 240),
     },
   });
+
+  await Vehicle.updateOne({ _id: vehicleId }, { $inc: { 'stats.enquiries': 1 } });
+
+  notify(vehicle.seller, {
+    type: 'enquiry.new',
+    title: 'New enquiry',
+    body: `${name} asked about your ${vehicle.year || ''} ${vehicle.make || ''} ${vehicle.model || ''}`.replace(/\s+/g, ' ').trim(),
+    link: '/seller/inquiries',
+  });
+
+  // Best-effort seller notification. Failure does not block the response.
+  notifySeller(vehicle, inquiry).catch((err) => {
+    logger.warn('Inquiry notification failed (non-fatal)', {
+      inquiryId: String(inquiry._id),
+      reason: err.message,
+    });
+  });
+
+  res.status(201).json({ data: { _id: inquiry._id, status: inquiry.status } });
 });
 
-// -------- GET /api/meta/makes -------------------------------
-const getMakes = asyncHandler(async (req, res) => {
-  res.json({ data: MAKES });
+async function notifySeller(vehicle, inquiry) {
+  const seller = await User.findById(vehicle.seller)
+    .select('name email contactPreferences')
+    .lean();
+  if (!seller || !seller.email) return;
+  if (seller.contactPreferences && seller.contactPreferences.emailNotifications === false) return;
+
+  const vehicleLabel = `${vehicle.year || ''} ${vehicle.make || ''} ${vehicle.model || ''}`.trim();
+
+  const text = [
+    `New enquiry about your listing: ${vehicleLabel}`,
+    '',
+    `From:   ${inquiry.name}`,
+    `Email:  ${inquiry.email}`,
+    inquiry.phone ? `Phone:  ${inquiry.phone}` : null,
+    `Prefers: ${inquiry.preferredContact || 'any'}`,
+    '',
+    'Message:',
+    inquiry.message,
+    '',
+    `— Reply from your seller dashboard`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  await emailService.send({
+    to: seller.email,
+    subject: `New enquiry — ${vehicleLabel}`,
+    text,
+  });
+}
+
+// Seller inbox
+const listMyInquiries = asyncHandler(async (req, res) => {
+  const p = parsePagination(req.query);
+  const filter = { seller: req.userId };
+  if (req.query.status) filter.status = req.query.status;
+
+  const [items, total] = await Promise.all([
+    Inquiry.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(p.skip)
+      .limit(p.limit)
+      .populate('vehicle', 'make model year images')
+      .lean(),
+    Inquiry.countDocuments(filter),
+  ]);
+
+  res.json(paginatedResponse(items, total, p));
 });
 
-// -------- GET /api/meta/counties ----------------------------
-const getCounties = asyncHandler(async (req, res) => {
-  res.json({ data: COUNTIES });
+const updateInquiry = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const inquiry = await Inquiry.findById(id);
+  if (!inquiry) throw ApiError.notFound('Inquiry not found');
+  if (String(inquiry.seller) !== String(req.userId) && req.user.role !== 'admin') {
+    throw ApiError.forbidden('Not your inquiry');
+  }
+
+  if (req.body.status !== undefined) {
+    const allowed = Inquiry.schema.path('status').enumValues;
+    if (!allowed.includes(req.body.status)) throw ApiError.badRequest('Unknown status');
+    inquiry.status = req.body.status;
+  }
+  if (typeof req.body.sellerNotes === 'string') {
+    inquiry.sellerNotes = req.body.sellerNotes.slice(0, 2000);
+  }
+
+  await inquiry.save();
+  res.json({ data: inquiry });
 });
 
-module.exports = { getMeta, getMakes, getCounties };
+module.exports = { createInquiry, listMyInquiries, updateInquiry };
 
 // =============================================================
-// END OF FILE: backend/src/controllers/metaController.js
+// END OF FILE: backend/src/controllers/inquiryController.js
 // =============================================================

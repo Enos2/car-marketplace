@@ -2,17 +2,36 @@
 // FILE: backend/src/controllers/adminAuctionController.js
 // =============================================================
 // Purpose:
-//   Admin moderation of auction submissions.
+//   Admin moderation of auctions for Rotavo Motors. Every decision
+//   is audited and the seller is notified.
+//
+//   Allowed transitions (anything else is refused with 409):
+//     approve : pending            -> live
+//     reject  : pending            -> rejected   (reason required)
+//     cancel  : pending | live     -> cancelled  (reason required)
+//     settle  : ended              -> settled
+//
+//   Approving checks that the auction has not already run out of
+//   time and that its vehicle is still published.
 // =============================================================
 
 'use strict';
 
 const mongoose = require('mongoose');
 const Auction = require('../models/Auction');
+const Vehicle = require('../models/Vehicle');
 const AuditLog = require('../models/AuditLog');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
+const { notify } = require('../services/notificationService');
+
+const TRANSITIONS = {
+  approve: { from: ['pending'], to: 'live' },
+  reject: { from: ['pending'], to: 'rejected' },
+  cancel: { from: ['pending', 'live'], to: 'cancelled' },
+  settle: { from: ['ended'], to: 'settled' },
+};
 
 async function writeAudit(req, action, auctionId, metadata = {}) {
   await AuditLog.create({
@@ -21,15 +40,17 @@ async function writeAudit(req, action, auctionId, metadata = {}) {
     targetType: 'auction',
     targetId: auctionId,
     metadata,
-    ip: req.ip,
-    userAgent: req.get('user-agent') || '',
+    ip: req.ip || '',
+    userAgent: (req.get('user-agent') || '').slice(0, 300),
   });
 }
 
 const listAuctions = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
   const filter = {};
-  if (req.query.status) filter.status = req.query.status;
+  const status = Array.isArray(req.query.status) ? req.query.status[0] : req.query.status;
+  if (typeof status === 'string' && status) filter.status = status;
+
   const [items, total] = await Promise.all([
     Auction.find(filter)
       .sort({ createdAt: -1 })
@@ -45,47 +66,72 @@ const listAuctions = asyncHandler(async (req, res) => {
 
 const moderateAuction = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { action, reason } = req.body;
+  const { action } = req.body;
+  const reason = typeof req.body.reason === 'string' ? req.body.reason.trim() : '';
 
   if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
+  const rule = TRANSITIONS[action];
+  if (!rule) throw ApiError.badRequest('Unknown action');
+  if (['reject', 'cancel'].includes(action) && reason.length < 5) {
+    throw ApiError.badRequest('A reason of at least 5 characters is required');
+  }
 
   const auction = await Auction.findById(id);
   if (!auction) throw ApiError.notFound('Auction not found');
 
-  switch (action) {
-    case 'approve':
-      // Publish immediately: set status live and adjust start time if needed
-      auction.status = 'live';
-      if (auction.startsAt > new Date()) {
-        // keep startsAt as set
-      }
-      break;
-    case 'reject':
-      auction.status = 'rejected';
-      break;
-    case 'cancel':
-      auction.status = 'cancelled';
-      break;
-    case 'settle':
-      auction.status = 'settled';
-      auction.settledAt = new Date();
-      break;
-    default:
-      throw ApiError.badRequest('Unknown action');
+  if (!rule.from.includes(auction.status)) {
+    throw ApiError.conflict(
+      `A ${auction.status} auction cannot be "${action}"d. Refresh the page and check its current state.`
+    );
   }
 
+  if (action === 'approve') {
+    if (auction.endsAt <= new Date()) {
+      throw ApiError.badRequest('This auction has already passed its end time');
+    }
+    const vehicle = await Vehicle.findOne({ _id: auction.vehicle, status: 'published' }).select('_id');
+    if (!vehicle) {
+      throw ApiError.badRequest('The vehicle for this auction is no longer published');
+    }
+  }
+
+  const previous = auction.status;
+  auction.status = rule.to;
+  if (action === 'settle') auction.settledAt = new Date();
   auction.moderation = {
     reviewedBy: req.userId,
     reviewedAt: new Date(),
-    reason: reason || '',
+    reason,
   };
-  await auction.save();
-  await writeAudit(req, `auction.${action}`, auction._id, { reason });
 
-  res.json({ data: auction });
+  // Compare-and-set so two admins cannot apply conflicting decisions.
+  const update = { status: auction.status, moderation: auction.moderation };
+  if (action === 'settle') update.settledAt = auction.settledAt;
+  const saved = await Auction.findOneAndUpdate(
+    { _id: auction._id, status: previous },
+    { $set: update },
+    { new: true }
+  );
+  if (!saved) {
+    throw ApiError.conflict('Another administrator already changed this auction. Refresh and try again.');
+  }
+
+  await writeAudit(req, `auction.${action}`, saved._id, { reason, from: previous, to: saved.status });
+
+  const messages = {
+    approve: ['auction.approved', 'Your auction is approved', `"${saved.title}" is approved and open for bids.`],
+    reject: ['auction.rejected', 'Your auction was not approved', `"${saved.title}" was not approved. Reason: ${reason}`],
+    cancel: ['auction.rejected', 'Your auction was cancelled', `"${saved.title}" was cancelled. Reason: ${reason}`],
+  };
+  if (messages[action]) {
+    const [type, title, body] = messages[action];
+    notify(saved.seller, { type, title, body, link: `/auctions/${saved._id}` });
+  }
+
+  res.json({ data: saved });
 });
 
-module.exports = { listAuctions, moderateAuction };
+module.exports = { listAuctions, moderateAuction, TRANSITIONS };
 
 // =============================================================
 // END OF FILE: backend/src/controllers/adminAuctionController.js
