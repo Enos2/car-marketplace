@@ -49,12 +49,16 @@ const userSchema = new Schema(
       default: 'unverified',
     },
 
+    // "deleted" = the owner closed the account; personal data has been
+    // erased (see accountController). It can never sign in again.
     status: {
       type: String,
-      enum: ['active', 'suspended'],
+      enum: ['active', 'suspended', 'deleted'],
       default: 'active',
       index: true,
     },
+
+    deletedAt: { type: Date, default: null },
 
     contactPreferences: {
       allowEnquiries: { type: Boolean, default: true },

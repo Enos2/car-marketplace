@@ -4,6 +4,13 @@
 // Purpose:
 //   Saved-search CRUD (spec §12). All routes require auth and
 //   operate only on the current user's own searches.
+//
+//   Alerts: a search can have notifyOnMatch switched on, and the
+//   buyer is then notified when a matching listing goes live
+//   (alertService). To keep alerts useful and the server cheap:
+//     - alerts need at least one real filter (an empty search would
+//       match every listing), and
+//     - one buyer can have at most MAX_ALERT_SEARCHES alert searches.
 // =============================================================
 
 'use strict';
@@ -13,6 +20,24 @@ const SavedSearch = require('../models/SavedSearch');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
+const { hasAnyFilter } = require('../services/alertService');
+
+const MAX_ALERT_SEARCHES = 10;
+
+/** Throws unless this search is allowed to send alerts. */
+async function assertCanAlert(userId, filters, excludeId = null) {
+  if (!hasAnyFilter(filters)) {
+    throw ApiError.badRequest('Choose at least one filter before turning on alerts');
+  }
+  const query = { user: userId, notifyOnMatch: true };
+  if (excludeId) query._id = { $ne: excludeId };
+  const count = await SavedSearch.countDocuments(query);
+  if (count >= MAX_ALERT_SEARCHES) {
+    throw ApiError.conflict(
+      `You can have alerts on up to ${MAX_ALERT_SEARCHES} searches. Turn one off first.`
+    ).withCode('ALERT_LIMIT');
+  }
+}
 
 // Keep only allowed filter keys, drop anything else.
 function sanitizeFilters(input) {
@@ -30,11 +55,13 @@ function sanitizeFilters(input) {
 // -------- POST /api/saved-searches --------------------------
 const createSavedSearch = asyncHandler(async (req, res) => {
   const { name, filters, notifyOnMatch } = req.body;
+  const cleanFilters = sanitizeFilters(filters);
+  if (notifyOnMatch) await assertCanAlert(req.userId, cleanFilters);
 
   const doc = await SavedSearch.create({
     user: req.userId,
     name,
-    filters: sanitizeFilters(filters),
+    filters: cleanFilters,
     notifyOnMatch: !!notifyOnMatch,
   });
 
@@ -81,6 +108,10 @@ const updateMySavedSearch = asyncHandler(async (req, res) => {
   }
   if (typeof req.body.notifyOnMatch === 'boolean') {
     doc.notifyOnMatch = req.body.notifyOnMatch;
+  }
+  if (doc.notifyOnMatch) {
+    // Re-check whenever alerts are on, since filters may have just been emptied.
+    await assertCanAlert(req.userId, doc.filters, doc._id);
   }
 
   await doc.save();

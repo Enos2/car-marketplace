@@ -5,7 +5,8 @@
 //   Mongoose schema for a vehicle listing (spec §6). Rotavo Motors
 //   additions: per-image thumbnail URL, content hash and perceptual
 //   hash (used to flag the same photo reused across sellers), and
-//   a flags block that moderators can see.
+//   a flags block that moderators can see (duplicate photos plus an
+//   advisory risk score and the reasons behind it).
 // =============================================================
 
 'use strict';
@@ -107,6 +108,23 @@ const vehicleSchema = new Schema(
     flags: {
       duplicateImage: { type: Boolean, default: false },
       duplicateOf: { type: [{ type: Schema.Types.ObjectId, ref: 'Vehicle' }], default: [] },
+      // Scam/quality score from listingRiskService (0-100). Advisory only.
+      riskScore: { type: Number, default: 0, min: 0, max: 100, index: true },
+      riskLevel: { type: String, enum: ['low', 'medium', 'high'], default: 'low' },
+      riskReasons: {
+        type: [
+          new Schema(
+            {
+              code: { type: String, required: true },
+              message: { type: String, default: '' },
+              points: { type: Number, default: 0 },
+            },
+            { _id: false }
+          ),
+        ],
+        default: [],
+      },
+      riskAssessedAt: { type: Date, default: null },
     },
 
     stats: {

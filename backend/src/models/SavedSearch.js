@@ -10,8 +10,9 @@
 //   - Filters stored as a Mixed object because the shape mirrors
 //     the vehicle list query params, which will grow.
 //   - name is user-supplied so they can label their searches.
-//   - notifyOnMatch reserved for the future notification engine
-//     (spec §12 optional). Not wired to anything yet.
+//   - notifyOnMatch: when true, the buyer gets an in-app alert as
+//     soon as a matching listing goes live (services/alertService.js).
+//     Limits are enforced in savedSearchController.
 // =============================================================
 
 'use strict';
@@ -43,7 +44,7 @@ const savedSearchSchema = new Schema(
       default: {},
     },
 
-    // Reserved for future notification delivery (spec §12, §21).
+    // Alert the buyer when a matching listing goes live.
     notifyOnMatch: {
       type: Boolean,
       default: false,

@@ -26,6 +26,7 @@ const reportRoutes = require('./reportRoutes');
 const metaRoutes = require('./metaRoutes');
 const auctionRoutes = require('./auctionRoutes');
 const notificationRoutes = require('./notificationRoutes');
+const accountRoutes = require('./accountRoutes');
 
 const { createInquiry } = require('../controllers/inquiryController');
 const { getViewingSlots, createViewing } = require('../controllers/viewingController');
@@ -62,6 +63,7 @@ router.use('/reports', reportRoutes);
 router.use('/meta', metaRoutes);
 router.use('/auctions', auctionRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/account', accountRoutes);
 
 // Seller sub-routes before generic /:id
 router.use('/sellers/me', sellerViewingRoutes);

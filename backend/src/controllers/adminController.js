@@ -14,6 +14,14 @@
 //     - The seller is notified of every decision with its reason.
 //     - Suspending an account immediately ends all of its sessions.
 //     - Administrators cannot suspend administrators or themselves.
+//     - An account the owner has closed ("deleted") cannot be
+//       reactivated; its personal data is already erased.
+//     - The listing queue can be filtered (?risk=high|medium) and
+//       sorted (?sort=risk) by the advisory risk score, and the
+//       dashboard counts high-risk listings. The score never blocks
+//       anything; a moderator decides.
+//     - When a listing goes live (approve or restore), buyers whose
+//       saved searches match are alerted (alertService, best-effort).
 //     - Search text is escaped before it becomes a regular
 //       expression, so it cannot be used for ReDoS.
 // =============================================================
@@ -32,6 +40,7 @@ const ApiError = require('../utils/ApiError');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const { notify } = require('../services/notificationService');
 const sessions = require('../services/sessionService');
+const { notifyMatchingSavedSearches } = require('../services/alertService');
 
 // Which source states each action may start from.
 const VEHICLE_TRANSITIONS = {
@@ -71,7 +80,7 @@ async function writeAudit(req, action, targetType, targetId, metadata = {}) {
 const dashboard = asyncHandler(async (req, res) => {
   const [
     pending, published, sold, users, openReports, newInquiries, featured,
-    pendingAuctions, flaggedListings,
+    pendingAuctions, flaggedListings, highRiskListings,
   ] = await Promise.all([
     Vehicle.countDocuments({ status: 'pending' }),
     Vehicle.countDocuments({ status: 'published' }),
@@ -82,11 +91,12 @@ const dashboard = asyncHandler(async (req, res) => {
     Vehicle.countDocuments({ featured: true, status: 'published' }),
     Auction.countDocuments({ status: 'pending' }),
     Vehicle.countDocuments({ 'flags.duplicateImage': true, status: { $in: ['pending', 'published'] } }),
+    Vehicle.countDocuments({ 'flags.riskLevel': 'high', status: { $in: ['pending', 'published'] } }),
   ]);
   res.json({
     data: {
       pending, published, sold, users, openReports, newInquiries, featured,
-      pendingAuctions, flaggedListings,
+      pendingAuctions, flaggedListings, highRiskListings,
     },
   });
 });
@@ -106,14 +116,24 @@ const listListings = asyncHandler(async (req, res) => {
   if (one(req.query.featured) === 'false') filter.featured = false;
   if (one(req.query.flagged) === 'true') filter['flags.duplicateImage'] = true;
 
+  // ?risk=high -> high only; ?risk=medium -> medium and high.
+  const risk = one(req.query.risk, 10);
+  if (risk === 'high') filter['flags.riskLevel'] = 'high';
+  if (risk === 'medium') filter['flags.riskLevel'] = { $in: ['medium', 'high'] };
+
   const q = one(req.query.q);
   if (q) {
     const rx = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ make: rx }, { model: rx }];
   }
 
+  // ?sort=risk puts the riskiest listings first so they get looked at first.
+  const sort = one(req.query.sort, 10) === 'risk'
+    ? { 'flags.riskScore': -1, createdAt: -1 }
+    : { createdAt: -1 };
+
   const query = Vehicle.find(filter)
-    .sort({ createdAt: -1 })
+    .sort(sort)
     .skip(p.skip)
     .limit(p.limit)
     .populate('seller', 'name email role verificationStatus')
@@ -209,6 +229,12 @@ const moderateVehicle = asyncHandler(async (req, res) => {
     notify(vehicle.seller, { ...sellerNote, link: '/seller/listings' });
   }
 
+  // The listing just went live: tell buyers whose saved searches match.
+  // Not awaited on purpose; it is best-effort and must not slow moderation.
+  if (vehicle.status === 'published' && previousStatus !== 'published') {
+    notifyMatchingSavedSearches(vehicle);
+  }
+
   res.json({ data: vehicle });
 });
 
@@ -251,6 +277,9 @@ const setUserStatus = asyncHandler(async (req, res) => {
   if (!user) throw ApiError.notFound('User not found');
   if (user.role === 'admin') {
     throw ApiError.forbidden('Administrator accounts cannot be suspended from here');
+  }
+  if (user.status === 'deleted') {
+    throw ApiError.conflict('This account was closed by its owner and cannot be changed');
   }
 
   user.status = status;

@@ -10,6 +10,7 @@
 //     refreshLimiter        session refresh
 //     uploadLimiter, inquiryLimiter, bookingLimiter,
 //     bidLimiter, markViewedLimiter
+//     accountLimiter        data export and account deletion (5/hour)
 //
 //   NOTE: these counters live in this server's memory. If you run
 //   more than one instance, move them to a shared store such as
@@ -89,7 +90,15 @@ const markViewedLimiter = rateLimit({
   ...base,
 });
 
+const accountLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many account requests. Try again later.' },
+  ...base,
+});
+
 module.exports = {
+  accountLimiter,
   authLimiter,
   mfaLimiter,
   passwordResetLimiter,
