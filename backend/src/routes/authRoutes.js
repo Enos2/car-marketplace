@@ -2,32 +2,54 @@
 // FILE: backend/src/routes/authRoutes.js
 // =============================================================
 // Purpose:
-//   Auth routes: register, login, logout, current user.
-//   Strict rate limit on register/login (spec §17).
+//   Auth routes for Rotavo Motors, mounted at /api/auth.
+//   Sensitive endpoints carry their own strict rate limits. CSRF
+//   protection for every POST/PATCH/DELETE is applied globally in
+//   app.js, so the browser must call GET /api/auth/csrf first.
 // =============================================================
 
 'use strict';
 
 const express = require('express');
-const {
-  register,
-  login,
-  logout,
-  me,
-} = require('../controllers/authController');
-const {
-  registerRules,
-  loginRules,
-} = require('../validators/authValidators');
+const c = require('../controllers/authController');
+const v = require('../validators/authValidators');
 const validate = require('../middleware/validate');
-const { authLimiter } = require('../middleware/rateLimiters');
+const { requireAuth } = require('../middleware/auth');
+const {
+  authLimiter,
+  mfaLimiter,
+  passwordResetLimiter,
+  refreshLimiter,
+} = require('../middleware/rateLimiters');
 
 const router = express.Router();
 
-router.post('/register', authLimiter, registerRules, validate, register);
-router.post('/login', authLimiter, loginRules, validate, login);
-router.post('/logout', logout);
-router.get('/me', me);
+// ----- Public ------------------------------------------------
+router.get('/csrf', c.csrf);
+router.get('/me', c.me);
+
+router.post('/register', authLimiter, v.registerRules, validate, c.register);
+router.post('/login', authLimiter, v.loginRules, validate, c.login);
+router.post('/login/mfa', mfaLimiter, v.mfaLoginRules, validate, c.loginMfa);
+router.post('/refresh', refreshLimiter, c.refresh);
+router.post('/logout', c.logout);
+
+router.post('/forgot-password', passwordResetLimiter, v.forgotPasswordRules, validate, c.forgotPassword);
+router.post('/reset-password', passwordResetLimiter, v.resetPasswordRules, validate, c.resetPassword);
+router.post('/verify-email', passwordResetLimiter, v.verifyEmailRules, validate, c.verifyEmail);
+
+// ----- Signed-in ---------------------------------------------
+router.post('/logout-all', requireAuth, c.logoutAll);
+router.post('/resend-verification', requireAuth, passwordResetLimiter, c.resendVerification);
+router.post('/change-password', requireAuth, authLimiter, v.changePasswordRules, validate, c.changePassword);
+
+router.get('/sessions', requireAuth, c.listMySessions);
+router.delete('/sessions/:id', requireAuth, v.sessionIdRule, validate, c.revokeMySession);
+
+router.post('/mfa/setup', requireAuth, authLimiter, v.mfaSetupRules, validate, c.mfaSetup);
+router.post('/mfa/enable', requireAuth, mfaLimiter, v.mfaEnableRules, validate, c.mfaEnable);
+router.post('/mfa/disable', requireAuth, mfaLimiter, v.mfaDisableRules, validate, c.mfaDisable);
+router.post('/mfa/backup-codes', requireAuth, mfaLimiter, v.mfaBackupCodesRules, validate, c.mfaRegenerateBackupCodes);
 
 module.exports = router;
 

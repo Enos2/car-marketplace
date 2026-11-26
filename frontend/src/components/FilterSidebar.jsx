@@ -2,8 +2,12 @@
 // FILE: frontend/src/components/FilterSidebar.jsx
 // =============================================================
 // Purpose:
-//   Filter sidebar. Light theme inputs (this was the black-box
-//   bug — inputs were left with the old dark theme classes).
+//   Vehicle filter rail for the Browse page (Rotavo Motors).
+//   Loads the available makes, body types, counties and so on from
+//   GET /meta. On phones the filters sit inside a collapsible
+//   "Filters" panel so the results stay near the top of the screen;
+//   on large screens the panel is always open and the page keeps it
+//   sticky beside the results.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -11,6 +15,7 @@ import api from '../services/api';
 
 export default function FilterSidebar({ filters, onChange, onReset }) {
   const [meta, setMeta] = useState(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -25,96 +30,111 @@ export default function FilterSidebar({ filters, onChange, onReset }) {
     onChange({ ...filters, [key]: value || undefined });
   };
 
-  if (!meta) {
-    return (
-      <aside className="w-full lg:w-64 shrink-0">
-        <div className="text-sm text-zinc-500">Loading filters…</div>
-      </aside>
-    );
-  }
+  const activeCount = Object.values(filters).filter(Boolean).length;
 
   return (
-    <aside className="w-full lg:w-64 shrink-0">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Filters</h2>
-        <button
-          type="button"
-          onClick={onReset}
-          className="text-xs text-zinc-500 hover:text-brand-500 font-medium"
-        >
-          Reset
-        </button>
-      </div>
+    <aside className="w-full lg:w-64 shrink-0" aria-label="Filters">
+      {/* Phone toggle */}
+      <button
+        type="button"
+        className="lg:hidden w-full flex items-center justify-between card px-4 py-3 text-sm font-semibold text-graphite-900"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls="filter-panel"
+      >
+        <span>Filters{activeCount > 0 ? ` (${activeCount})` : ''}</span>
+        <span aria-hidden="true">{open ? '−' : '+'}</span>
+      </button>
 
-      <div className="space-y-5">
-        <Select label="Make" value={filters.make || ''} onChange={(v) => set('make', v)} options={meta.makes || []} />
-        <Select label="Body type" value={filters.bodyType || ''} onChange={(v) => set('bodyType', v)} options={(meta.bodyTypes || []).map((v) => ({ value: v, label: cap(v) }))} />
-        <Select label="Fuel" value={filters.fuelType || ''} onChange={(v) => set('fuelType', v)} options={(meta.fuelTypes || []).map((v) => ({ value: v, label: cap(v) }))} />
-        <Select label="Transmission" value={filters.transmission || ''} onChange={(v) => set('transmission', v)} options={(meta.transmissions || []).map((v) => ({ value: v, label: cap(v) }))} />
-        <Select label="Condition" value={filters.condition || ''} onChange={(v) => set('condition', v)} options={(meta.conditions || []).map((v) => ({ value: v, label: cap(v) }))} />
-        <Select label="County" value={filters.county || ''} onChange={(v) => set('county', v)} options={meta.counties || []} />
-
-        <div>
-          <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
-            Year range
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="number"
-              placeholder="Min"
-              value={filters.minYear || ''}
-              onChange={(e) => set('minYear', e.target.value)}
-              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:border-brand-500"
-            />
-            <input
-              type="number"
-              placeholder="Max"
-              value={filters.maxYear || ''}
-              onChange={(e) => set('maxYear', e.target.value)}
-              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:border-brand-500"
-            />
-          </div>
+      <div id="filter-panel" className={`${open ? 'block' : 'hidden'} lg:block mt-3 lg:mt-0 card p-5`}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-sm font-semibold text-graphite-900 uppercase tracking-wider !font-sans">Filters</h2>
+          <button
+            type="button"
+            onClick={onReset}
+            className="text-xs text-slate hover:text-brand-500 font-semibold"
+          >
+            Reset
+          </button>
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
-            Price (KES)
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="number"
-              placeholder="Min"
-              value={filters.minPriceMajor || ''}
-              onChange={(e) => set('minPriceMajor', e.target.value)}
-              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:border-brand-500"
+        {!meta ? (
+          <div className="space-y-4" aria-hidden="true">
+            {Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-10 w-full" />)}
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <Select id="f-make" label="Make" value={filters.make || ''} onChange={(v) => set('make', v)} options={meta.makes || []} />
+            <Select id="f-body" label="Body type" value={filters.bodyType || ''} onChange={(v) => set('bodyType', v)} options={(meta.bodyTypes || []).map((v) => ({ value: v, label: cap(v) }))} />
+            <Select id="f-fuel" label="Fuel" value={filters.fuelType || ''} onChange={(v) => set('fuelType', v)} options={(meta.fuelTypes || []).map((v) => ({ value: v, label: cap(v) }))} />
+            <Select id="f-trans" label="Transmission" value={filters.transmission || ''} onChange={(v) => set('transmission', v)} options={(meta.transmissions || []).map((v) => ({ value: v, label: cap(v) }))} />
+            <Select id="f-cond" label="Condition" value={filters.condition || ''} onChange={(v) => set('condition', v)} options={(meta.conditions || []).map((v) => ({ value: v, label: cap(v) }))} />
+            <Select id="f-county" label="County" value={filters.county || ''} onChange={(v) => set('county', v)} options={meta.counties || []} />
+
+            <RangeFields
+              label="Year range"
+              minValue={filters.minYear || ''}
+              maxValue={filters.maxYear || ''}
+              onMin={(v) => set('minYear', v)}
+              onMax={(v) => set('maxYear', v)}
             />
-            <input
-              type="number"
-              placeholder="Max"
-              value={filters.maxPriceMajor || ''}
-              onChange={(e) => set('maxPriceMajor', e.target.value)}
-              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:border-brand-500"
+
+            <RangeFields
+              label="Price (KES)"
+              minValue={filters.minPriceMajor || ''}
+              maxValue={filters.maxPriceMajor || ''}
+              onMin={(v) => set('minPriceMajor', v)}
+              onMax={(v) => set('maxPriceMajor', v)}
             />
           </div>
-        </div>
+        )}
       </div>
     </aside>
   );
 }
 
-function Select({ label, value, onChange, options }) {
+function RangeFields({ label, minValue, maxValue, onMin, onMax }) {
+  return (
+    <fieldset>
+      <legend className="label">{label}</legend>
+      <div className="flex gap-2">
+        <input
+          type="number"
+          inputMode="numeric"
+          min="0"
+          placeholder="Min"
+          aria-label={`${label} minimum`}
+          value={minValue}
+          onChange={(e) => onMin(e.target.value)}
+          className="field !py-2"
+        />
+        <input
+          type="number"
+          inputMode="numeric"
+          min="0"
+          placeholder="Max"
+          aria-label={`${label} maximum`}
+          value={maxValue}
+          onChange={(e) => onMax(e.target.value)}
+          className="field !py-2"
+        />
+      </div>
+    </fieldset>
+  );
+}
+
+function Select({ id, label, value, onChange, options }) {
   const normalized = (options || []).map((o) =>
     typeof o === 'string' ? { value: o, label: o } : o
   );
   return (
     <div>
-      <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
-        {label}
-      </label>
+      <label htmlFor={id} className="label">{label}</label>
       <select
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:border-brand-500"
+        className="field !py-2"
       >
         <option value="">Any</option>
         {normalized.map((o) => (

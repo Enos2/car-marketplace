@@ -32,8 +32,8 @@ function formatMoneyMinor(amountMinor, currency) {
  */
 function buildReceiptText(viewing) {
   const lines = [
-    'CAR MARKETPLACE — VIEWING RECEIPT',
-    '=================================',
+    'ROTAVO MOTORS — VIEWING RECEIPT',
+    '===============================',
     '',
     `Reference:     ${viewing.reference}`,
     `Receipt No:    ${viewing.receipt.receiptNumber}`,

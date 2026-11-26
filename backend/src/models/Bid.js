@@ -4,6 +4,10 @@
 // Purpose:
 //   Every bid placed on an auction. Append-only — bids are never
 //   edited. Immutable price and timestamp.
+//
+//   isWinning is a convenience flag for display only. The
+//   authoritative leader is Auction.currentBidder /
+//   Auction.currentBidMinor, which change atomically.
 // =============================================================
 
 'use strict';
@@ -42,6 +46,7 @@ const bidSchema = new Schema(
 
 bidSchema.index({ auction: 1, amountMinor: -1 });
 bidSchema.index({ auction: 1, createdAt: -1 });
+bidSchema.index({ auction: 1, bidder: 1 });
 
 module.exports = mongoose.model('Bid', bidSchema);
 

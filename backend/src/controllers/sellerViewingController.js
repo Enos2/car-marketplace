@@ -2,11 +2,15 @@
 // FILE: backend/src/controllers/sellerViewingController.js
 // =============================================================
 // Purpose:
-//   Seller/dealer viewing availability and viewing management
-//   (§A.4 of the addendum).
+//   Seller/dealer viewing availability and viewing management for
+//   Rotavo Motors.
 //
 //   Sellers may only touch their OWN availability and bookings.
 //   No cross-seller access.
+//
+//   Availability is validated: times must be real HH:mm values, each
+//   window must end after it starts, windows must not overlap. A
+//   viewing fee cannot be set while paid viewings are disabled.
 // =============================================================
 
 'use strict';
@@ -14,9 +18,12 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Viewing = require('../models/Viewing');
+const env = require('../config/env');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
+const slots = require('../utils/slots');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
+const { notify } = require('../services/notificationService');
 
 // -------- GET /api/sellers/me/availability
 const getMyAvailability = asyncHandler(async (req, res) => {
@@ -26,33 +33,30 @@ const getMyAvailability = asyncHandler(async (req, res) => {
 
 // -------- PATCH /api/sellers/me/availability
 const setMyAvailability = asyncHandler(async (req, res) => {
-  const {
-    days,
-    windows,
-    slotMinutes,
-    location,
-    feeMinor,
-    feeCurrency,
-  } = req.body;
+  const { days, windows, slotMinutes, location, feeMinor, feeCurrency } = req.body;
 
   if (!Array.isArray(days) || days.length === 0) {
     throw ApiError.badRequest('days must be a non-empty array');
   }
-  if (!Array.isArray(windows) || windows.length === 0) {
-    throw ApiError.badRequest('windows must be a non-empty array');
-  }
-  for (const w of windows) {
-    if (!w || !w.start || !w.end) {
-      throw ApiError.badRequest('Each window needs start and end (HH:mm)');
-    }
+  const cleanDays = [...new Set(days.map((d) => Number(d)))].filter(
+    (d) => Number.isInteger(d) && d >= 0 && d <= 6
+  );
+  if (cleanDays.length === 0) throw ApiError.badRequest('Pick at least one valid day');
+
+  const check = slots.validateWindows(windows);
+  if (!check.ok) throw ApiError.badRequest(check.error);
+
+  const fee = Math.max(Number(feeMinor) || 0, 0);
+  if (fee > 0 && !env.PAID_VIEWINGS_ENABLED) {
+    throw ApiError.badRequest('Paid viewings are not available yet. Viewings are free for now.');
   }
 
   const availability = {
-    days: days.map((d) => Number(d)).filter((d) => d >= 0 && d <= 6),
+    days: cleanDays,
     windows: windows.map((w) => ({ start: String(w.start), end: String(w.end) })),
-    slotMinutes: Math.min(Math.max(Number(slotMinutes) || 60, 15), 480),
-    location: String(location || '').slice(0, 300),
-    feeMinor: Math.max(Number(feeMinor) || 0, 0),
+    slotMinutes: Math.min(Math.max(Math.round(Number(slotMinutes)) || 60, 15), 480),
+    location: String(location || '').trim().slice(0, 300),
+    feeMinor: 0,
     feeCurrency: feeCurrency === 'USD' ? 'USD' : 'KES',
   };
 
@@ -64,7 +68,10 @@ const setMyAvailability = asyncHandler(async (req, res) => {
 const listMyViewings = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
   const filter = { seller: req.userId };
-  if (req.query.bookingStatus) filter.bookingStatus = req.query.bookingStatus;
+  const bookingStatus = Array.isArray(req.query.bookingStatus)
+    ? req.query.bookingStatus[0]
+    : req.query.bookingStatus;
+  if (typeof bookingStatus === 'string' && bookingStatus) filter.bookingStatus = bookingStatus;
 
   const [items, total] = await Promise.all([
     Viewing.find(filter)
@@ -89,7 +96,7 @@ const cancelAsSeller = asyncHandler(async (req, res) => {
   if (String(viewing.seller) !== String(req.userId)) {
     throw ApiError.forbidden('Not your viewing');
   }
-  if (['cancelled-by-seller', 'completed'].includes(viewing.bookingStatus)) {
+  if (!slots.isActiveBookingStatus(viewing.bookingStatus) || viewing.bookingStatus === 'completed') {
     throw ApiError.badRequest('Viewing cannot be cancelled in its current state');
   }
 
@@ -99,9 +106,16 @@ const cancelAsSeller = asyncHandler(async (req, res) => {
     cancelledAt: new Date(),
     cancelledBy: req.userId,
     cancelledByRole: 'seller',
-    reason: req.body?.reason || '',
+    reason: String((req.body && req.body.reason) || '').slice(0, 500),
   };
-  await viewing.save();
+  await viewing.save(); // also releases the time slot
+
+  notify(viewing.buyer, {
+    type: 'viewing.cancelled',
+    title: 'Your viewing was cancelled',
+    body: `The seller cancelled viewing ${viewing.reference} on ${viewing.date} at ${viewing.startTime}.`,
+    link: '/viewings',
+  });
 
   res.json({ data: { _id: viewing._id, bookingStatus: viewing.bookingStatus } });
 });

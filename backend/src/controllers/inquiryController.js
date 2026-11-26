@@ -2,9 +2,10 @@
 // FILE: backend/src/controllers/inquiryController.js
 // =============================================================
 // Purpose:
-//   Buyer → seller enquiry flow (spec §8). Sends a best-effort
-//   email to the seller when a new enquiry is created (the
-//   emailService stub logs to console in dev).
+//   Buyer → seller enquiry flow for Rotavo Motors (spec §8). When
+//   a new enquiry is created the seller gets an in-app notification
+//   and a best-effort email. Sellers cannot enquire on their own
+//   listings. Seller inbox updates only accept known status values.
 // =============================================================
 
 'use strict';
@@ -18,6 +19,7 @@ const ApiError = require('../utils/ApiError');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const emailService = require('../services/emailService');
 const logger = require('../utils/logger');
+const { notify } = require('../services/notificationService');
 
 function hashIp(ip) {
   return crypto.createHash('sha256').update(String(ip || '')).digest('hex').slice(0, 32);
@@ -32,6 +34,9 @@ const createInquiry = asyncHandler(async (req, res) => {
     .lean();
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
   if (vehicle.status !== 'published') throw ApiError.badRequest('Vehicle not available');
+  if (req.userId && String(vehicle.seller) === String(req.userId)) {
+    throw ApiError.badRequest('You cannot send an enquiry about your own listing');
+  }
 
   const inquiry = await Inquiry.create({
     vehicle: vehicleId,
@@ -49,6 +54,13 @@ const createInquiry = asyncHandler(async (req, res) => {
   });
 
   await Vehicle.updateOne({ _id: vehicleId }, { $inc: { 'stats.enquiries': 1 } });
+
+  notify(vehicle.seller, {
+    type: 'enquiry.new',
+    title: 'New enquiry',
+    body: `${name} asked about your ${vehicle.year || ''} ${vehicle.make || ''} ${vehicle.model || ''}`.replace(/\s+/g, ' ').trim(),
+    link: '/seller/inquiries',
+  });
 
   // Best-effort seller notification. Failure does not block the response.
   notifySeller(vehicle, inquiry).catch((err) => {
@@ -120,8 +132,14 @@ const updateInquiry = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('Not your inquiry');
   }
 
-  if (req.body.status) inquiry.status = req.body.status;
-  if (typeof req.body.sellerNotes === 'string') inquiry.sellerNotes = req.body.sellerNotes;
+  if (req.body.status !== undefined) {
+    const allowed = Inquiry.schema.path('status').enumValues;
+    if (!allowed.includes(req.body.status)) throw ApiError.badRequest('Unknown status');
+    inquiry.status = req.body.status;
+  }
+  if (typeof req.body.sellerNotes === 'string') {
+    inquiry.sellerNotes = req.body.sellerNotes.slice(0, 2000);
+  }
 
   await inquiry.save();
   res.json({ data: inquiry });

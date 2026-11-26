@@ -1,8 +1,22 @@
 // =============================================================
 // FILE: frontend/src/App.jsx
 // =============================================================
+// Purpose:
+//   Route table for Rotavo Motors.
+//
+//   Route guards:
+//     RequireAuth    must be signed in; otherwise sent to /signin and
+//                    returned to the same page afterwards.
+//     RequireSeller  seller or admin.
+//     RequireAdmin   admin only, AND the administrator must have set up
+//                    and passed two-factor authentication. Admins who
+//                    have not are sent to /account/security.
+//
+//   Account routes: /account/security, /notifications,
+//   /forgot-password, /reset-password, /verify-email.
+// =============================================================
 
-import { Routes, Route, Navigate, Link } from 'react-router-dom';
+import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Vehicles from './pages/Vehicles';
@@ -20,6 +34,11 @@ import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import VerifyEmail from './pages/VerifyEmail';
+import AccountSecurity from './pages/AccountSecurity';
+import Notifications from './pages/Notifications';
 import SellerDashboard from './pages/SellerDashboard';
 import SellerListings from './pages/SellerListings';
 import NewListing from './pages/NewListing';
@@ -42,35 +61,56 @@ import { useAuth } from './context/AuthContext';
 function NotFound() {
   return (
     <div className="mx-auto max-w-2xl px-6 py-24 text-center">
-      <p className="text-xs font-semibold uppercase tracking-widest text-brand-500">404</p>
-      <h1 className="mt-4 text-4xl font-extrabold text-zinc-900">Page not found</h1>
-      <Link to="/" className="mt-8 inline-block rounded-full bg-brand-500 text-white px-6 py-3 text-sm font-semibold hover:bg-brand-hover">
+      <p className="eyebrow eyebrow-dark">404</p>
+      <h1 className="mt-4 text-4xl font-extrabold text-graphite-900">Page not found</h1>
+      <p className="mt-3 text-sm text-slate">The page you are looking for does not exist or has moved.</p>
+      <Link to="/" className="btn btn-primary mt-8">
         Back to home
       </Link>
     </div>
   );
 }
 
+/** Shown while the first /auth/me call is still running. */
+function GuardLoading() {
+  return (
+    <div className="mx-auto max-w-3xl px-6 py-24" role="status" aria-live="polite">
+      <div className="skeleton h-8 w-48" />
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}
+
+function RequireAuth({ children }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <GuardLoading />;
+  if (!user) {
+    return <Navigate to="/signin" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
+  return children;
+}
+
 function RequireSeller({ children }) {
   const { user, loading, isSeller } = useAuth();
-  if (loading) return null;
-  if (!user) return <Navigate to="/signin" replace />;
+  const location = useLocation();
+  if (loading) return <GuardLoading />;
+  if (!user) {
+    return <Navigate to="/signin" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
   if (!isSeller) return <Navigate to="/" replace />;
   return children;
 }
 
 function RequireAdmin({ children }) {
-  const { user, loading, isAdmin } = useAuth();
-  if (loading) return null;
-  if (!user) return <Navigate to="/signin" replace />;
+  const { user, loading, isAdmin, adminNeedsMfa } = useAuth();
+  const location = useLocation();
+  if (loading) return <GuardLoading />;
+  if (!user) {
+    return <Navigate to="/signin" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
   if (!isAdmin) return <Navigate to="/" replace />;
-  return children;
-}
-
-function RequireAuth({ children }) {
-  const { user, loading } = useAuth();
-  if (loading) return null;
-  if (!user) return <Navigate to="/signin" replace />;
+  if (adminNeedsMfa) return <Navigate to="/account/security" replace />;
   return children;
 }
 
@@ -93,6 +133,9 @@ export default function App() {
         <Route path="/favorites" element={<RequireAuth><Favorites /></RequireAuth>} />
         <Route path="/saved-searches" element={<RequireAuth><SavedSearches /></RequireAuth>} />
 
+        <Route path="/account/security" element={<RequireAuth><AccountSecurity /></RequireAuth>} />
+        <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
+
         <Route path="/about" element={<About />} />
         <Route path="/help" element={<Help />} />
         <Route path="/terms" element={<Terms />} />
@@ -100,6 +143,9 @@ export default function App() {
 
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<SignUp />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
 
         <Route path="/seller" element={<RequireSeller><SellerDashboard /></RequireSeller>} />
         <Route path="/seller/listings" element={<RequireSeller><SellerListings /></RequireSeller>} />

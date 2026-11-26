@@ -2,31 +2,74 @@
 // FILE: frontend/src/pages/SignIn.jsx
 // =============================================================
 // Purpose:
-//   Login form. Light theme. Shows a password visibility toggle.
+//   Sign in to Rotavo Motors. Two steps:
+//     1. Email and password.
+//     2. If the account has two-factor authentication, a second
+//        screen asks for the 6-digit code from the authenticator
+//        app (or a one-time backup code).
+//   After sign in the user is sent back to the page they were
+//   trying to open, otherwise to their dashboard. An administrator
+//   who has not yet set up two-factor goes straight to the account
+//   security page.
+//
+//   The error for a wrong email, a wrong password and a locked
+//   account is deliberately identical, so the form cannot be used
+//   to discover which emails have accounts.
 // =============================================================
 
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import AuthShell from '../components/AuthShell';
+import PasswordField from '../components/PasswordField';
+
+/** Only allow in-app paths as a "return to" target (prevents open redirects). */
+function safeReturnPath(value) {
+  if (typeof value !== 'string') return null;
+  if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
+  return value;
+}
 
 export default function SignIn() {
-  const { login } = useAuth();
+  const { login, completeMfa } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [challengeToken, setChallengeToken] = useState(null);
+  const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  async function handleSubmit(e) {
+  function goAfterSignIn(user) {
+    const back = safeReturnPath(location.state?.from);
+    if (user.role === 'admin' && !(user.mfa && user.mfa.enabled)) {
+      navigate('/account/security', { replace: true });
+    } else if (back) {
+      navigate(back, { replace: true });
+    } else if (user.role === 'admin') {
+      navigate('/admin', { replace: true });
+    } else if (user.role === 'seller') {
+      navigate('/seller', { replace: true });
+    } else {
+      navigate('/', { replace: true });
+    }
+  }
+
+  async function handlePassword(e) {
     e.preventDefault();
     if (submitting) return;
     setError(null);
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
-      navigate('/', { replace: true });
+      const result = await login(email.trim(), password);
+      if (result.mfaRequired) {
+        setChallengeToken(result.challengeToken);
+        setPassword('');
+      } else {
+        goAfterSignIn(result.user);
+      }
     } catch (err) {
       setError(err.message || 'Sign in failed');
     } finally {
@@ -34,21 +77,89 @@ export default function SignIn() {
     }
   }
 
-  return (
-    <div className="mx-auto max-w-md px-6 py-16">
-      <h1 className="text-3xl font-extrabold text-zinc-900">Sign in</h1>
-      <p className="mt-2 text-sm text-zinc-500">
-        Enter your credentials to continue.
-      </p>
+  async function handleCode(e) {
+    e.preventDefault();
+    if (submitting) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const result = await completeMfa(challengeToken, code.trim());
+      goAfterSignIn(result.user);
+    } catch (err) {
+      if (err.code === 'MFA_CHALLENGE_EXPIRED') {
+        setChallengeToken(null);
+        setCode('');
+        setError('That verification expired. Please sign in again.');
+      } else {
+        setError(err.message || 'Verification failed');
+        setCode('');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-        <div>
-          <label
-            htmlFor="email"
-            className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2"
+  // ---------- Step 2: authenticator code ----------
+  if (challengeToken) {
+    return (
+      <AuthShell
+        title="Two-factor verification"
+        subtitle="Open your authenticator app and enter the 6-digit code for Rotavo Motors. You can also use one of your backup codes."
+        footer={
+          <button
+            type="button"
+            className="font-semibold text-brand-500 hover:text-brand-700"
+            onClick={() => { setChallengeToken(null); setCode(''); setError(null); }}
           >
-            Email
-          </label>
+            ← Use a different account
+          </button>
+        }
+      >
+        <form onSubmit={handleCode} className="space-y-5" noValidate>
+          <div>
+            <label htmlFor="mfa-code" className="label">Verification code</label>
+            <input
+              id="mfa-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              required
+              maxLength={20}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="field tracking-[0.3em] text-center text-lg"
+              placeholder="123456"
+            />
+          </div>
+
+          {error && <div className="notice notice-error" role="alert">{error}</div>}
+
+          <button type="submit" disabled={submitting || code.trim().length < 6} className="btn btn-primary w-full">
+            {submitting ? 'Verifying…' : 'Verify and sign in'}
+          </button>
+        </form>
+      </AuthShell>
+    );
+  }
+
+  // ---------- Step 1: email and password ----------
+  return (
+    <AuthShell
+      title="Sign in"
+      subtitle="Welcome back. Enter your details to continue."
+      footer={
+        <>
+          New to Rotavo Motors?{' '}
+          <Link to="/signup" className="font-semibold text-brand-500 hover:text-brand-700">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handlePassword} className="space-y-5">
+        <div>
+          <label htmlFor="email" className="label">Email</label>
           <input
             id="email"
             type="email"
@@ -56,78 +167,25 @@ export default function SignIn() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-brand-500"
+            className="field"
           />
         </div>
 
-        <div>
-          <label
-            htmlFor="password"
-            className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2"
-          >
-            Password
-          </label>
-          <div className="relative">
-            <input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 pr-12 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-brand-500"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 focus:outline-none"
-            >
-              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-            </button>
-          </div>
+        <PasswordField id="password" label="Password" value={password} onChange={setPassword} />
+
+        <div className="text-right -mt-2">
+          <Link to="/forgot-password" className="text-sm font-semibold text-brand-500 hover:text-brand-700">
+            Forgot your password?
+          </Link>
         </div>
 
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {error}
-          </div>
-        )}
+        {error && <div className="notice notice-error" role="alert">{error}</div>}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-full bg-brand-500 text-white py-3 text-sm font-semibold hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
+        <button type="submit" disabled={submitting} className="btn btn-primary w-full">
           {submitting ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-
-      <p className="mt-6 text-sm text-zinc-500">
-        Don&apos;t have an account?{' '}
-        <Link to="/signup" className="font-semibold text-brand-500 hover:text-brand-hover">
-          Create one
-        </Link>
-      </p>
-    </div>
-  );
-}
-
-function EyeIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
-
-function EyeOffIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-6.5 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22" />
-      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
-    </svg>
+    </AuthShell>
   );
 }
 

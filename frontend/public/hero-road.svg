@@ -1,0 +1,58 @@
+<!-- =============================================================
+     FILE: frontend/public/hero-road.svg
+     PURPOSE: Home-page hero background for Rotavo Motors. An
+     abstract road in perspective with light trails, drawn in the
+     brand palette (graphite, vermilion, champagne). It is a
+     placeholder for real photography: when you have a
+     high-quality showroom or road photo, replace this file with
+     hero-road.jpg/webp and update the url() in src/index.css
+     (.hero-bg). The dark overlay in .hero-bg keeps text readable
+     on any image.
+     ============================================================= -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f1318" />
+      <stop offset="0.6" stop-color="#20262e" />
+      <stop offset="1" stop-color="#15191f" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0.72" cy="0.58" r="0.45">
+      <stop offset="0" stop-color="#c59a55" stop-opacity="0.45" />
+      <stop offset="1" stop-color="#c59a55" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f3742" />
+      <stop offset="1" stop-color="#0f1318" />
+    </linearGradient>
+    <linearGradient id="trailRed" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e24a35" stop-opacity="0" />
+      <stop offset="1" stop-color="#e24a35" stop-opacity="0.9" />
+    </linearGradient>
+    <linearGradient id="trailGold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c59a55" stop-opacity="0" />
+      <stop offset="1" stop-color="#c59a55" stop-opacity="0.8" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#sky)" />
+  <rect width="1600" height="900" fill="url(#glow)" />
+
+  <!-- horizon line -->
+  <rect x="0" y="522" width="1600" height="2" fill="#c59a55" opacity="0.35" />
+
+  <!-- road surface converging on the vanishing point (1150, 522) -->
+  <polygon points="1150,522 1600,900 380,900" fill="url(#road)" />
+  <polygon points="1150,522 1600,900 1500,900" fill="#0f1318" opacity="0.5" />
+
+  <!-- lane markings -->
+  <polygon points="1148,530 1153,530 1010,900 940,900" fill="#f6f5f2" opacity="0.5" />
+  <polygon points="1150,560 1154,560 1180,640 1168,640" fill="#f6f5f2" opacity="0.0" />
+
+  <!-- light trails -->
+  <polygon points="0,690 1150,522 1150,526 0,712" fill="url(#trailRed)" />
+  <polygon points="0,760 1150,524 1150,527 0,776" fill="url(#trailGold)" />
+  <polygon points="0,610 1150,520 1150,523 0,622" fill="url(#trailGold)" opacity="0.7" />
+</svg>
+<!-- =============================================================
+     END OF FILE: frontend/public/hero-road.svg
+     ============================================================= -->

@@ -14,7 +14,7 @@
 
 'use strict';
 
-require('dotenv').config();
+require('dotenv').config({ path: require('path').resolve(__dirname, '../../../.env') });
 
 const { connectDB, disconnectDB } = require('../config/db');
 const Vehicle = require('../models/Vehicle');
@@ -71,13 +71,16 @@ function toImages(urls, seed) {
 
 async function seed() {
   try {
-    await connectDB();
-
     if (process.env.NODE_ENV === 'production') {
       console.error('[seedImages] Refusing to run in production');
-      await disconnectDB();
       process.exit(1);
     }
+    if (/^mongodb\+srv:/i.test(process.env.MONGODB_URI || '') && process.env.SEED_ALLOW_REMOTE !== 'true') {
+      console.error('[seedImages] MONGODB_URI is a remote cluster. Set SEED_ALLOW_REMOTE=true only if you are sure.');
+      process.exit(1);
+    }
+
+    await connectDB();
 
     const vehicles = await Vehicle.find({}).select('_id make model bodyType');
     if (vehicles.length === 0) {

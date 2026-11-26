@@ -2,7 +2,9 @@
 // FILE: backend/src/routes/index.js
 // =============================================================
 // Purpose:
-//   Single mount point for all API routers.
+//   Single mount point for all Rotavo Motors API routers. CSRF
+//   protection, rate limiting and user lookup are applied before
+//   this router in app.js.
 // =============================================================
 
 'use strict';
@@ -23,6 +25,7 @@ const savedSearchRoutes = require('./savedSearchRoutes');
 const reportRoutes = require('./reportRoutes');
 const metaRoutes = require('./metaRoutes');
 const auctionRoutes = require('./auctionRoutes');
+const notificationRoutes = require('./notificationRoutes');
 
 const { createInquiry } = require('../controllers/inquiryController');
 const { getViewingSlots, createViewing } = require('../controllers/viewingController');
@@ -38,10 +41,10 @@ const router = express.Router();
 
 // Health
 router.get('/health', async (req, res) => {
+  // Deliberately minimal: no uptime, versions or host details.
   const dbOk = mongoose.connection.readyState === 1;
   res.status(dbOk ? 200 : 503).json({
     ok: dbOk,
-    uptime: process.uptime(),
     db: dbOk ? 'connected' : 'disconnected',
   });
 });
@@ -58,6 +61,7 @@ router.use('/saved-searches', savedSearchRoutes);
 router.use('/reports', reportRoutes);
 router.use('/meta', metaRoutes);
 router.use('/auctions', auctionRoutes);
+router.use('/notifications', notificationRoutes);
 
 // Seller sub-routes before generic /:id
 router.use('/sellers/me', sellerViewingRoutes);

@@ -2,8 +2,20 @@
 // FILE: backend/src/controllers/adminController.js
 // =============================================================
 // Purpose:
-//   Admin moderation endpoints (spec §10). Every write action
-//   is recorded in AuditLog.
+//   Admin moderation endpoints for Rotavo Motors. Every write
+//   action is recorded in the append-only AuditLog.
+//
+//   Moderation rules:
+//     - A listing can only move along the transitions in
+//       VEHICLE_TRANSITIONS. For example a draft can never be
+//       "approved" and a removed listing can only be restored.
+//     - Reject, remove and restore need a written reason (checked
+//       by the validators and again here).
+//     - The seller is notified of every decision with its reason.
+//     - Suspending an account immediately ends all of its sessions.
+//     - Administrators cannot suspend administrators or themselves.
+//     - Search text is escaped before it becomes a regular
+//       expression, so it cannot be used for ReDoS.
 // =============================================================
 
 'use strict';
@@ -13,10 +25,34 @@ const Vehicle = require('../models/Vehicle');
 const User = require('../models/User');
 const Report = require('../models/Report');
 const Inquiry = require('../models/Inquiry');
+const Auction = require('../models/Auction');
 const AuditLog = require('../models/AuditLog');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
+const { notify } = require('../services/notificationService');
+const sessions = require('../services/sessionService');
+
+// Which source states each action may start from.
+const VEHICLE_TRANSITIONS = {
+  approve: ['pending'],
+  reject: ['pending'],
+  remove: ['draft', 'pending', 'approved', 'published', 'reserved', 'sold', 'rejected'],
+  restore: ['removed'],
+  feature: ['published'],
+  unfeature: ['published', 'reserved', 'sold', 'removed', 'pending', 'approved', 'draft', 'rejected'],
+};
+
+const REASON_REQUIRED = ['reject', 'remove', 'restore'];
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function one(value, max = 100) {
+  const v = Array.isArray(value) ? value[0] : value;
+  return typeof v === 'string' ? v.trim().slice(0, max) : '';
+}
 
 async function writeAudit(req, action, targetType, targetId, metadata = {}) {
   await AuditLog.create({
@@ -25,26 +61,33 @@ async function writeAudit(req, action, targetType, targetId, metadata = {}) {
     targetType,
     targetId,
     metadata,
-    ip: req.ip,
-    userAgent: req.get('user-agent') || '',
+    ip: req.ip || '',
+    userAgent: (req.get('user-agent') || '').slice(0, 300),
   });
 }
 
 // ---------- dashboard ----------------------------------------
 
 const dashboard = asyncHandler(async (req, res) => {
-  const [pending, published, sold, users, openReports, newInquiries, featured] =
-    await Promise.all([
-      Vehicle.countDocuments({ status: 'pending' }),
-      Vehicle.countDocuments({ status: 'published' }),
-      Vehicle.countDocuments({ status: 'sold' }),
-      User.countDocuments({ status: 'active' }),
-      Report.countDocuments({ status: 'open' }),
-      Inquiry.countDocuments({ status: 'new' }),
-      Vehicle.countDocuments({ featured: true, status: 'published' }),
-    ]);
+  const [
+    pending, published, sold, users, openReports, newInquiries, featured,
+    pendingAuctions, flaggedListings,
+  ] = await Promise.all([
+    Vehicle.countDocuments({ status: 'pending' }),
+    Vehicle.countDocuments({ status: 'published' }),
+    Vehicle.countDocuments({ status: 'sold' }),
+    User.countDocuments({ status: 'active' }),
+    Report.countDocuments({ status: 'open' }),
+    Inquiry.countDocuments({ status: 'new' }),
+    Vehicle.countDocuments({ featured: true, status: 'published' }),
+    Auction.countDocuments({ status: 'pending' }),
+    Vehicle.countDocuments({ 'flags.duplicateImage': true, status: { $in: ['pending', 'published'] } }),
+  ]);
   res.json({
-    data: { pending, published, sold, users, openReports, newInquiries, featured },
+    data: {
+      pending, published, sold, users, openReports, newInquiries, featured,
+      pendingAuctions, flaggedListings,
+    },
   });
 });
 
@@ -54,69 +97,96 @@ const listListings = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
   const filter = {};
 
-  // Admin list may include removed items; pass includeDeleted when
-  // the caller wants to see soft-deleted vehicles.
-  if (req.query.includeDeleted === 'true') {
-    filter.deletedAt = { $ne: null };
-  }
-  if (req.query.status) filter.status = req.query.status;
-  if (req.query.featured === 'true') filter.featured = true;
-  if (req.query.featured === 'false') filter.featured = false;
-  if (req.query.q) {
-    filter.$or = [
-      { make: new RegExp(req.query.q, 'i') },
-      { model: new RegExp(req.query.q, 'i') },
-    ];
+  const includeDeleted = one(req.query.includeDeleted) === 'true';
+  if (includeDeleted) filter.deletedAt = { $ne: null };
+
+  const status = one(req.query.status, 20);
+  if (status) filter.status = status;
+  if (one(req.query.featured) === 'true') filter.featured = true;
+  if (one(req.query.featured) === 'false') filter.featured = false;
+  if (one(req.query.flagged) === 'true') filter['flags.duplicateImage'] = true;
+
+  const q = one(req.query.q);
+  if (q) {
+    const rx = new RegExp(escapeRegex(q), 'i');
+    filter.$or = [{ make: rx }, { model: rx }];
   }
 
   const query = Vehicle.find(filter)
     .sort({ createdAt: -1 })
     .skip(p.skip)
     .limit(p.limit)
-    .populate('seller', 'name email role')
+    .populate('seller', 'name email role verificationStatus')
     .lean();
 
-  if (req.query.includeDeleted === 'true') {
-    query.setOptions({ includeDeleted: true });
-  }
+  if (includeDeleted) query.setOptions({ includeDeleted: true });
 
-  const [items, total] = await Promise.all([
-    query,
-    Vehicle.countDocuments(filter),
-  ]);
+  const [items, total] = await Promise.all([query, Vehicle.countDocuments(filter)]);
   res.json(paginatedResponse(items, total, p));
 });
 
 const moderateVehicle = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { action, reason } = req.body;
+  const { action } = req.body;
+  const reason = typeof req.body.reason === 'string' ? req.body.reason.trim() : '';
 
   if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
+  if (!VEHICLE_TRANSITIONS[action]) throw ApiError.badRequest('Unknown action');
+  if (REASON_REQUIRED.includes(action) && reason.length < 5) {
+    throw ApiError.badRequest('A reason of at least 5 characters is required');
+  }
 
-  const vehicle = await Vehicle.findById(id);
+  // 'restore' must be able to find soft-deleted listings.
+  const vehicle = await Vehicle.findOne({ _id: id }).setOptions({ includeDeleted: true });
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
+
+  if (!VEHICLE_TRANSITIONS[action].includes(vehicle.status)) {
+    throw ApiError.conflict(
+      `A ${vehicle.status} listing cannot be "${action}"d. Refresh the page and check its current state.`
+    );
+  }
+
+  const previousStatus = vehicle.status;
+  let sellerNote = null;
 
   switch (action) {
     case 'approve':
       vehicle.status = 'published';
       vehicle.publishedAt = new Date();
+      sellerNote = {
+        type: 'listing.approved',
+        title: 'Your listing is live',
+        body: `${vehicle.year} ${vehicle.make} ${vehicle.model} was approved and is now visible to buyers.`,
+      };
       break;
     case 'reject':
       vehicle.status = 'rejected';
+      sellerNote = {
+        type: 'listing.rejected',
+        title: 'Your listing needs changes',
+        body: `${vehicle.year} ${vehicle.make} ${vehicle.model} was not approved. Reason: ${reason}`,
+      };
       break;
     case 'remove':
       vehicle.status = 'removed';
       vehicle.deletedAt = new Date();
+      vehicle.featured = false;
+      sellerNote = {
+        type: 'listing.removed',
+        title: 'Your listing was removed',
+        body: `${vehicle.year} ${vehicle.make} ${vehicle.model} was removed. Reason: ${reason}`,
+      };
+      break;
+    case 'restore':
+      vehicle.status = 'published';
+      vehicle.deletedAt = null;
+      vehicle.publishedAt = new Date();
       break;
     case 'feature':
       vehicle.featured = true;
       break;
     case 'unfeature':
       vehicle.featured = false;
-      break;
-    case 'restore':
-      vehicle.status = 'published';
-      vehicle.deletedAt = null;
       break;
     default:
       throw ApiError.badRequest('Unknown action');
@@ -125,11 +195,19 @@ const moderateVehicle = asyncHandler(async (req, res) => {
   vehicle.moderation = {
     reviewedBy: req.userId,
     reviewedAt: new Date(),
-    reason: reason || '',
+    reason,
   };
 
   await vehicle.save();
-  await writeAudit(req, `vehicle.${action}`, 'vehicle', vehicle._id, { reason });
+  await writeAudit(req, `vehicle.${action}`, 'vehicle', vehicle._id, {
+    reason,
+    from: previousStatus,
+    to: vehicle.status,
+  });
+
+  if (sellerNote) {
+    notify(vehicle.seller, { ...sellerNote, link: '/seller/listings' });
+  }
 
   res.json({ data: vehicle });
 });
@@ -139,11 +217,18 @@ const moderateVehicle = asyncHandler(async (req, res) => {
 const listUsers = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
   const filter = {};
-  if (req.query.role) filter.role = req.query.role;
-  if (req.query.status) filter.status = req.query.status;
+  const role = one(req.query.role, 20);
+  const status = one(req.query.status, 20);
+  if (role) filter.role = role;
+  if (status) filter.status = status;
 
   const [items, total] = await Promise.all([
-    User.find(filter).sort({ createdAt: -1 }).skip(p.skip).limit(p.limit).lean(),
+    User.find(filter)
+      .select('-tokenVersion -failedLoginAttempts -lockedUntil -lastFailedAt')
+      .sort({ createdAt: -1 })
+      .skip(p.skip)
+      .limit(p.limit)
+      .lean(),
     User.countDocuments(filter),
   ]);
   res.json(paginatedResponse(items, total, p));
@@ -151,18 +236,32 @@ const listUsers = asyncHandler(async (req, res) => {
 
 const setUserStatus = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { status, reason } = req.body;
+  const { status } = req.body;
+  const reason = typeof req.body.reason === 'string' ? req.body.reason.trim() : '';
 
   if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
   if (String(id) === String(req.userId)) {
     throw ApiError.badRequest('Cannot change your own status');
   }
+  if (status === 'suspended' && reason.length < 5) {
+    throw ApiError.badRequest('A reason of at least 5 characters is required to suspend an account');
+  }
 
   const user = await User.findById(id);
   if (!user) throw ApiError.notFound('User not found');
+  if (user.role === 'admin') {
+    throw ApiError.forbidden('Administrator accounts cannot be suspended from here');
+  }
 
   user.status = status;
-  await user.save();
+  await user.save({ validateModifiedOnly: true });
+
+  if (status === 'suspended') {
+    // End every session right now: bump the token version so live
+    // access tokens stop working, and revoke all refresh tokens.
+    await User.updateOne({ _id: user._id }, { $inc: { tokenVersion: 1 } });
+    await sessions.revokeAllForUser(user._id, 'admin');
+  }
 
   await writeAudit(
     req,
@@ -180,7 +279,8 @@ const setUserStatus = asyncHandler(async (req, res) => {
 const listReports = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
   const filter = {};
-  if (req.query.status) filter.status = req.query.status;
+  const status = one(req.query.status, 20);
+  if (status) filter.status = status;
 
   const [items, total] = await Promise.all([
     Report.find(filter).sort({ createdAt: -1 }).skip(p.skip).limit(p.limit).lean(),
@@ -192,6 +292,10 @@ const listReports = asyncHandler(async (req, res) => {
 const resolveReport = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { status, notes } = req.body;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
+  const allowed = Report.schema.path('status').enumValues;
+  if (!allowed.includes(status)) throw ApiError.badRequest('Unknown report status');
 
   const report = await Report.findById(id);
   if (!report) throw ApiError.notFound('Report not found');
@@ -212,14 +316,18 @@ const resolveReport = asyncHandler(async (req, res) => {
 
 const listAuditLogs = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
+  const filter = {};
+  const action = one(req.query.action, 60);
+  if (action) filter.action = new RegExp(`^${escapeRegex(action)}`);
+
   const [items, total] = await Promise.all([
-    AuditLog.find({})
+    AuditLog.find(filter)
       .sort({ createdAt: -1 })
       .skip(p.skip)
       .limit(p.limit)
       .populate('actor', 'name email role')
       .lean(),
-    AuditLog.countDocuments({}),
+    AuditLog.countDocuments(filter),
   ]);
   res.json(paginatedResponse(items, total, p));
 });
@@ -233,6 +341,7 @@ module.exports = {
   listReports,
   resolveReport,
   listAuditLogs,
+  VEHICLE_TRANSITIONS,
 };
 
 // =============================================================

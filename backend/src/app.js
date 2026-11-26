@@ -1,11 +1,25 @@
-
 // =============================================================
 // FILE: backend/src/app.js
 // =============================================================
 // Purpose:
-//   Express entry point. Loads the project-root environment file,
-//   configures security middleware, routes, authentication,
-//   sanitization, background jobs, and graceful shutdown.
+//   Rotavo Motors API entry point. Loads the project-root
+//   environment file, then builds the Express app with the full
+//   security stack in this order:
+//
+//     1. Helmet security headers (strict API CSP, HSTS in production)
+//     2. CORS allow-list (exact origins from CLIENT_URL, never "*")
+//     3. Body parsers with small size limits, cookie parser
+//     4. Global rate limit (runs before any database lookup)
+//     5. Input sanitiser (strips $ and . keys from bodies/params)
+//     6. "no-store" cache headers on every API response
+//     7. CSRF protection (Origin check + signed double-submit token)
+//     8. attachUser (verifies the access cookie)
+//     9. API routes, 404, and the central error handler
+//
+//   The app is exported without listening, so tests can mount it.
+//   The HTTP server, database connection, background jobs and
+//   graceful shutdown only start when this file is run directly
+//   (node src/app.js or npm start).
 // =============================================================
 
 'use strict';
@@ -29,72 +43,132 @@ const apiRoutes = require('./routes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const { attachUser } = require('./middleware/auth');
+const { csrfProtection } = require('./middleware/csrf');
 const { sanitizeBody } = require('./middleware/validate');
 const logger = require('./utils/logger');
 const viewingSweepCron = require('./jobs/viewingSweepCron');
 const auctionSweepCron = require('./jobs/auctionSweepCron');
+const { UPLOAD_ROOT } = require('./services/imageService');
 
 const app = express();
 
+app.disable('x-powered-by');
+
+// Behind a hosting proxy (Render, Cloud Run, etc.) the real client IP
+// is in X-Forwarded-For. Without this, every user shares one rate limit.
 if (env.isProd) {
   app.set('trust proxy', 1);
 }
 
+// ---- 1. Security headers --------------------------------------
+// This server only returns JSON and image files, so the CSP is
+// deliberately locked down: nothing may run, frame, or load from here.
 app.use(
   helmet({
-    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    crossOriginResourcePolicy: { policy: 'cross-origin' }, // photos are shown on the web app's origin
     contentSecurityPolicy: {
-      useDefaults: true,
+      useDefaults: false,
       directives: {
-        'default-src': ["'self'"],
-        'img-src': ["'self'", 'data:', 'https:'],
-        'script-src': ["'self'"],
-        'style-src': ["'self'", "'unsafe-inline'", 'https:'],
-        'font-src': ["'self'", 'https:', 'data:'],
-        'frame-ancestors': ["'self'"],
-        'form-action': ["'self'"],
-        'base-uri': ["'self'"],
+        'default-src': ["'none'"],
+        'img-src': ["'self'"],
+        'frame-ancestors': ["'none'"],
+        'base-uri': ["'none'"],
+        'form-action': ["'none'"],
       },
     },
+    referrerPolicy: { policy: 'no-referrer' },
+    hsts: env.isProd ? { maxAge: 31536000, includeSubDomains: true, preload: false } : false,
   })
 );
 
-app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: true, limit: '1mb' }));
-app.use(cookieParser(env.SESSION_SECRET));
-app.use(sanitizeBody);
-app.use(attachUser);
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  next();
+});
 
+// ---- 2. CORS ---------------------------------------------------
+app.use(
+  cors({
+    origin(origin, callback) {
+      // No Origin header: same-site navigation or a non-browser client.
+      if (!origin) return callback(null, true);
+      return callback(null, env.CLIENT_ORIGINS.includes(origin));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
+    exposedHeaders: ['RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After'],
+    maxAge: 600,
+  })
+);
+
+// ---- 3. Parsers ------------------------------------------------
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+app.use(cookieParser(env.SESSION_SECRET));
+
+// ---- 4. Global rate limit -------------------------------------
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 600,
+    limit: 600,
     standardHeaders: true,
     legacyHeaders: false,
+    message: { error: 'Too many requests. Please slow down.' },
+    skip: (req) => req.path === '/api/health',
   })
 );
 
-if (env.isDev) {
+// ---- 5. Sanitise input ----------------------------------------
+app.use(sanitizeBody);
+
+// ---- 6. Never cache API responses -----------------------------
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
+// ---- 7. CSRF ---------------------------------------------------
+// Applies to POST/PUT/PATCH/DELETE only. Browsers fetch a token from
+// GET /api/auth/csrf and send it back in the X-CSRF-Token header.
+// NOTE: a future payment-provider webhook must be mounted BEFORE this
+// line, because the provider cannot send a CSRF token. Verify its
+// signature instead.
+app.use('/api', csrfProtection);
+
+// ---- 8. Who is calling? ---------------------------------------
+app.use(attachUser);
+
+// ---- Uploaded photos (local storage driver only) --------------
+// With STORAGE_DRIVER=s3 photos are served from the bucket/CDN instead.
+if (env.STORAGE_DRIVER === 'local') {
   app.use(
     '/uploads',
-    express.static(path.join(__dirname, '..', 'uploads'), {
-      maxAge: '1h',
+    express.static(UPLOAD_ROOT, {
+      maxAge: '7d',
       index: false,
       dotfiles: 'deny',
+      redirect: false,
+      fallthrough: false,
+      setHeaders(res) {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      },
     })
   );
 }
 
+// ---- 9. Routes -------------------------------------------------
 app.use('/api', apiRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
+// ---------------------------------------------------------------
 async function start() {
   await connectDB();
 
   const server = app.listen(env.PORT, () => {
-    logger.info('API listening', {
+    logger.info('Rotavo Motors API listening', {
       port: env.PORT,
       env: env.NODE_ENV,
     });
@@ -103,11 +177,18 @@ async function start() {
   viewingSweepCron.start();
   auctionSweepCron.start();
 
+  let shuttingDown = false;
   const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     logger.info('Shutting down', { signal });
 
     viewingSweepCron.stop();
     auctionSweepCron.stop();
+
+    // Do not hang forever if a connection refuses to close.
+    const force = setTimeout(() => process.exit(1), 10_000);
+    force.unref();
 
     server.close(async () => {
       await disconnectDB();
@@ -117,9 +198,17 @@ async function start() {
 
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+  process.on('unhandledRejection', (reason) => {
+    logger.error('Unhandled promise rejection', {
+      message: reason && reason.message ? reason.message : String(reason),
+    });
+  });
 }
 
-start();
+if (require.main === module) {
+  start();
+}
 
 module.exports = app;
 

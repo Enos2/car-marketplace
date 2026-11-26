@@ -14,11 +14,16 @@
 //   - receiptStatusHistory is append-only.
 //   - The booking reference is a human-readable unique code,
 //     generated server-side, never submitted by a client.
+//   - slotKeys reserve the seller's time (one key per 5 minutes) and
+//     carry a unique index, so two overlapping or racing bookings
+//     cannot both succeed. Keys are cleared when a booking is
+//     cancelled or fails, which releases the slot.
 // =============================================================
 
 'use strict';
 
 const mongoose = require('mongoose');
+const { isActiveBookingStatus, slotKeysFor } = require('../utils/slots');
 
 const { Schema } = mongoose;
 
@@ -198,6 +203,9 @@ const viewingSchema = new Schema(
     // ----- Internal admin note --------------------------------
     adminNote: { type: String, trim: true, default: '', maxlength: 2000 },
 
+    // ----- Slot reservation (maintained by the pre-validate hook) ----
+    slotKeys: { type: [String], default: undefined },
+
     // ----- Soft delete ---------------------------------------
     deletedAt: { type: Date, default: null },
   },
@@ -214,6 +222,24 @@ viewingSchema.index({ 'receipt.reviewStatus': 1, 'receipt.pendingSince': 1 });
 viewingSchema.index({ 'receipt.reviewStatus': 1, 'receipt.postponedSince': 1 });
 viewingSchema.index({ 'receipt.reviewStatus': 1, 'receipt.rescheduledStatusSince': 1 });
 viewingSchema.index({ createdAt: -1 });
+// Unique + sparse: documents without slotKeys (cancelled bookings, and
+// bookings created before this field existed) are not indexed.
+viewingSchema.index({ slotKeys: 1 }, { unique: true, sparse: true });
+
+// ----- Keep slotKeys in sync with the booking --------------------
+viewingSchema.pre('validate', function syncSlotKeys() {
+  if (!isActiveBookingStatus(this.bookingStatus)) {
+    this.slotKeys = undefined;
+    return;
+  }
+  const keys = slotKeysFor({
+    seller: this.seller,
+    date: this.date,
+    startTime: this.startTime,
+    endTime: this.endTime,
+  });
+  this.slotKeys = keys.length > 0 ? keys : undefined;
+});
 
 // ----- Exclude soft-deleted by default -----------------------
 viewingSchema.pre(/^find/, function excludeDeleted() {

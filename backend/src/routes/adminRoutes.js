@@ -1,6 +1,12 @@
 // =============================================================
 // FILE: backend/src/routes/adminRoutes.js
 // =============================================================
+// Purpose:
+//   All administrator routes for Rotavo Motors, mounted at
+//   /api/admin. Every route requires a signed-in administrator
+//   (and, when ADMIN_REQUIRE_MFA is on, a session that passed
+//   two-factor verification; see middleware/auth.js).
+// =============================================================
 
 'use strict';
 
@@ -11,7 +17,12 @@ const {
   listReports, resolveReport,
   listAuditLogs,
 } = require('../controllers/adminController');
-const { moderateVehicleRules, userStatusRules } = require('../validators/adminValidators');
+const {
+  moderateVehicleRules,
+  moderateAuctionRules,
+  userStatusRules,
+  resolveReportRules,
+} = require('../validators/adminValidators');
 const { listAuctions, moderateAuction } = require('../controllers/adminAuctionController');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -27,12 +38,12 @@ router.patch('/listings/:id/moderate', moderateVehicleRules, validate, moderateV
 router.get('/users', listUsers);
 router.patch('/users/:id/status', userStatusRules, validate, setUserStatus);
 router.get('/reports', listReports);
-router.patch('/reports/:id', resolveReport);
+router.patch('/reports/:id', resolveReportRules, validate, resolveReport);
 router.get('/audit-logs', listAuditLogs);
 
 // Auctions
 router.get('/auctions', listAuctions);
-router.patch('/auctions/:id/moderate', moderateAuction);
+router.patch('/auctions/:id/moderate', moderateAuctionRules, validate, moderateAuction);
 
 // Viewings (nested)
 router.use('/viewings', adminViewingRoutes);
