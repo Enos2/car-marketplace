@@ -17,6 +17,7 @@ const Inquiry = require('../models/Inquiry');
 const Viewing = require('../models/Viewing');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
+const { responseStats } = require('../services/leadService');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 
 // -------- public reads ---------------------------------------
@@ -165,8 +166,17 @@ const getMyStats = asyncHandler(async (req, res) => {
     .populate('vehicle', 'make model year')
     .lean();
 
+  // Lead management: response speed (last 90 days) and follow-ups
+  const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+  const [recentLeads, newLeads, dueFollowUps] = await Promise.all([
+    Inquiry.find({ seller: sellerId, createdAt: { $gte: since } }).select('createdAt firstRespondedAt').limit(2000).lean(),
+    Inquiry.countDocuments({ seller: sellerId, status: 'new' }),
+    Inquiry.countDocuments({ seller: sellerId, status: { $ne: 'closed' }, followUpAt: { $lte: new Date() } }),
+  ]);
+
   res.json({
     data: {
+      leads: { new: newLeads, followUpsDue: dueFollowUps, responseTime: responseStats(recentLeads), windowDays: 90 },
       listings: {
         total: totalListings,
         draft: drafts,
