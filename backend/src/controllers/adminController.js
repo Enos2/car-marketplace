@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/adminController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Admin moderation endpoints for Rotavo Motors. Every write
@@ -38,6 +39,8 @@ const AuditLog = require('../models/AuditLog');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
+const env = require('../config/env');
+const { expiryFrom } = require('../services/listingLifecycleService');
 const { notify } = require('../services/notificationService');
 const sessions = require('../services/sessionService');
 const { notifyMatchingSavedSearches } = require('../services/alertService');
@@ -46,7 +49,7 @@ const { notifyMatchingSavedSearches } = require('../services/alertService');
 const VEHICLE_TRANSITIONS = {
   approve: ['pending'],
   reject: ['pending'],
-  remove: ['draft', 'pending', 'approved', 'published', 'reserved', 'sold', 'rejected'],
+  remove: ['draft', 'pending', 'approved', 'published', 'reserved', 'sold', 'rejected', 'expired'],
   restore: ['removed'],
   feature: ['published'],
   unfeature: ['published', 'reserved', 'sold', 'removed', 'pending', 'approved', 'draft', 'rejected'],
@@ -173,6 +176,9 @@ const moderateVehicle = asyncHandler(async (req, res) => {
     case 'approve':
       vehicle.status = 'published';
       vehicle.publishedAt = new Date();
+      vehicle.expiresAt = expiryFrom(vehicle.publishedAt, env.LISTING_LIFETIME_DAYS);
+      vehicle.expiryReminderSentAt = null;
+      vehicle.renewalCount = 0;
       sellerNote = {
         type: 'listing.approved',
         title: 'Your listing is live',
@@ -201,6 +207,8 @@ const moderateVehicle = asyncHandler(async (req, res) => {
       vehicle.status = 'published';
       vehicle.deletedAt = null;
       vehicle.publishedAt = new Date();
+      vehicle.expiresAt = expiryFrom(vehicle.publishedAt, env.LISTING_LIFETIME_DAYS);
+      vehicle.expiryReminderSentAt = null;
       break;
     case 'feature':
       vehicle.featured = true;

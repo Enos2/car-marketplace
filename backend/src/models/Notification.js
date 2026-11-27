@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/Notification.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   In-app notification for a user (new enquiry, listing decision,
@@ -20,6 +21,9 @@ const TYPES = [
   'listing.rejected',
   'listing.removed',
   'listing.resubmitted',
+  'listing.expiring',
+  'listing.expired',
+  'listing.renewed',
   'viewing.booked',
   'viewing.cancelled',
   'auction.outbid',

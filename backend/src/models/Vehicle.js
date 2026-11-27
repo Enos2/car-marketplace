@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/Vehicle.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Mongoose schema for a vehicle listing (spec §6). Rotavo Motors
@@ -24,7 +25,7 @@ const FUEL_TYPE = ['petrol', 'diesel', 'hybrid', 'plug-in-hybrid', 'electric', '
 const TRANSMISSION = ['automatic', 'manual', 'cvt', 'other'];
 const STATUS = [
   'draft', 'pending', 'approved', 'published',
-  'reserved', 'sold', 'rejected', 'removed',
+  'reserved', 'sold', 'rejected', 'removed', 'expired',
 ];
 
 const vehicleImageSchema = new Schema(
@@ -134,6 +135,10 @@ const vehicleSchema = new Schema(
     },
 
     publishedAt: { type: Date, default: null },
+    // Listing lifetime: after this moment a published listing expires unless renewed.
+    expiresAt: { type: Date, default: null },
+    expiryReminderSentAt: { type: Date, default: null },
+    renewalCount: { type: Number, default: 0, min: 0 },
     deletedAt: { type: Date, default: null },
   },
   {
@@ -151,6 +156,7 @@ vehicleSchema.index({
 
 vehicleSchema.index({ 'images.phash': 1 });
 vehicleSchema.index({ status: 1, publishedAt: -1 });
+vehicleSchema.index({ status: 1, expiresAt: 1 });
 vehicleSchema.index({ status: 1, featured: 1, publishedAt: -1 });
 vehicleSchema.index({ status: 1, make: 1, model: 1 });
 vehicleSchema.index({ status: 1, 'location.county': 1 });

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/routes/vehicleRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Vehicle routes. Public reads (list, compare, detail, similar), protected
@@ -12,6 +13,7 @@ const express = require('express');
 const {
   listVehicles,
   compareVehicles,
+  renewVehicle,
   getSimilarVehicles,
   getVehicleById,
   createVehicle,
@@ -58,6 +60,15 @@ router.patch(
   updateRules,
   validate,
   updateVehicle
+);
+
+router.post(
+  '/:id/renew',
+  requireAuth,
+  requireRole('seller', 'admin'),
+  idRule,
+  validate,
+  renewVehicle
 );
 
 router.delete(
