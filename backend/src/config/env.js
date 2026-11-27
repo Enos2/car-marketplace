@@ -61,6 +61,7 @@ const OPTIONAL_DEFAULTS = {
   // Media
   STORAGE_DRIVER: 'local',
   MAX_VEHICLE_IMAGES: '20',
+  MAX_USER_STORAGE_MB: '500',
 };
 
 const PLACEHOLDER_PATTERN = /^(replace-with|changeme|change-me|your-|example)/i;
@@ -234,6 +235,8 @@ function loadEnv() {
     S3_SECRET_KEY: process.env.S3_SECRET_KEY || '',
     S3_PUBLIC_BASE_URL: (process.env.S3_PUBLIC_BASE_URL || '').replace(/\/+$/, ''),
     MAX_VEHICLE_IMAGES: parseInt(process.env.MAX_VEHICLE_IMAGES, 10),
+    // Total photo storage per user in MB (0 = no limit; admins are exempt)
+    MAX_USER_STORAGE_MB: parseInt(process.env.MAX_USER_STORAGE_MB, 10),
 
     // ---- Email --------------------------------------------------
     SMTP_HOST: process.env.SMTP_HOST || '',
