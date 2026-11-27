@@ -43,6 +43,7 @@
 const mongoose = require('mongoose');
 const Vehicle = require('../models/Vehicle');
 const Favorite = require('../models/Favorite');
+const quota = require('../services/storageQuotaService');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const env = require('../config/env');
@@ -502,6 +503,24 @@ const uploadImages = asyncHandler(async (req, res) => {
     }
   } catch (err) {
     // One bad file cancels the batch; remove the ones already stored.
+    await Promise.all(processed.map((p) => imageService.deleteVehicleImage(p.storageKey)));
+    throw err;
+  }
+
+  // Per-user storage limit (counts every photo on the owner's listings)
+  try {
+    const [row] = await Vehicle.aggregate([
+      { $match: { seller: vehicle.seller } },
+      { $unwind: '$images' },
+      { $group: { _id: null, bytes: { $sum: '$images.sizeBytes' } } },
+    ]);
+    quota.assertWithinQuota({
+      usedBytes: row ? row.bytes : 0,
+      incomingBytes: quota.sumSizes(processed),
+      limitMb: env.MAX_USER_STORAGE_MB,
+      role: req.user.role,
+    });
+  } catch (err) {
     await Promise.all(processed.map((p) => imageService.deleteVehicleImage(p.storageKey)));
     throw err;
   }

@@ -17,6 +17,8 @@ const Inquiry = require('../models/Inquiry');
 const Viewing = require('../models/Viewing');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
+const env = require('../config/env');
+const { checkQuota } = require('../services/storageQuotaService');
 const { responseStats } = require('../services/leadService');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 
@@ -174,8 +176,21 @@ const getMyStats = asyncHandler(async (req, res) => {
     Inquiry.countDocuments({ seller: sellerId, status: { $ne: 'closed' }, followUpAt: { $lte: new Date() } }),
   ]);
 
+  const [storageRow] = await Vehicle.aggregate([
+    { $match: { seller: new mongoose.Types.ObjectId(sellerId) } },
+    { $unwind: '$images' },
+    { $group: { _id: null, bytes: { $sum: '$images.sizeBytes' } } },
+  ]);
+  const storage = checkQuota({
+    usedBytes: storageRow ? storageRow.bytes : 0,
+    incomingBytes: 0,
+    limitMb: env.MAX_USER_STORAGE_MB,
+    role: req.user.role,
+  });
+
   res.json({
     data: {
+      storage: { usedBytes: storage.usedBytes, limitBytes: storage.limitBytes },
       leads: { new: newLeads, followUpsDue: dueFollowUps, responseTime: responseStats(recentLeads), windowDays: 90 },
       listings: {
         total: totalListings,
