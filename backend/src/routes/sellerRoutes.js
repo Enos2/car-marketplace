@@ -15,6 +15,10 @@ const {
   updateMyProfile,
   getMyStats,
 } = require('../controllers/sellerController');
+const { getMyVerification, submitMyVerification } = require('../controllers/sellerVerificationController');
+const { submitVerificationRules } = require('../validators/verificationValidators');
+const validate = require('../middleware/validate');
+const { accountLimiter } = require('../middleware/rateLimiters');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
@@ -22,6 +26,8 @@ const router = express.Router();
 // ----- Own profile (must come before /:id) -------------------
 router.get('/me', requireAuth, requireRole('seller', 'admin'), getMyProfile);
 router.patch('/me', requireAuth, requireRole('seller', 'admin'), updateMyProfile);
+router.get('/me/verification', requireAuth, requireRole('seller'), getMyVerification);
+router.post('/me/verification', requireAuth, requireRole('seller'), accountLimiter, submitVerificationRules, validate, submitMyVerification);
 router.get('/me/stats', requireAuth, requireRole('seller', 'admin'), getMyStats);
 
 // ----- Public profile ----------------------------------------

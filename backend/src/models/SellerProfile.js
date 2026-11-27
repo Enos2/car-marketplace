@@ -49,7 +49,15 @@ const sellerProfileSchema = new Schema(
     // Private verification details
     verification: {
       businessRegNumber: { type: String, trim: true, default: '' },
-      nationalId: { type: String, trim: true, default: '' },
+      // Legacy plain-text field. No longer written; ID numbers are stored encrypted below.
+      nationalId: { type: String, trim: true, default: '', select: false },
+      legalName: { type: String, trim: true, default: '' },
+      nationalIdEnc: { type: String, default: '', select: false },
+      nationalIdLast3: { type: String, default: '' },
+      identityHash: { type: String, default: '', select: false },
+      submittedAt: { type: Date, default: null },
+      // Shown to the seller when a request is rejected or revoked.
+      decisionReason: { type: String, trim: true, default: '', maxlength: 500 },
       documents: { type: [String], default: [] },
       reviewedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
       reviewedAt: { type: Date, default: null },
@@ -61,6 +69,9 @@ const sellerProfileSchema = new Schema(
     versionKey: false,
   }
 );
+
+// Finds other accounts using the same ID number (duplicate-identity check).
+sellerProfileSchema.index({ 'verification.identityHash': 1 }, { sparse: true });
 
 module.exports = mongoose.model('SellerProfile', sellerProfileSchema);
 
