@@ -20,7 +20,8 @@ const createRules = [
 
 const updateStatusRules = [
   param('id').isMongoId(),
-  body('status').isIn(['new', 'contacted', 'in-progress', 'closed']),
+  body('status').optional().isIn(['new', 'contacted', 'in-progress', 'closed']),
+  body('followUpAt').optional({ values: 'null' }).isISO8601().withMessage('followUpAt must be a date'),
   body('sellerNotes').optional().isString().trim().isLength({ max: 2000 }),
 ];
 

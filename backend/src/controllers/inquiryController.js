@@ -12,6 +12,7 @@
 
 const crypto = require('crypto');
 const Inquiry = require('../models/Inquiry');
+const { applyLeadUpdate } = require('../services/leadService');
 const Vehicle = require('../models/Vehicle');
 const User = require('../models/User');
 const asyncHandler = require('../utils/asyncHandler');
@@ -110,6 +111,11 @@ const listMyInquiries = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
   const filter = { seller: req.userId };
   if (req.query.status) filter.status = req.query.status;
+  // ?followUp=due  ->  reminders whose date has passed and are still open
+  if (req.query.followUp === 'due') {
+    filter.followUpAt = { $lte: new Date() };
+    filter.status = { $ne: 'closed' };
+  }
 
   const [items, total] = await Promise.all([
     Inquiry.find(filter)
@@ -132,13 +138,10 @@ const updateInquiry = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('Not your inquiry');
   }
 
-  if (req.body.status !== undefined) {
-    const allowed = Inquiry.schema.path('status').enumValues;
-    if (!allowed.includes(req.body.status)) throw ApiError.badRequest('Unknown status');
-    inquiry.status = req.body.status;
-  }
-  if (typeof req.body.sellerNotes === 'string') {
-    inquiry.sellerNotes = req.body.sellerNotes.slice(0, 2000);
+  try {
+    applyLeadUpdate(inquiry, req.body);
+  } catch (err) {
+    throw ApiError.badRequest(err.message);
   }
 
   await inquiry.save();

@@ -53,6 +53,12 @@ const inquirySchema = new Schema(
       userAgent: { type: String, default: '' },
     },
 
+    // Lead management
+    // Set once, the first time the seller moves the enquiry out of "new".
+    firstRespondedAt: { type: Date, default: null },
+    // Seller's reminder to contact the buyer again (internal).
+    followUpAt: { type: Date, default: null },
+
     // Seller notes — internal
     sellerNotes: { type: String, trim: true, default: '' },
   },
@@ -63,6 +69,7 @@ const inquirySchema = new Schema(
 );
 
 inquirySchema.index({ seller: 1, status: 1, createdAt: -1 });
+inquirySchema.index({ seller: 1, followUpAt: 1 }, { sparse: true });
 inquirySchema.index({ vehicle: 1, createdAt: -1 });
 
 const Inquiry = mongoose.model('Inquiry', inquirySchema);
