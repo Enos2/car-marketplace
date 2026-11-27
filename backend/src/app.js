@@ -51,6 +51,7 @@ const requestContext = require('./middleware/requestContext');
 const logger = require('./utils/logger');
 const viewingSweepCron = require('./jobs/viewingSweepCron');
 const auctionSweepCron = require('./jobs/auctionSweepCron');
+const listingExpiryCron = require('./jobs/listingExpiryCron');
 const { UPLOAD_ROOT } = require('./services/imageService');
 
 const app = express();
@@ -182,6 +183,7 @@ async function start() {
 
   viewingSweepCron.start();
   auctionSweepCron.start();
+  listingExpiryCron.start();
 
   let shuttingDown = false;
   const shutdown = async (signal) => {
@@ -191,6 +193,7 @@ async function start() {
 
     viewingSweepCron.stop();
     auctionSweepCron.stop();
+    listingExpiryCron.stop();
 
     // Do not hang forever if a connection refuses to close.
     const force = setTimeout(() => process.exit(1), 10_000);

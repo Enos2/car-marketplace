@@ -45,6 +45,8 @@ const mongoose = require('mongoose');
 const Vehicle = require('../models/Vehicle');
 const Favorite = require('../models/Favorite');
 const quota = require('../services/storageQuotaService');
+const lifecycle = require('../services/listingLifecycleService');
+const { notify } = require('../services/notificationService');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const env = require('../config/env');
@@ -403,10 +405,11 @@ const updateVehicle = asyncHandler(async (req, res) => {
   if (
     materialChange &&
     req.user.role !== 'admin' &&
-    ['published', 'approved'].includes(vehicle.status)
+    ['published', 'approved', 'expired'].includes(vehicle.status)
   ) {
     vehicle.status = 'pending';
     vehicle.publishedAt = null;
+    vehicle.expiresAt = null;
     sentBackToReview = true;
   }
 
@@ -419,6 +422,45 @@ const updateVehicle = asyncHandler(async (req, res) => {
   }
 
   res.json({ data: forOwner(vehicle), requiresReview: sentBackToReview });
+});
+
+// POST /api/vehicles/:id/renew  (owner or admin)
+// Puts a live or expired listing back online for another lifetime.
+// One conditional update, so two quick clicks renew only once.
+const renewVehicle = asyncHandler(async (req, res) => {
+  const vehicle = await Vehicle.findById(req.params.id).select('seller status renewalCount');
+  if (!vehicle) throw ApiError.notFound('Vehicle not found');
+  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  lifecycle.assertCanRenew(vehicle, { maxRenewals: env.LISTING_MAX_RENEWALS });
+
+  const now = new Date();
+  const renewed = await Vehicle.findOneAndUpdate(
+    {
+      _id: vehicle._id,
+      status: { $in: ['published', 'expired'] },
+      renewalCount: { $lt: env.LISTING_MAX_RENEWALS },
+    },
+    {
+      $set: {
+        status: 'published',
+        publishedAt: now,
+        expiresAt: lifecycle.expiryFrom(now, env.LISTING_LIFETIME_DAYS),
+        expiryReminderSentAt: null,
+      },
+      $inc: { renewalCount: 1 },
+    },
+    { new: true }
+  );
+  if (!renewed) throw ApiError.conflict('This listing can no longer be renewed').withCode('NOT_RENEWABLE');
+
+  notify(renewed.seller, {
+    type: 'listing.renewed',
+    title: 'Your listing was renewed',
+    body: `${renewed.year} ${renewed.make} ${renewed.model} is online until ${renewed.expiresAt.toISOString().slice(0, 10)}.`,
+    link: '/seller/listings',
+  }).catch(() => {});
+
+  res.json({ data: forOwner(renewed) });
 });
 
 const deleteVehicle = asyncHandler(async (req, res) => {
@@ -550,6 +592,7 @@ const uploadImages = asyncHandler(async (req, res) => {
     if (req.user.role !== 'admin' && ['published', 'approved'].includes(vehicle.status)) {
       vehicle.status = 'pending';
       vehicle.publishedAt = null;
+      vehicle.expiresAt = null;
     }
     await vehicle.save();
   } catch (err) {
@@ -614,6 +657,7 @@ module.exports = {
   compareVehicles,
   getSimilarVehicles,
   getVehicleById,
+  renewVehicle,
   createVehicle,
   updateVehicle,
   deleteVehicle,

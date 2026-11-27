@@ -13,6 +13,7 @@ const express = require('express');
 const {
   listVehicles,
   compareVehicles,
+  renewVehicle,
   getSimilarVehicles,
   getVehicleById,
   createVehicle,
@@ -59,6 +60,15 @@ router.patch(
   updateRules,
   validate,
   updateVehicle
+);
+
+router.post(
+  '/:id/renew',
+  requireAuth,
+  requireRole('seller', 'admin'),
+  idRule,
+  validate,
+  renewVehicle
 );
 
 router.delete(

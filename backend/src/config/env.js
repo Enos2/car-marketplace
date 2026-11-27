@@ -41,6 +41,10 @@ const OPTIONAL_DEFAULTS = {
 
   // Viewings / booking
   VIEWING_REVIEW_WINDOW_HOURS: '24',
+  LISTING_EXPIRY_ENABLED: 'true',
+  LISTING_LIFETIME_DAYS: '60',
+  LISTING_REMINDER_DAYS: '7',
+  LISTING_MAX_RENEWALS: '6',
   VIEWING_SWEEP_ENABLED: 'true',
   VIEWING_SWEEP_INTERVAL_MINUTES: '15',
   VIEWING_TZ_OFFSET_MINUTES: '180', // Kenya (EAT, UTC+3)
@@ -255,6 +259,10 @@ function loadEnv() {
 
     // ---- Viewings -----------------------------------------------
     VIEWING_REVIEW_WINDOW_HOURS: parseInt(process.env.VIEWING_REVIEW_WINDOW_HOURS, 10),
+    LISTING_EXPIRY_ENABLED: process.env.LISTING_EXPIRY_ENABLED === 'true',
+    LISTING_LIFETIME_DAYS: Math.max(1, parseInt(process.env.LISTING_LIFETIME_DAYS, 10)),
+    LISTING_REMINDER_DAYS: Math.max(0, parseInt(process.env.LISTING_REMINDER_DAYS, 10)),
+    LISTING_MAX_RENEWALS: Math.max(0, parseInt(process.env.LISTING_MAX_RENEWALS, 10)),
     VIEWING_SWEEP_ENABLED: process.env.VIEWING_SWEEP_ENABLED === 'true',
     VIEWING_SWEEP_INTERVAL_MINUTES: parseInt(process.env.VIEWING_SWEEP_INTERVAL_MINUTES, 10),
     VIEWING_TZ_OFFSET_MINUTES: parseInt(process.env.VIEWING_TZ_OFFSET_MINUTES, 10),
