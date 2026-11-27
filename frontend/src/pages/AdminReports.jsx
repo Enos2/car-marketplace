@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/AdminReports.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Buyer-submitted reports on vehicles or users.

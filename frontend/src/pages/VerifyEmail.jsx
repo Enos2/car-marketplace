@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/VerifyEmail.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Confirms an email address using the link in the verification

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/Favorite.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Server-side favorite (spec §12). Stored per user so it works

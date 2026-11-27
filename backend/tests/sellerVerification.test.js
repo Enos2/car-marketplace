@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/tests/sellerVerification.test.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Tests for seller verification rules (no database needed):

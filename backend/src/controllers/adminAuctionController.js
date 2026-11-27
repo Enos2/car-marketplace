@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/adminAuctionController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Admin moderation of auctions for Rotavo Motors. Every decision

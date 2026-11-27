@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/adminVerificationController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Administrator side of seller verification.

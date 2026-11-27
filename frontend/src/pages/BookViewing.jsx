@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/BookViewing.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Two-column booking flow. Left: date picker + slot grid

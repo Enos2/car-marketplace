@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/authController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Every authentication flow for Rotavo Motors:

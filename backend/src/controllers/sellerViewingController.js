@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/sellerViewingController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Seller/dealer viewing availability and viewing management for

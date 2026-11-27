@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/reportController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Buyer-facing report creation (spec §5, §20). Admins already

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/savedSearchController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Saved-search CRUD (spec §12). All routes require auth and

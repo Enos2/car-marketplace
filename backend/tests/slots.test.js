@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/tests/slots.test.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Unit tests for utils/slots.js, the logic that stops two buyers

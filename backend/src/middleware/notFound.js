@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/middleware/notFound.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Catches unmatched routes and passes a 404 ApiError forward.

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/About.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   About Rotavo Motors: what the platform is, what it is not, and

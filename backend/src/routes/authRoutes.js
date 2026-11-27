@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/routes/authRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Auth routes for Rotavo Motors, mounted at /api/auth.

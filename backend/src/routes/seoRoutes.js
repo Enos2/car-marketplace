@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/routes/seoRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Public search-engine routes, mounted at /api/seo. Read-only,

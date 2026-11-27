@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/emailService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Transactional email for Rotavo Motors.

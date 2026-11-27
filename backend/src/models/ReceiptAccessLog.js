@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/ReceiptAccessLog.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Append-only audit of every read and mark-viewed action on a

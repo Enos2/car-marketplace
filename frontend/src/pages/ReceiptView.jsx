@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/ReceiptView.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Display the buyer's own receipt as plain text in a

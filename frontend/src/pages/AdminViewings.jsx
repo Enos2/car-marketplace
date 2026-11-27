@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 // =============================================================
 // FILE: frontend/src/pages/AdminViewings.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   The receipt-review queue from the addendum. Filter by

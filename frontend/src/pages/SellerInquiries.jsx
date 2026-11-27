@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/SellerInquiries.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 
 import { useEffect, useState } from 'react';

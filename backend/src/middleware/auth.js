@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/middleware/auth.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Verifies the short-lived access token (rm_access cookie) on

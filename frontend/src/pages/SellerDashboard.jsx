@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/SellerDashboard.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Seller overview with quick stats and links to listings,

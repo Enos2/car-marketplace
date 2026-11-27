@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/hooks/useReveal.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Track whether an element has entered the viewport. One-shot

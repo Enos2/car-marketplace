@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/Notifications.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   In-app notification inbox for signed-in users (route:

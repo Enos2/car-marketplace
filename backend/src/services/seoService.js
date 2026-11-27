@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/seoService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Search-engine helpers. Pure functions, no database.

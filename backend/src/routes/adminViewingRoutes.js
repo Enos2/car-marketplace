@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/routes/adminViewingRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Admin viewing management + receipt review tracking. Mounted

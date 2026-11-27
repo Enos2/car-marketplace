@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/middleware/errorHandler.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Centralised error handler for Rotavo Motors. Converts known

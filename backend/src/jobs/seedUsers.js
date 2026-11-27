@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/jobs/seedUsers.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Creates the initial Rotavo Motors admin account (and an optional

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/components/Logo.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   The Rotavo Motors brand mark and wordmark, drawn in code so it

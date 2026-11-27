@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/Inquiry.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Buyer enquiry tied to a specific vehicle (spec §8). Sellers

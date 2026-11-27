@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/User.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   User account model for Rotavo Motors. Includes the security

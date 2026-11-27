@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/scripts/createAdmin.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Create the FIRST administrator for a real (production)

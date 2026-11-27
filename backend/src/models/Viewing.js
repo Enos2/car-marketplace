@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/Viewing.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   A physical vehicle viewing appointment booked by a buyer.

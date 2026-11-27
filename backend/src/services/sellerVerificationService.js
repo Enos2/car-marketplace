@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/sellerVerificationService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Rules for the "Verified seller" badge. Pure functions, so they

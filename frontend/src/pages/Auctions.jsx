@@ -2,6 +2,7 @@
 /* eslint-disable react-refresh/only-export-components */
 // =============================================================
 // FILE: frontend/src/pages/Auctions.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Public grid of live auctions. Each card links to the detail

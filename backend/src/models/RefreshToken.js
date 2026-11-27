@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/RefreshToken.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Server-side record of every refresh token issued. Only the

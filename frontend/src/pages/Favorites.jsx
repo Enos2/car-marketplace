@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/Favorites.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 
 import { useEffect, useState } from 'react';

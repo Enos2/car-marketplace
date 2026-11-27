@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/AdminDashboard.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Admin overview. Stats + links to queues.

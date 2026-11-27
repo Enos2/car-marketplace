@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/ExchangeRate.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Cached exchange rate records (spec §2, §30). Rates are stored

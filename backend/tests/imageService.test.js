@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/tests/imageService.test.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Tests the upload safety checks in services/imageService.js:

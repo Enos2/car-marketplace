@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/app.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Rotavo Motors API entry point. Loads the project-root

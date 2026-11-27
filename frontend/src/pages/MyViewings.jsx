@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/MyViewings.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Buyer's own viewing bookings. Each card links to the receipt.

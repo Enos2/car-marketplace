@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/viewingSweep.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Scheduled sweep of receipt review status (§A.6 rules 3–6).

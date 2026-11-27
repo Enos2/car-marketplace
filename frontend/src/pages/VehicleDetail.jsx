@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/VehicleDetail.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Full vehicle page. Light theme. Right column is a white

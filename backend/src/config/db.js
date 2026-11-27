@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/config/db.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Establishes and manages the MongoDB connection using Mongoose.

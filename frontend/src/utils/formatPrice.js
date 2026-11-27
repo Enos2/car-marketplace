@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/utils/formatPrice.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Format a listing's price for display. Amounts are stored in

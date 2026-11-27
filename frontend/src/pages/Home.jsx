@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/Home.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Rotavo Motors home page, "Modern Motorhouse" art direction.

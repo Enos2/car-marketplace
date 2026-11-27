@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/SavedSearch.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   A saved filter set belonging to a user (spec §12). Stores

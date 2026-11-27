@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/NewAuction.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Seller submits one of their published vehicles for auction.

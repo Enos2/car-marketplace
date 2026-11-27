@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/AccountSecurity.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   The account security centre for every signed-in user

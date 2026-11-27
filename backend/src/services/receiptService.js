@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/receiptService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Generate the human-readable receipt for a viewing booking,

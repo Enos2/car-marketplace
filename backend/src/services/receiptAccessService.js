@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/receiptAccessService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Append-only audit writer for receipt access (§B.1).

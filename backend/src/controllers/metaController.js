@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/metaController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Static metadata for filter dropdowns (spec §11). Hard-coded

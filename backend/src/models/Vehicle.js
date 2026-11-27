@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/Vehicle.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Mongoose schema for a vehicle listing (spec §6). Rotavo Motors

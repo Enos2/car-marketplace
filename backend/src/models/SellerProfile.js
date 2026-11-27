@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/SellerProfile.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Extended profile for seller/dealer accounts. Publicly visible

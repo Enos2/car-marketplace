@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/validators/adminValidators.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   express-validator chains for admin moderation endpoints.

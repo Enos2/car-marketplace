@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/ForgotPassword.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Ask for a password-reset email. The page shows the same

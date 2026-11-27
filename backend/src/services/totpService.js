@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/totpService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Time-based one-time passwords (RFC 6238) and backup codes for

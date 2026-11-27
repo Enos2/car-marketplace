@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/Auction.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   A vehicle submitted for auction. Tracked independently from

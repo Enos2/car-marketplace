@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/sessionService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Session lifecycle for the cookie-based login.

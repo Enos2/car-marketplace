@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/routes/notificationRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   In-app notification routes, mounted at /api/notifications.

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/sellerController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Public seller profile reads + own profile update + seller

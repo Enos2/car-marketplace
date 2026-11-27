@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/auctionController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Auction list, detail, create, bid, and cancel for Rotavo Motors.

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/jobs/seedImages.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Attach demo stock photos to each seeded vehicle. Matches by

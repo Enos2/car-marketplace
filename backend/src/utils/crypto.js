@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/utils/crypto.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Small, dependency-free cryptographic helpers used by the

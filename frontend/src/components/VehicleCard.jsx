@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/components/VehicleCard.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Showroom-style vehicle card used on Home, Browse, Favourites

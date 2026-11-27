@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/utils/ApiError.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Typed error class for HTTP errors. Thrown anywhere in the

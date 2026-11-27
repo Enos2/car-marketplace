@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/favoriteController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   List a signed-in user's favorites (spec §12).

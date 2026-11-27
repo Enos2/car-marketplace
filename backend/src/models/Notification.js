@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/Notification.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   In-app notification for a user (new enquiry, listing decision,

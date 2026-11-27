@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/components/Reveal.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Wrap any block to fade + slide it in as it enters the

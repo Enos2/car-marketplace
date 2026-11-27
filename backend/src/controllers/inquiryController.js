@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/inquiryController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Buyer → seller enquiry flow for Rotavo Motors (spec §8). When

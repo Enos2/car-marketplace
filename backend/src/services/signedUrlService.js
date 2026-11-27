@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/signedUrlService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Short-lived HMAC-signed tokens for receipt access (§B.3).

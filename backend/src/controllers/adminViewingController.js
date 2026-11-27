@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/adminViewingController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Admin viewing management (§A.3) and receipt review tracking

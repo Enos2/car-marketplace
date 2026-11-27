@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/SignUp.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Create a Rotavo Motors account as a buyer or a seller.

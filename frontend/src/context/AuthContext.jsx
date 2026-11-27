@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/context/AuthContext.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Global sign-in state for Rotavo Motors.

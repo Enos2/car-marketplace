@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/tests/viewingStateMachine.test.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Unit tests for the receipt review state machine (§A.6, §E.2).

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/OneTimeToken.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Single-use tokens for password reset and email verification.

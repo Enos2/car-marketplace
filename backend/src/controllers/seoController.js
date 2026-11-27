@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/seoController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Public search-engine endpoints, mounted at /api/seo.

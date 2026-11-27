@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/adminController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Admin moderation endpoints for Rotavo Motors. Every write

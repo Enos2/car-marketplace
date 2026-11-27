@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/EditListing.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Edit a listing AND upload photos. Uses the real backend

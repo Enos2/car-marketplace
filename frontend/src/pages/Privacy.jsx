@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/Privacy.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 
 export default function Privacy() {

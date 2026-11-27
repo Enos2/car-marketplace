@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/tests/createAdmin.test.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Tests for the first-admin script's pure helpers: argument

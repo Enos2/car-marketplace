@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/components/FilterSidebar.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Vehicle filter rail for the Browse page (Rotavo Motors).

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/AdminAuditLogs.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 
 import { useEffect, useState } from 'react';

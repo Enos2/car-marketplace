@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/AuditLog.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Immutable trail of privileged and security-relevant actions

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/accountController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Data rights for Rotavo Motors users.

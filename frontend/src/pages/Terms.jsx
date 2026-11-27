@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/Terms.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Terms of Service for Rotavo Motors.

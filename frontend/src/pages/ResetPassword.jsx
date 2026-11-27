@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/ResetPassword.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Choose a new password using the link from the reset email

@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/components/Layout.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Site chrome for Rotavo Motors.

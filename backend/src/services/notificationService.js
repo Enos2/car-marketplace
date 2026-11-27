@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/notificationService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Create in-app notifications. Always best-effort: a failure to

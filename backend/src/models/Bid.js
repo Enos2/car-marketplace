@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/Bid.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Every bid placed on an auction. Append-only — bids are never

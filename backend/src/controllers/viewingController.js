@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/viewingController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Buyer-facing endpoints for viewings: slots, booking, list

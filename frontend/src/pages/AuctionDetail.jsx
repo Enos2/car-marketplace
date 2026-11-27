@@ -3,6 +3,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/AuctionDetail.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Full auction page. Live countdown, current bid, bid history,

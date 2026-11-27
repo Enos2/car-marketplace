@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/validators/authValidators.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Request validation for every authentication endpoint:

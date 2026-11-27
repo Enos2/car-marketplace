@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/components/PasswordField.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Password input with a show/hide button and, optionally, a live

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/components/Pagination.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 
 export default function Pagination({ page, pages, onChange }) {

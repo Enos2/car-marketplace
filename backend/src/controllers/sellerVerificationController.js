@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/sellerVerificationController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   A seller asks to become a "Verified seller".

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/imageService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Server-side image processing and storage for vehicle photos.

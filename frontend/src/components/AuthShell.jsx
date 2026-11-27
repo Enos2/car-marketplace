@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/components/AuthShell.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Branded split-screen layout shared by every sign-in related

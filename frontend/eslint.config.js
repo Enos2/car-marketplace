@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/eslint.config.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   ESLint rules for the Rotavo Motors web app (React 19 + Vite).

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/notificationController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   In-app notification inbox for the signed-in user:

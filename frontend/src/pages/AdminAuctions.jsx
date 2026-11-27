@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 // =============================================================
 // FILE: frontend/src/pages/AdminAuctions.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 
 import { useEffect, useState } from 'react';

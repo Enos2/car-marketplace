@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/viewingStateMachine.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   The ONLY module allowed to write receipt.reviewStatus or

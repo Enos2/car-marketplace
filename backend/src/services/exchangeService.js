@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/exchangeService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Fetch, cache, and serve USD/KES rates (spec §2, §30).

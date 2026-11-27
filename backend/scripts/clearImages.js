@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/scripts/clearImages.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   One-off development tool for Rotavo Motors: removes the images

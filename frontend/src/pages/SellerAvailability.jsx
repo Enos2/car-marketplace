@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/pages/SellerAvailability.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Configure viewing availability.

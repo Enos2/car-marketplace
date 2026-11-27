@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/AdminUsers.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   User list. Suspend / reactivate. Filter by role and status.

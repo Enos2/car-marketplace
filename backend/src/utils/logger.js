@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/utils/logger.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Minimal structured logger. Swap for pino/winston later.

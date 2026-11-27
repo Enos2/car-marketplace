@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/scripts/syncIndexes.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Check, and optionally create, the MongoDB indexes the app
