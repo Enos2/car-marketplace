@@ -29,6 +29,9 @@ const TYPES = [
   'auction.rejected',
   'alert.savedSearch',
   'alert.priceDrop',
+  'verification.approved',
+  'verification.rejected',
+  'verification.revoked',
   'security.alert',
   'system',
 ];
