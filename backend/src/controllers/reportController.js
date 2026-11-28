@@ -20,21 +20,41 @@ const mongoose = require('mongoose');
 const Report = require('../models/Report');
 const Vehicle = require('../models/Vehicle');
 const User = require('../models/User');
+const Message = require('../models/Message');
+const Inquiry = require('../models/Inquiry');
+const { roleIn } = require('../services/messageService');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
+
+/**
+ * A message can only be reported by the OTHER person in its conversation,
+ * so nobody can report (or even probe for) messages they cannot read.
+ * Returns a copy of the text to keep as evidence.
+ */
+async function messageEvidence(messageId, userId) {
+  const msg = await Message.findById(messageId).lean();
+  const inquiry = msg && (await Inquiry.findById(msg.inquiry).select('buyer seller').lean());
+  const role = inquiry && roleIn(inquiry, userId);
+  if (!msg || !role || String(msg.sender) === String(userId)) throw ApiError.notFound('Message not found');
+  return { body: msg.body, sender: msg.sender, inquiry: msg.inquiry };
+}
 
 const createReport = asyncHandler(async (req, res) => {
   const { targetType, targetId, reason, details } = req.body;
 
-  if (!['vehicle', 'user'].includes(targetType)) {
-    throw ApiError.badRequest('targetType must be vehicle or user');
+  if (!['vehicle', 'user', 'message'].includes(targetType)) {
+    throw ApiError.badRequest('targetType must be vehicle, user or message');
   }
   if (!mongoose.Types.ObjectId.isValid(targetId)) {
     throw ApiError.badRequest('Invalid targetId');
   }
 
+  let evidence;
   // Verify the target exists before recording a report against it.
-  if (targetType === 'vehicle') {
+  if (targetType === 'message') {
+    if (!req.userId) throw ApiError.unauthorized('Sign in to report a message');
+    evidence = await messageEvidence(targetId, req.userId);
+  } else if (targetType === 'vehicle') {
     const exists = await Vehicle.exists({ _id: targetId });
     if (!exists) throw ApiError.notFound('Vehicle not found');
   } else {
@@ -48,6 +68,7 @@ const createReport = asyncHandler(async (req, res) => {
     reportedBy: req.userId || null,
     reason,
     details: details || '',
+    ...(evidence ? { evidence } : {}),
   });
 
   res.status(201).json({

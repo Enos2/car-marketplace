@@ -12,7 +12,7 @@ const { body } = require('express-validator');
 const Report = require('../models/Report');
 
 const createRules = [
-  body('targetType').isIn(['vehicle', 'user']),
+  body('targetType').isIn(['vehicle', 'user', 'message']),
   body('targetId').isMongoId(),
   body('reason').isIn(Report.REASONS),
   body('details').optional().isString().trim().isLength({ max: 2000 }),

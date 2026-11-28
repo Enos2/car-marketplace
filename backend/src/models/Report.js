@@ -18,13 +18,21 @@ const STATUS = ['open', 'reviewing', 'resolved', 'dismissed'];
 
 const reportSchema = new Schema(
   {
-    targetType: { type: String, enum: ['vehicle', 'user'], required: true },
+    targetType: { type: String, enum: ['vehicle', 'user', 'message'], required: true },
     targetId: { type: Schema.Types.ObjectId, required: true, index: true },
 
     reportedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
 
     reason: { type: String, enum: REASONS, required: true },
     details: { type: String, trim: true, default: '', maxlength: 2000 },
+
+    // For reported messages: a copy of the text, because the sender may
+    // delete the message or their account afterwards.
+    evidence: {
+      body: { type: String, default: '', maxlength: 2000 },
+      sender: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+      inquiry: { type: Schema.Types.ObjectId, ref: 'Inquiry', default: null },
+    },
 
     status: { type: String, enum: STATUS, default: 'open', index: true },
 

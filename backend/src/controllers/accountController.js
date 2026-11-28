@@ -53,6 +53,7 @@ const Auction = require('../models/Auction');
 const Bid = require('../models/Bid');
 const Notification = require('../models/Notification');
 const Message = require('../models/Message');
+const Block = require('../models/Block');
 const OneTimeToken = require('../models/OneTimeToken');
 const AuditLog = require('../models/AuditLog');
 const asyncHandler = require('../utils/asyncHandler');
@@ -270,6 +271,7 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
       }
     ),
     Inquiry.updateMany({ seller: user._id }, { $set: { sellerNotes: '' } }),
+    Block.deleteMany({ $or: [{ blocker: user._id }, { blocked: user._id }] }),
     Message.updateMany({ sender: user._id }, { $set: { body: '[removed: the sender closed their account]', flaggedScam: false } }),
     Viewing.updateMany(
       { buyer: user._id },

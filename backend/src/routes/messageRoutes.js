@@ -11,6 +11,8 @@
 'use strict';
 
 const express = require('express');
+const { listBlocks, blockUser, unblockUser } = require('../controllers/blockController');
+const { param } = require('express-validator');
 const { listThreads, unreadCount, getThread, postMessage } = require('../controllers/messageController');
 const { threadIdRule, postMessageRules } = require('../validators/messageValidators');
 const validate = require('../middleware/validate');
@@ -20,6 +22,12 @@ const { messageLimiter } = require('../middleware/rateLimiters');
 const router = express.Router();
 
 router.use(requireAuth);
+
+const userIdRule = [param('userId').isMongoId()];
+
+router.get('/blocks', listBlocks);
+router.post('/blocks/:userId', userIdRule, validate, blockUser);
+router.delete('/blocks/:userId', userIdRule, validate, unblockUser);
 
 router.get('/threads', listThreads);
 router.get('/unread-count', unreadCount);
