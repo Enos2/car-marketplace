@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/routes/sellerRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Public seller profile + own profile management + own stats.

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/routes/index.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Single mount point for all Rotavo Motors API routers. CSRF
@@ -38,6 +39,7 @@ const auctionRoutes = require('./auctionRoutes');
 const notificationRoutes = require('./notificationRoutes');
 const accountRoutes = require('./accountRoutes');
 const seoRoutes = require('./seoRoutes');
+const messageRoutes = require('./messageRoutes');
 
 const { createInquiry } = require('../controllers/inquiryController');
 const { getViewingSlots, createViewing } = require('../controllers/viewingController');
@@ -91,6 +93,7 @@ router.use('/auctions', auctionRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/account', accountRoutes);
 router.use('/seo', seoRoutes);
+router.use('/messages', messageRoutes);
 
 // Seller sub-routes before generic /:id
 router.use('/sellers/me', sellerViewingRoutes);

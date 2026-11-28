@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/accountController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Data rights for Rotavo Motors users.
@@ -51,6 +52,7 @@ const Viewing = require('../models/Viewing');
 const Auction = require('../models/Auction');
 const Bid = require('../models/Bid');
 const Notification = require('../models/Notification');
+const Message = require('../models/Message');
 const OneTimeToken = require('../models/OneTimeToken');
 const AuditLog = require('../models/AuditLog');
 const asyncHandler = require('../utils/asyncHandler');
@@ -93,7 +95,7 @@ const exportMyData = asyncHandler(async (req, res) => {
   const [
     user, sellerProfile, vehicles, favorites, savedSearches,
     sentInquiries, receivedInquiryCount, bookedViewings, receivedViewingCount,
-    bids, notifications, securityEvents,
+    bids, notifications, messages, securityEvents,
   ] = await Promise.all([
     User.findById(userId).lean(),
     SellerProfile.findOne({ user: userId }).select('-reviewedBy').lean(),
@@ -110,6 +112,7 @@ const exportMyData = asyncHandler(async (req, res) => {
     Viewing.countDocuments({ seller: userId }),
     Bid.find({ bidder: userId }).select('auction amountMinor isWinning createdAt').limit(EXPORT_LIMIT).lean(),
     Notification.find({ user: userId }).sort({ createdAt: -1 }).select('-user').limit(500).lean(),
+    Message.find({ sender: userId }).sort({ createdAt: -1 }).select('inquiry senderRole body createdAt -_id').limit(EXPORT_LIMIT).lean(),
     AuditLog.find({ actor: userId }).sort({ createdAt: -1 }).select('action ip userAgent createdAt -_id').limit(500).lean(),
   ]);
 
@@ -152,6 +155,7 @@ const exportMyData = asyncHandler(async (req, res) => {
     viewingsReceivedCount: receivedViewingCount,
     bids,
     notifications,
+    messages,
     securityActivity: securityEvents,
   });
 });
@@ -266,6 +270,7 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
       }
     ),
     Inquiry.updateMany({ seller: user._id }, { $set: { sellerNotes: '' } }),
+    Message.updateMany({ sender: user._id }, { $set: { body: '[removed: the sender closed their account]', flaggedScam: false } }),
     Viewing.updateMany(
       { buyer: user._id },
       {

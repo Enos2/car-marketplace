@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/routes/auctionRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Public + seller auction routes for Rotavo Motors. Admin routes

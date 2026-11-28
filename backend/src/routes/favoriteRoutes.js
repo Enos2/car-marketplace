@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/routes/favoriteRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   List current user's favorites. Toggle is handled by
