@@ -46,6 +46,8 @@ const Vehicle = require('../models/Vehicle');
 const Favorite = require('../models/Favorite');
 const quota = require('../services/storageQuotaService');
 const lifecycle = require('../services/listingLifecycleService');
+const priceInsight = require('../services/priceInsightService');
+const viewTracking = require('../services/viewTrackingService');
 const { notify } = require('../services/notificationService');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
@@ -369,8 +371,50 @@ const getVehicleById = asyncHandler(async (req, res) => {
     .lean();
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
 
-  Vehicle.updateOne({ _id: id }, { $inc: { 'stats.views': 1 } }).catch(() => {});
+  // One counted view per visitor per day; not the seller, not bots.
+  viewTracking
+    .shouldCount({
+      vehicleId: id,
+      sellerId: vehicle.seller && vehicle.seller._id,
+      viewerId: req.userId,
+      ip: req.ip,
+      userAgent: req.get('user-agent'),
+      secret: env.SESSION_SECRET,
+    })
+    .then((count) => (count ? Vehicle.updateOne({ _id: id }, { $inc: { 'stats.views': 1 } }) : null))
+    .catch(() => {});
   res.json({ data: toPublic(vehicle) });
+});
+
+// GET /api/vehicles/:id/price-history   (public, published listings only)
+const getPriceHistory = asyncHandler(async (req, res) => {
+  const vehicle = await Vehicle.findOne({ _id: req.params.id, status: 'published' })
+    .select('+priceHistory priceAmount priceCurrency')
+    .lean();
+  if (!vehicle) throw ApiError.notFound('Vehicle not found');
+  const history = (vehicle.priceHistory || []).map((h) => ({ amount: h.amount, currency: h.currency, at: h.at }));
+  res.json({ data: { history, summary: priceInsight.historySummary(history), current: { amount: vehicle.priceAmount, currency: vehicle.priceCurrency } } });
+});
+
+// GET /api/vehicles/:id/market   (public): price compared with similar listings
+const getMarketInsight = asyncHandler(async (req, res) => {
+  const vehicle = await Vehicle.findOne({ _id: req.params.id, status: 'published' })
+    .select('make model year priceAmount priceCurrency')
+    .lean();
+  if (!vehicle) throw ApiError.notFound('Vehicle not found');
+  const comparables = await Vehicle.find({
+    _id: { $ne: vehicle._id },
+    status: 'published',
+    make: vehicle.make,
+    model: vehicle.model,
+    priceCurrency: vehicle.priceCurrency,
+    year: { $gte: vehicle.year - 2, $lte: vehicle.year + 2 },
+  })
+    .select('priceAmount priceCurrency')
+    .limit(200)
+    .lean();
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json({ data: priceInsight.buildInsight(vehicle, comparables) });
 });
 
 // ---------- seller writes ------------------------------------
@@ -385,7 +429,7 @@ const createVehicle = asyncHandler(async (req, res) => {
 
 const updateVehicle = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const vehicle = await Vehicle.findById(id);
+  const vehicle = await Vehicle.findById(id).select('+priceHistory');
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
   if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
   if (LOCKED_STATUSES.includes(vehicle.status)) {
@@ -400,6 +444,13 @@ const updateVehicle = asyncHandler(async (req, res) => {
   );
 
   Object.assign(vehicle, changes);
+
+  // Keep a record of price changes (shown to buyers as price history).
+  vehicle.priceHistory = priceInsight.nextHistory(
+    vehicle.priceHistory,
+    { ...previousPrice, at: vehicle.publishedAt || vehicle.createdAt },
+    { priceAmount: vehicle.priceAmount, priceCurrency: vehicle.priceCurrency }
+  );
 
   let sentBackToReview = false;
   if (
@@ -657,6 +708,8 @@ module.exports = {
   compareVehicles,
   getSimilarVehicles,
   getVehicleById,
+  getPriceHistory,
+  getMarketInsight,
   renewVehicle,
   createVehicle,
   updateVehicle,

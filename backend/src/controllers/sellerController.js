@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/sellerController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Public seller profile reads + own profile update + seller
@@ -18,6 +19,7 @@ const Viewing = require('../models/Viewing');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const env = require('../config/env');
+const { sellerSummary } = require('./reviewController');
 const { checkQuota } = require('../services/storageQuotaService');
 const { responseStats } = require('../services/leadService');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
@@ -37,9 +39,11 @@ const getPublicSeller = asyncHandler(async (req, res) => {
   if (!profile) throw ApiError.notFound('Seller profile not found');
 
   const cp = user.contactPreferences || {};
+  const rating = await sellerSummary(id);
 
   res.json({
     data: {
+      rating: { average: rating.average, count: rating.count },
       id: user._id,
       name: user.name,
       role: user.role,

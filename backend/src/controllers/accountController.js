@@ -54,6 +54,7 @@ const Bid = require('../models/Bid');
 const Notification = require('../models/Notification');
 const Message = require('../models/Message');
 const Block = require('../models/Block');
+const Review = require('../models/Review');
 const OneTimeToken = require('../models/OneTimeToken');
 const AuditLog = require('../models/AuditLog');
 const asyncHandler = require('../utils/asyncHandler');
@@ -271,6 +272,7 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
       }
     ),
     Inquiry.updateMany({ seller: user._id }, { $set: { sellerNotes: '' } }),
+    Review.deleteMany({ $or: [{ buyer: user._id }, { seller: user._id }] }),
     Block.deleteMany({ $or: [{ blocker: user._id }, { blocked: user._id }] }),
     Message.updateMany({ sender: user._id }, { $set: { body: '[removed: the sender closed their account]', flaggedScam: false } }),
     Viewing.updateMany(

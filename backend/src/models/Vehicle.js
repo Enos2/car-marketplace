@@ -138,6 +138,12 @@ const vehicleSchema = new Schema(
     // Listing lifetime: after this moment a published listing expires unless renewed.
     expiresAt: { type: Date, default: null },
     expiryReminderSentAt: { type: Date, default: null },
+    // Price changes over time (newest last). Not sent with listings unless asked for.
+    priceHistory: {
+      type: [{ amount: Number, currency: String, at: Date, _id: false }],
+      default: [],
+      select: false,
+    },
     renewalCount: { type: Number, default: 0, min: 0 },
     deletedAt: { type: Date, default: null },
   },
