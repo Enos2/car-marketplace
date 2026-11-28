@@ -91,6 +91,13 @@ const markViewedLimiter = rateLimit({
   ...base,
 });
 
+const messageLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 40,
+  message: { error: 'You are sending messages too fast. Slow down.' },
+  ...base,
+});
+
 const accountLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 5,
@@ -100,6 +107,7 @@ const accountLimiter = rateLimit({
 
 module.exports = {
   accountLimiter,
+  messageLimiter,
   authLimiter,
   mfaLimiter,
   passwordResetLimiter,

@@ -54,6 +54,9 @@ const inquirySchema = new Schema(
       userAgent: { type: String, default: '' },
     },
 
+    // Time of the newest message in the conversation (for sorting the inbox)
+    lastMessageAt: { type: Date, default: null },
+
     // Lead management
     // Set once, the first time the seller moves the enquiry out of "new".
     firstRespondedAt: { type: Date, default: null },
@@ -71,6 +74,7 @@ const inquirySchema = new Schema(
 
 inquirySchema.index({ seller: 1, status: 1, createdAt: -1 });
 inquirySchema.index({ seller: 1, followUpAt: 1 }, { sparse: true });
+inquirySchema.index({ buyer: 1, lastMessageAt: -1 });
 inquirySchema.index({ vehicle: 1, createdAt: -1 });
 
 const Inquiry = mongoose.model('Inquiry', inquirySchema);

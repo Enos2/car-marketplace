@@ -17,6 +17,7 @@ const { Schema } = mongoose;
 
 const TYPES = [
   'enquiry.new',
+  'message.new',
   'listing.approved',
   'listing.rejected',
   'listing.removed',

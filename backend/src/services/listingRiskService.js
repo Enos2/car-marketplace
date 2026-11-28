@@ -198,7 +198,13 @@ async function assessAndStore(vehicle, deps = {}) {
   }
 }
 
+/** True when the text uses wording common in advance-payment scams. */
+function hasScamWording(text) {
+  return SCAM_PATTERNS.some((re) => re.test(String(text || '')));
+}
+
 module.exports = {
+  hasScamWording,
   median,
   levelFor,
   assessListing,
