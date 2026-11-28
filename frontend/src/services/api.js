@@ -301,6 +301,27 @@ export const vehicleApi = {
     api.post(`/vehicles/${vehicleId}/inquiries`, payload).then((r) => r.data),
 };
 
+export const messageApi = {
+  threads: (params = {}) => api.get('/messages/threads', { params }).then((r) => r.data),
+  unreadCount: () => api.get('/messages/unread-count').then((r) => r.data),
+  thread: (id) => api.get(`/messages/threads/${encodeURIComponent(id)}`).then((r) => r.data),
+  send: (id, body) => api.post(`/messages/threads/${encodeURIComponent(id)}`, { body }).then((r) => r.data),
+  blocks: () => api.get('/messages/blocks').then((r) => r.data),
+  block: (userId) => api.post(`/messages/blocks/${encodeURIComponent(userId)}`).then((r) => r.data),
+  unblock: (userId) => api.delete(`/messages/blocks/${encodeURIComponent(userId)}`).then((r) => r.data),
+};
+
+export const verificationApi = {
+  mine: () => api.get('/sellers/me/verification').then((r) => r.data),
+  submit: (payload) => api.post('/sellers/me/verification', payload).then((r) => r.data),
+};
+
+export const saleApi = {
+  // action: 'reserve' | 'unreserve' | 'sold'
+  set: (vehicleId, action) => api.post(`/vehicles/${vehicleId}/sale`, { action }).then((r) => r.data),
+  renew: (vehicleId) => api.post(`/vehicles/${vehicleId}/renew`).then((r) => r.data),
+};
+
 export const exchangeApi = {
   rate: () => api.get('/exchange/rate').then((r) => r.data),
 };

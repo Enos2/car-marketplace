@@ -40,6 +40,8 @@ import ResetPassword from './pages/ResetPassword';
 import VerifyEmail from './pages/VerifyEmail';
 import AccountSecurity from './pages/AccountSecurity';
 import Notifications from './pages/Notifications';
+import Messages from './pages/Messages';
+import SellerVerification from './pages/SellerVerification';
 import SellerDashboard from './pages/SellerDashboard';
 import SellerListings from './pages/SellerListings';
 import NewListing from './pages/NewListing';
@@ -136,6 +138,8 @@ export default function App() {
 
         <Route path="/account/security" element={<RequireAuth><AccountSecurity /></RequireAuth>} />
         <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
+        <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
+        <Route path="/messages/:id" element={<RequireAuth><Messages /></RequireAuth>} />
 
         <Route path="/about" element={<About />} />
         <Route path="/help" element={<Help />} />
@@ -152,6 +156,7 @@ export default function App() {
         <Route path="/seller/listings" element={<RequireSeller><SellerListings /></RequireSeller>} />
         <Route path="/seller/listings/new" element={<RequireSeller><NewListing /></RequireSeller>} />
         <Route path="/seller/listings/:id/edit" element={<RequireSeller><EditListing /></RequireSeller>} />
+        <Route path="/seller/verification" element={<RequireSeller><SellerVerification /></RequireSeller>} />
         <Route path="/seller/availability" element={<RequireSeller><SellerAvailability /></RequireSeller>} />
         <Route path="/seller/inquiries" element={<RequireSeller><SellerInquiries /></RequireSeller>} />
         <Route path="/seller/viewings" element={<RequireSeller><SellerViewings /></RequireSeller>} />
