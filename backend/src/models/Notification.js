@@ -19,6 +19,7 @@ const TYPES = [
   'enquiry.new',
   'message.new',
   'review.new',
+  'listing.sold',
   'listing.approved',
   'listing.rejected',
   'listing.removed',

@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/services/notificationService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Create in-app notifications. Always best-effort: a failure to
@@ -10,6 +11,8 @@
 'use strict';
 
 const Notification = require('../models/Notification');
+const User = require('../models/User');
+const { isMuted } = require('./notificationPrefsService');
 const logger = require('../utils/logger');
 
 /**
@@ -20,9 +23,12 @@ const logger = require('../utils/logger');
 async function notify(userId, { type = 'system', title, body = '', link = '' }) {
   try {
     if (!userId || !title) return null;
+    const safeType = Notification.TYPES.includes(type) ? type : 'system';
+    const owner = await User.findById(userId).select('notificationPrefs').lean();
+    if (isMuted(owner && owner.notificationPrefs, safeType)) return null;
     return await Notification.create({
       user: userId,
-      type: Notification.TYPES.includes(type) ? type : 'system',
+      type: safeType,
       title: String(title).slice(0, 140),
       body: String(body).slice(0, 500),
       // Only in-app paths are allowed, so a notification can never link off-site.

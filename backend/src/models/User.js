@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/User.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   User account model for Rotavo Motors. Includes the security
@@ -66,6 +67,11 @@ const userSchema = new Schema(
       showPhone: { type: Boolean, default: false },
       whatsappEnabled: { type: Boolean, default: false },
       emailNotifications: { type: Boolean, default: true },
+    },
+
+    // Notifications the user switched off (only non-security types can be listed)
+    notificationPrefs: {
+      muted: { type: [String], default: [] },
     },
 
     // Seller viewing availability
