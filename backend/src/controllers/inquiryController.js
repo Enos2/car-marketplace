@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/controllers/inquiryController.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Buyer → seller enquiry flow for Rotavo Motors (spec §8). When
@@ -12,6 +13,7 @@
 
 const crypto = require('crypto');
 const Inquiry = require('../models/Inquiry');
+const blocks = require('../services/blockService');
 const { applyLeadUpdate } = require('../services/leadService');
 const Vehicle = require('../models/Vehicle');
 const User = require('../models/User');
@@ -38,6 +40,8 @@ const createInquiry = asyncHandler(async (req, res) => {
   if (req.userId && String(vehicle.seller) === String(req.userId)) {
     throw ApiError.badRequest('You cannot send an enquiry about your own listing');
   }
+
+  if (req.userId) await blocks.assertNotBlocked(req.userId, vehicle.seller);
 
   const inquiry = await Inquiry.create({
     vehicle: vehicleId,

@@ -32,6 +32,7 @@ const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const { notify } = require('../services/notificationService');
 const { hasScamWording } = require('../services/listingRiskService');
 const svc = require('../services/messageService');
+const blocks = require('../services/blockService');
 
 function vehicleLabel(v) {
   return v ? [v.year, v.make, v.model].filter(Boolean).join(' ') : '';
@@ -129,6 +130,8 @@ const getThread = asyncHandler(async (req, res) => {
     Message.countDocuments({ inquiry: inquiry._id }),
   ]);
 
+  const block = await blocks.blockState(req.userId, role === 'seller' ? inquiry.buyer : (inquiry.seller && inquiry.seller._id) || inquiry.seller);
+
   // Opening the conversation marks the other person's messages as read.
   await Message.updateMany(
     { inquiry: inquiry._id, sender: { $ne: req.user._id }, readAt: null },
@@ -144,7 +147,8 @@ const getThread = asyncHandler(async (req, res) => {
       vehicleId: inquiry.vehicle && inquiry.vehicle._id,
       counterpart: role === 'seller' ? inquiry.name : (inquiry.seller && inquiry.seller.name) || 'Seller',
       status: inquiry.status,
-      canReply: !!inquiry.buyer && inquiry.status !== 'closed',
+      canReply: !!inquiry.buyer && inquiry.status !== 'closed' && !block.byMe,
+      blockedByMe: block.byMe,
       firstMessage: { body: inquiry.message, createdAt: inquiry.createdAt, senderRole: 'buyer' },
     },
   });
@@ -154,6 +158,8 @@ const postMessage = asyncHandler(async (req, res) => {
   const { inquiry, role, sellerId } = await loadThread(req);
   const text = svc.cleanBody(req.body.body);
   svc.assertCanPost(inquiry);
+  const otherId = role === 'seller' ? inquiry.buyer : sellerId;
+  await blocks.assertNotBlocked(req.userId, otherId);
 
   const message = await Message.create({
     inquiry: inquiry._id,
@@ -174,8 +180,7 @@ const postMessage = asyncHandler(async (req, res) => {
     );
   }
 
-  const toUser = role === 'seller' ? inquiry.buyer : sellerId;
-  notify(toUser, {
+  notify(otherId, {
     type: 'message.new',
     title: 'New message',
     body: `About ${vehicleLabel(inquiry.vehicle) || 'a vehicle'}: ${text.slice(0, 120)}`,
