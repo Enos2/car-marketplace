@@ -13,99 +13,115 @@
 //     bidLimiter, markViewedLimiter
 //     accountLimiter        data export and account deletion (5/hour)
 //
-//   NOTE: these counters live in this server's memory. If you run
-//   more than one instance, move them to a shared store such as
-//   Redis (see rate-limit-redis) or limits can be bypassed by
-//   spreading requests across instances.
+//     importLimiter         bulk CSV import (10/hour)
+//
+//   Counters live in this server's memory unless REDIS_URL is set, in
+//   which case they are shared through Redis (see rateLimitStore.js) so
+//   several API servers enforce the same limits.
 // =============================================================
 
 'use strict';
 
 const rateLimit = require('express-rate-limit');
 
+const { makeStore } = require('./rateLimitStore');
+
+// Counters are shared through Redis when REDIS_URL is set (several servers),
+// otherwise kept in this server's memory. If Redis fails, requests pass.
+function limiter(name, opts) {
+  return rateLimit({ ...opts, store: makeStore(name), passOnStoreError: true });
+}
+
 const base = {
   standardHeaders: true,
   legacyHeaders: false,
 };
 
-const authLimiter = rateLimit({
+const authLimiter = limiter('auth', {
   windowMs: 15 * 60 * 1000,
   max: 10,
   message: { error: 'Too many attempts. Try again later.' },
   ...base,
 });
 
-const mfaLimiter = rateLimit({
+const mfaLimiter = limiter('mfa', {
   windowMs: 15 * 60 * 1000,
   max: 8,
   message: { error: 'Too many verification attempts. Try again later.' },
   ...base,
 });
 
-const passwordResetLimiter = rateLimit({
+const passwordResetLimiter = limiter('passwordReset', {
   windowMs: 60 * 60 * 1000,
   max: 6,
   message: { error: 'Too many requests. Try again later.' },
   ...base,
 });
 
-const refreshLimiter = rateLimit({
+const refreshLimiter = limiter('refresh', {
   windowMs: 15 * 60 * 1000,
   max: 60,
   message: { error: 'Too many session refresh attempts.' },
   ...base,
 });
 
-const uploadLimiter = rateLimit({
+const uploadLimiter = limiter('upload', {
   windowMs: 60 * 60 * 1000,
   max: 60,
   message: { error: 'Upload limit reached.' },
   ...base,
 });
 
-const inquiryLimiter = rateLimit({
+const inquiryLimiter = limiter('inquiry', {
   windowMs: 60 * 60 * 1000,
   max: 15,
   message: { error: 'Too many enquiries.' },
   ...base,
 });
 
-const bookingLimiter = rateLimit({
+const bookingLimiter = limiter('booking', {
   windowMs: 60 * 60 * 1000,
   max: 20,
   message: { error: 'Too many booking attempts.' },
   ...base,
 });
 
-const bidLimiter = rateLimit({
+const bidLimiter = limiter('bid', {
   windowMs: 60 * 1000,
   max: 20,
   message: { error: 'Too many bids. Slow down.' },
   ...base,
 });
 
-const markViewedLimiter = rateLimit({
+const markViewedLimiter = limiter('markViewed', {
   windowMs: 15 * 60 * 1000,
   max: 120,
   message: { error: 'Too many requests.' },
   ...base,
 });
 
-const messageLimiter = rateLimit({
+const messageLimiter = limiter('message', {
   windowMs: 10 * 60 * 1000,
   max: 40,
   message: { error: 'You are sending messages too fast. Slow down.' },
   ...base,
 });
 
-const reviewLimiter = rateLimit({
+const reviewLimiter = limiter('review', {
   windowMs: 60 * 60 * 1000,
   max: 20,
   message: { error: 'Too many review actions. Try again later.' },
   ...base,
 });
 
-const accountLimiter = rateLimit({
+const importLimiter = limiter('import', {
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many imports. Try again later.' },
+  ...base,
+});
+
+const accountLimiter = limiter('account', {
   windowMs: 60 * 60 * 1000,
   max: 5,
   message: { error: 'Too many account requests. Try again later.' },
@@ -114,6 +130,7 @@ const accountLimiter = rateLimit({
 
 module.exports = {
   accountLimiter,
+  importLimiter,
   reviewLimiter,
   messageLimiter,
   authLimiter,
@@ -129,4 +146,5 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/middleware/rateLimiters.js
+// PROJECT: Rotavo Motors
 // =============================================================

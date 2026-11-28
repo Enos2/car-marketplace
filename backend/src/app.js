@@ -51,6 +51,7 @@ const requestContext = require('./middleware/requestContext');
 const logger = require('./utils/logger');
 const viewingSweepCron = require('./jobs/viewingSweepCron');
 const auctionSweepCron = require('./jobs/auctionSweepCron');
+const { makeStore } = require('./middleware/rateLimitStore');
 const listingExpiryCron = require('./jobs/listingExpiryCron');
 const { UPLOAD_ROOT } = require('./services/imageService');
 
@@ -122,6 +123,8 @@ app.use(
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Too many requests. Please slow down.' },
+    store: makeStore('global'),
+    passOnStoreError: true,
     skip: (req) => req.path === '/api/health' || req.path === '/api/ready',
   })
 );
@@ -223,4 +226,5 @@ module.exports = app;
 
 // =============================================================
 // END OF FILE: backend/src/app.js
+// PROJECT: Rotavo Motors
 // =============================================================

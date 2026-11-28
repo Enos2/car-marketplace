@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/SellerProfile.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Extended profile for seller/dealer accounts. Publicly visible
@@ -30,6 +31,8 @@ const sellerProfileSchema = new Schema(
       default: 'private',
     },
 
+    // Public address: /dealers/<slug>. Unique; see services/slugService.js
+    slug: { type: String, trim: true, lowercase: true, default: undefined },
     businessName: { type: String, trim: true, default: '' },
 
     // Public location
@@ -70,6 +73,8 @@ const sellerProfileSchema = new Schema(
   }
 );
 
+sellerProfileSchema.index({ slug: 1 }, { unique: true, sparse: true });
+
 // Finds other accounts using the same ID number (duplicate-identity check).
 sellerProfileSchema.index({ 'verification.identityHash': 1 }, { sparse: true });
 
@@ -77,4 +82,5 @@ module.exports = mongoose.model('SellerProfile', sellerProfileSchema);
 
 // =============================================================
 // END OF FILE: backend/src/models/SellerProfile.js
+// PROJECT: Rotavo Motors
 // =============================================================
