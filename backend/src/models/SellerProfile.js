@@ -31,6 +31,8 @@ const sellerProfileSchema = new Schema(
       default: 'private',
     },
 
+    // Public address: /dealers/<slug>. Unique; see services/slugService.js
+    slug: { type: String, trim: true, lowercase: true, default: undefined },
     businessName: { type: String, trim: true, default: '' },
 
     // Public location
@@ -70,6 +72,8 @@ const sellerProfileSchema = new Schema(
     versionKey: false,
   }
 );
+
+sellerProfileSchema.index({ slug: 1 }, { unique: true, sparse: true });
 
 // Finds other accounts using the same ID number (duplicate-identity check).
 sellerProfileSchema.index({ 'verification.identityHash': 1 }, { sparse: true });

@@ -35,7 +35,8 @@ const {
 } = require('../validators/vehicleValidators');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { uploadLimiter } = require('../middleware/rateLimiters');
+const { uploadLimiter, importLimiter } = require('../middleware/rateLimiters');
+const { importVehicles } = require('../controllers/vehicleImportController');
 const { uploadVehicleImages } = require('../middleware/upload');
 
 const router = express.Router();
@@ -50,6 +51,16 @@ router.get('/:id/market', idRule, validate, getMarketInsight);
 router.get('/:id', idRule, validate, getVehicleById);
 
 // ----- Seller writes -----------------------------------------
+router.post(
+  '/import',
+  requireAuth,
+  requireRole('seller', 'admin'),
+  importLimiter,
+  [body('csv').isString().isLength({ min: 1, max: 100000 })],
+  validate,
+  importVehicles
+);
+
 router.post(
   '/',
   requireAuth,

@@ -15,6 +15,7 @@
 'use strict';
 
 const Vehicle = require('../models/Vehicle');
+const SellerProfile = require('../models/SellerProfile');
 const env = require('../config/env');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
@@ -40,8 +41,10 @@ const sitemap = asyncHandler(async (req, res) => {
       .limit(MAX_LISTINGS)
       .select('_id updatedAt publishedAt')
       .lean();
+    const dealers = await SellerProfile.find({ slug: { $exists: true, $ne: null } }).select('slug updatedAt').limit(2000).lean();
     const entries = [
       ...STATIC_PAGES,
+      ...dealers.map((d) => ({ path: `/dealers/${d.slug}`, lastmod: d.updatedAt, changefreq: 'weekly', priority: 0.6 })),
       ...vehicles.map((v) => ({
         path: `/vehicles/${v._id}`,
         lastmod: v.updatedAt || v.publishedAt,
