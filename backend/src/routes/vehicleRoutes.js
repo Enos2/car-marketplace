@@ -10,12 +10,14 @@
 'use strict';
 
 const express = require('express');
+const { body } = require('express-validator');
 const {
   listVehicles,
   compareVehicles,
   renewVehicle,
   getPriceHistory,
   getMarketInsight,
+  setSaleStatus,
   getSimilarVehicles,
   getVehicleById,
   createVehicle,
@@ -64,6 +66,16 @@ router.patch(
   updateRules,
   validate,
   updateVehicle
+);
+
+router.post(
+  '/:id/sale',
+  requireAuth,
+  requireRole('seller', 'admin'),
+  idRule,
+  [body('action').isIn(['reserve', 'unreserve', 'sold'])],
+  validate,
+  setSaleStatus
 );
 
 router.post(

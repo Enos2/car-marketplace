@@ -12,6 +12,7 @@
 const express = require('express');
 const { param } = require('express-validator');
 const c = require('../controllers/notificationController');
+const prefsC = require('../controllers/notificationPrefsController');
 const validate = require('../middleware/validate');
 const { requireAuth } = require('../middleware/auth');
 
@@ -19,6 +20,8 @@ const router = express.Router();
 
 router.use(requireAuth);
 
+router.get('/preferences', prefsC.getPrefs);
+router.put('/preferences', prefsC.setPrefs);
 router.get('/', c.list);
 router.get('/unread-count', c.unreadCount);
 router.post('/read-all', c.markAllRead);

@@ -135,6 +135,8 @@ const vehicleSchema = new Schema(
     },
 
     publishedAt: { type: Date, default: null },
+    reservedAt: { type: Date, default: null },
+    soldAt: { type: Date, default: null },
     // Listing lifetime: after this moment a published listing expires unless renewed.
     expiresAt: { type: Date, default: null },
     expiryReminderSentAt: { type: Date, default: null },

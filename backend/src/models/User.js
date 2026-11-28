@@ -69,6 +69,11 @@ const userSchema = new Schema(
       emailNotifications: { type: Boolean, default: true },
     },
 
+    // Notifications the user switched off (only non-security types can be listed)
+    notificationPrefs: {
+      muted: { type: [String], default: [] },
+    },
+
     // Seller viewing availability
     viewingAvailability: {
       days: { type: [Number], default: undefined },

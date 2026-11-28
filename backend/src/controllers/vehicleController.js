@@ -47,6 +47,8 @@ const Favorite = require('../models/Favorite');
 const quota = require('../services/storageQuotaService');
 const lifecycle = require('../services/listingLifecycleService');
 const priceInsight = require('../services/priceInsightService');
+const sale = require('../services/saleStatusService');
+const Inquiry = require('../models/Inquiry');
 const viewTracking = require('../services/viewTrackingService');
 const { notify } = require('../services/notificationService');
 const asyncHandler = require('../utils/asyncHandler');
@@ -366,7 +368,7 @@ const getVehicleById = asyncHandler(async (req, res) => {
   const { id } = req.params;
   if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
 
-  const vehicle = await Vehicle.findOne({ _id: id, status: 'published' })
+  const vehicle = await Vehicle.findOne({ _id: id, status: { $in: sale.PUBLIC_DETAIL_STATUSES } })
     .populate('seller', 'name role verificationStatus')
     .lean();
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
@@ -385,6 +387,45 @@ const getVehicleById = asyncHandler(async (req, res) => {
     .catch(() => {});
   res.json({ data: toPublic(vehicle) });
 });
+
+// POST /api/vehicles/:id/sale   { action: "reserve" | "unreserve" | "sold" }
+// The seller marks a car reserved for a buyer, back on sale, or sold.
+// One conditional update, so a double click cannot apply twice.
+const setSaleStatus = asyncHandler(async (req, res) => {
+  const vehicle = await Vehicle.findById(req.params.id).select('seller status year make model');
+  if (!vehicle) throw ApiError.notFound('Vehicle not found');
+  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+
+  const next = sale.nextSaleStatus(vehicle.status, req.body.action);
+  const updated = await Vehicle.findOneAndUpdate(
+    { _id: vehicle._id, status: vehicle.status },
+    { $set: sale.fieldsFor(next) },
+    { new: true }
+  );
+  if (!updated) throw ApiError.conflict('The listing changed. Refresh and try again.').withCode('INVALID_TRANSITION');
+
+  if (next === 'sold') notifyListingSold(updated).catch(() => {});
+  res.json({ data: forOwner(updated) });
+});
+
+// Tell people who saved the car or asked about it that it is gone.
+async function notifyListingSold(vehicle) {
+  const label = [vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(' ');
+  const [favs, asked] = await Promise.all([
+    Favorite.find({ vehicle: vehicle._id }).select('user').limit(1000).lean(),
+    Inquiry.find({ vehicle: vehicle._id, buyer: { $ne: null } }).select('buyer').limit(1000).lean(),
+  ]);
+  const ids = new Set([...favs.map((f) => String(f.user)), ...asked.map((i) => String(i.buyer))]);
+  ids.delete(String(vehicle.seller));
+  for (const uid of ids) {
+    await notify(uid, {
+      type: 'listing.sold',
+      title: 'A car you were watching was sold',
+      body: `${label} is no longer available.`,
+      link: `/vehicles/${vehicle._id}`,
+    });
+  }
+}
 
 // GET /api/vehicles/:id/price-history   (public, published listings only)
 const getPriceHistory = asyncHandler(async (req, res) => {
@@ -710,6 +751,7 @@ module.exports = {
   getVehicleById,
   getPriceHistory,
   getMarketInsight,
+  setSaleStatus,
   renewVehicle,
   createVehicle,
   updateVehicle,

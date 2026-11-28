@@ -29,6 +29,7 @@ const { listVerifications, getVerification, reviewVerification } = require('../c
 const { reviewVerificationRules, verificationIdRule } = require('../validators/verificationValidators');
 const { moderateReview } = require('../controllers/reviewController');
 const { moderateReviewRules } = require('../validators/reviewValidators');
+const { analytics } = require('../controllers/adminAnalyticsController');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const adminViewingRoutes = require('./adminViewingRoutes');
@@ -38,6 +39,7 @@ const router = express.Router();
 router.use(requireAuth, requireRole('admin'));
 
 router.get('/dashboard', dashboard);
+router.get('/analytics', analytics);
 router.get('/listings', listListings);
 router.patch('/listings/:id/moderate', moderateVehicleRules, validate, moderateVehicle);
 router.get('/users', listUsers);
