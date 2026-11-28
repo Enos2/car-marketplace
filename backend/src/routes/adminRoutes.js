@@ -27,6 +27,8 @@ const {
 const { listAuctions, moderateAuction } = require('../controllers/adminAuctionController');
 const { listVerifications, getVerification, reviewVerification } = require('../controllers/adminVerificationController');
 const { reviewVerificationRules, verificationIdRule } = require('../validators/verificationValidators');
+const { moderateReview } = require('../controllers/reviewController');
+const { moderateReviewRules } = require('../validators/reviewValidators');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const adminViewingRoutes = require('./adminViewingRoutes');
@@ -43,6 +45,9 @@ router.patch('/users/:id/status', userStatusRules, validate, setUserStatus);
 router.get('/reports', listReports);
 router.patch('/reports/:id', resolveReportRules, validate, resolveReport);
 router.get('/audit-logs', listAuditLogs);
+
+// Reviews
+router.patch('/reviews/:id', moderateReviewRules, validate, moderateReview);
 
 // Seller verification
 router.get('/verifications', listVerifications);

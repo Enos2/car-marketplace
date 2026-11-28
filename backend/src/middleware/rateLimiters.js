@@ -98,6 +98,13 @@ const messageLimiter = rateLimit({
   ...base,
 });
 
+const reviewLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  message: { error: 'Too many review actions. Try again later.' },
+  ...base,
+});
+
 const accountLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 5,
@@ -107,6 +114,7 @@ const accountLimiter = rateLimit({
 
 module.exports = {
   accountLimiter,
+  reviewLimiter,
   messageLimiter,
   authLimiter,
   mfaLimiter,

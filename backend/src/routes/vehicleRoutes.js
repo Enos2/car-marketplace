@@ -14,6 +14,8 @@ const {
   listVehicles,
   compareVehicles,
   renewVehicle,
+  getPriceHistory,
+  getMarketInsight,
   getSimilarVehicles,
   getVehicleById,
   createVehicle,
@@ -41,6 +43,8 @@ router.get('/', listVehicles);
 // Must be registered before '/:id', or "compare" would be read as an id.
 router.get('/compare', compareVehicles);
 router.get('/:id/similar', idRule, validate, getSimilarVehicles);
+router.get('/:id/price-history', idRule, validate, getPriceHistory);
+router.get('/:id/market', idRule, validate, getMarketInsight);
 router.get('/:id', idRule, validate, getVehicleById);
 
 // ----- Seller writes -----------------------------------------
