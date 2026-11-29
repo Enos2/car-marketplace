@@ -8,8 +8,8 @@
 //     - Skip-to-content link for keyboard and screen-reader users
 //     - Graphite header with the Rotavo logo, main navigation,
 //       a mobile menu, a notifications bell with unread count and
-//       an account menu (security, messages, seller verification,
-//       notifications, sign out)
+//       an account menu (security, my data, messages, seller
+//       verification, notifications, sign out)
 //     - Banner asking new users to verify their email
 //     - Banner warning administrators who must set up two-factor
 //       authentication
@@ -186,6 +186,9 @@ export default function Layout() {
                       </div>
                       <Link role="menuitem" to="/account/security" className="block px-4 py-2.5 text-sm hover:bg-ivory">
                         Account security
+                      </Link>
+                      <Link role="menuitem" to="/account" className="block px-4 py-2.5 text-sm hover:bg-ivory">
+                        My data and account
                       </Link>
                       <Link role="menuitem" to="/messages" className="block px-4 py-2.5 text-sm hover:bg-ivory">
                         Messages

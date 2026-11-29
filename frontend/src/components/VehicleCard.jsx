@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/components/VehicleCard.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Showroom-style vehicle card used on Home, Browse, Favourites
@@ -13,12 +14,14 @@
 //       Verified seller seller verificationStatus === 'verified'
 //                       (set by an administrator, never by the seller)
 //   - Price is the strongest text on the card (display font).
+//   - A Compare checkbox adds the car to the comparison list (max 4).
 //   - One quiet text link and one outlined button, so the card
 //     never shows two competing primary actions.
 // =============================================================
 
 import { Link } from 'react-router-dom';
 import { formatPrice } from '../utils/formatPrice';
+import useCompare from '../hooks/useCompare';
 
 export default function VehicleCard({ vehicle }) {
   const images = vehicle.images || [];
@@ -26,6 +29,8 @@ export default function VehicleCard({ vehicle }) {
   const photoCount = images.length;
 
   const title = `${vehicle.year} ${vehicle.make} ${vehicle.model}${vehicle.trim ? ` ${vehicle.trim}` : ''}`;
+  const compare = useCompare();
+  const comparing = compare.has(String(vehicle._id));
   const isNew = vehicle.condition === 'new';
   const verifiedSeller = vehicle.seller?.verificationStatus === 'verified';
   const place = [vehicle.location?.city, vehicle.location?.county].filter(Boolean).join(', ');
@@ -105,6 +110,17 @@ export default function VehicleCard({ vehicle }) {
           </p>
           {place && <p className="text-xs text-slate truncate mt-0.5">{place}</p>}
         </div>
+
+        <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs text-graphite-600">
+          <input
+            type="checkbox"
+            checked={comparing}
+            onChange={() => compare.toggle(String(vehicle._id))}
+            disabled={!comparing && compare.ids.length >= compare.max}
+            className="h-4 w-4 accent-[var(--color-brand-500)]"
+          />
+          Compare
+        </label>
 
         <div className="mt-5 flex items-center justify-between gap-3">
           <Link
@@ -190,4 +206,5 @@ function cap(s) {
 
 // =============================================================
 // END OF FILE: frontend/src/components/VehicleCard.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

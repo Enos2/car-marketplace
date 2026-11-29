@@ -13,10 +13,10 @@
 //                    and passed two-factor authentication. Admins who
 //                    have not are sent to /account/security instead.
 //
-//   Account routes: /account/security, /notifications, /messages,
-//   /forgot-password, /reset-password, /verify-email.
+//   Account routes: /account, /account/security, /notifications,
+//   /messages, /forgot-password, /reset-password, /verify-email.
 //   Seller routes also include /seller/verification.
-//   Public dealer page: /dealers/:slug.
+//   Public pages include /dealers/:slug and /compare.
 // =============================================================
 
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
@@ -44,6 +44,9 @@ import AccountSecurity from './pages/AccountSecurity';
 import Notifications from './pages/Notifications';
 import Messages from './pages/Messages';
 import DealerStorefront from './pages/DealerStorefront';
+import Compare from './pages/Compare';
+import Account from './pages/Account';
+import CompareBar from './components/CompareBar';
 import SellerVerification from './pages/SellerVerification';
 import SellerDashboard from './pages/SellerDashboard';
 import SellerListings from './pages/SellerListings';
@@ -122,6 +125,7 @@ function RequireAdmin({ children }) {
 
 export default function App() {
   return (
+    <>
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
@@ -132,6 +136,7 @@ export default function App() {
         <Route path="/vehicles/:id/report" element={<ReportListing />} />
 
         <Route path="/dealers/:slug" element={<DealerStorefront />} />
+        <Route path="/compare" element={<Compare />} />
 
         <Route path="/auctions" element={<Auctions />} />
         <Route path="/auctions/:id" element={<AuctionDetail />} />
@@ -141,6 +146,7 @@ export default function App() {
         <Route path="/favorites" element={<RequireAuth><Favorites /></RequireAuth>} />
         <Route path="/saved-searches" element={<RequireAuth><SavedSearches /></RequireAuth>} />
 
+        <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
         <Route path="/account/security" element={<RequireAuth><AccountSecurity /></RequireAuth>} />
         <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
         <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
@@ -178,6 +184,8 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    <CompareBar />
+    </>
   );
 }
 
