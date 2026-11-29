@@ -9,6 +9,7 @@
 //     PATCH  /api/reviews/:id                edit my review
 //     DELETE /api/reviews/:id                delete my review
 //     POST   /api/reviews/:id/reply          seller's one public reply
+//     GET    /api/admin/reviews              admin: list for moderation
 //     PATCH  /api/admin/reviews/:id          admin: remove | restore
 //
 //   Who can review: only a buyer who completed a viewing with the
