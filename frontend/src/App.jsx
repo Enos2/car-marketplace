@@ -17,7 +17,8 @@
 //   /messages, /forgot-password, /reset-password, /verify-email.
 //   Seller routes also include /seller/verification, /seller/profile,
 //   /seller/import and /seller/reviews.
-//   Public pages include /dealers/:slug and /compare.
+//   Public pages include /dealers/:slug, /sellers/:id and /compare.
+//   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews and
 //   /admin/analytics.
 // =============================================================
@@ -45,6 +46,7 @@ import ResetPassword from './pages/ResetPassword';
 import VerifyEmail from './pages/VerifyEmail';
 import AccountSecurity from './pages/AccountSecurity';
 import Notifications from './pages/Notifications';
+import NotificationPreferences from './pages/NotificationPreferences';
 import Messages from './pages/Messages';
 import DealerStorefront from './pages/DealerStorefront';
 import Compare from './pages/Compare';
@@ -145,6 +147,7 @@ export default function App() {
         <Route path="/vehicles/:id/report" element={<ReportListing />} />
 
         <Route path="/dealers/:slug" element={<DealerStorefront />} />
+        <Route path="/sellers/:id" element={<DealerStorefront />} />
         <Route path="/compare" element={<Compare />} />
 
         <Route path="/auctions" element={<Auctions />} />
@@ -158,6 +161,7 @@ export default function App() {
         <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
         <Route path="/account/security" element={<RequireAuth><AccountSecurity /></RequireAuth>} />
         <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
+        <Route path="/notifications/preferences" element={<RequireAuth><NotificationPreferences /></RequireAuth>} />
         <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
         <Route path="/messages/:id" element={<RequireAuth><Messages /></RequireAuth>} />
 

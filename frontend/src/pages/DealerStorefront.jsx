@@ -3,11 +3,13 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Public dealer page at /dealers/:slug. Shows the seller's name,
+//   Public seller page at /dealers/:slug, or /sellers/:id for sellers
+//   who have not chosen an address (used by the "rate this seller"
+//   link on completed viewings). Shows the seller's name,
 //   verified badge, average rating, location, about text, public
 //   contact details (only if the seller chose to show them) and their
 //   published listings. Uses GET /api/sellers/by-slug/:slug and
-//   GET /api/sellers/:id/vehicles, then the reviews block
+//   GET /api/sellers/:id/vehicles (or GET /api/sellers/:id), then the reviews block
 //   (components/SellerReviews.jsx) where buyers can write reviews.
 // =============================================================
 
@@ -19,7 +21,7 @@ import Pagination from '../components/Pagination';
 import SellerReviews from '../components/SellerReviews';
 
 export default function DealerStorefront() {
-  const { slug } = useParams();
+  const { slug, id } = useParams();
   const [seller, setSeller] = useState(null);
   const [vehicles, setVehicles] = useState([]);
   const [page, setPage] = useState(1);
@@ -29,13 +31,12 @@ export default function DealerStorefront() {
 
   useEffect(() => {
     let cancelled = false;
-    sellerApi
-      .bySlug(slug)
+    (id ? sellerApi.get(id) : sellerApi.bySlug(slug))
       .then((r) => { if (!cancelled) setSeller(r.data); })
       .catch((e) => { if (!cancelled) setError(e.status === 404 ? 'This dealer page does not exist.' : e.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [slug]);
+  }, [slug, id]);
 
   useEffect(() => {
     if (!seller) return undefined;

@@ -5,6 +5,8 @@
 // Purpose:
 //   Seller reviews, mounted at /api/reviews (plus one admin action).
 //     GET    /api/reviews/seller/:sellerId   public list + rating summary
+//     GET    /api/reviews/seller/:sellerId/mine   my review of this seller
+//                                    (or null) and whether I may write one
 //     POST   /api/reviews/seller/:sellerId   write a review (signed in)
 //     PATCH  /api/reviews/:id                edit my review
 //     DELETE /api/reviews/:id                delete my review
@@ -63,6 +65,25 @@ const listSellerReviews = asyncHandler(async (req, res) => {
     sellerSummary(req.params.sellerId),
   ]);
   res.json({ ...paginatedResponse(items.map(shape), total, p), summary });
+});
+
+// GET /api/reviews/seller/:sellerId/mine  (signed in)
+// Lets the page show "your review" with Edit and Delete after a reload, and
+// decide whether to show the write form at all.
+const getMyReview = asyncHandler(async (req, res) => {
+  const sellerId = req.params.sellerId;
+  const review = await Review.findOne({ seller: sellerId, buyer: req.userId }).lean();
+  const eligibleVia =
+    String(sellerId) === String(req.userId)
+      ? null
+      : await svc.hasInteraction(req.userId, sellerId, { Viewing, Inquiry, Message });
+  res.json({
+    data: review
+      ? { id: review._id, rating: review.rating, comment: review.comment, status: review.status, createdAt: review.createdAt }
+      : null,
+    eligible: !!eligibleVia,
+    eligibleVia,
+  });
 });
 
 const createReview = asyncHandler(async (req, res) => {
@@ -179,7 +200,7 @@ const listReviewsForAdmin = asyncHandler(async (req, res) => {
 
 module.exports = {
   listReviewsForAdmin,
-  listSellerReviews, createReview, updateReview, deleteReview, replyToReview, moderateReview, sellerSummary,
+  listSellerReviews, getMyReview, createReview, updateReview, deleteReview, replyToReview, moderateReview, sellerSummary,
 };
 
 // =============================================================

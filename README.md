@@ -1,5 +1,6 @@
 <!-- =============================================================
      FILE: README.md   (project root)
+     PROJECT: Rotavo Motors
      =============================================================
      Purpose:
        Project overview, setup, security summary, deployment and
@@ -38,6 +39,7 @@ Live site: <https://rotavo-motors.web.app>
 
 ```
 .env.example          every environment variable, documented
+docker-compose.yml    local MongoDB and Redis (development only)
 backend/
   src/app.js          API entry point and security middleware stack
   src/config/         environment validation, database
@@ -46,7 +48,8 @@ backend/
   src/models/         Mongoose schemas
   src/routes/         API routes
   src/services/       tokens, sessions, two-factor, email, images, viewings
-  src/jobs/           cron sweeps and development seed scripts
+  src/jobs/           cron sweeps and development seed scripts (seedDemo.js)
+  scripts/            makeEnv.js (local .env), createAdmin.js (first production admin)
   tests/              automated tests (npm test)
 frontend/
   src/components/     Layout, Logo, VehicleCard, filters, shared form parts
@@ -76,11 +79,28 @@ frontend/
 | Payments | **Disabled in code** until a real provider, signed webhooks, refunds and reconciliation exist |
 | Audit | Authentication events and admin actions are written to an append-only audit log |
 
-Rate limits are held in server memory. If you run more than one API instance, move them to a shared store such as Redis.
+Rate limits are held in server memory by default. If you run more than one API instance, set `REDIS_URL` so they share counters through Redis.
 
 ## Run it locally
 
 Requirements: Node.js 20 or newer and a MongoDB instance.
+
+### Fastest way (Docker)
+
+```bash
+docker compose up -d          # MongoDB and Redis on localhost only
+cd backend
+npm install
+npm run setup:env             # creates .env with random secrets and frontend/.env.local
+npm run seed:demo             # admin, buyer, dealer + private seller, cars, one review
+npm run dev                   # API on http://localhost:5000
+# second terminal
+cd frontend && npm install && npm run dev    # http://localhost:5173
+```
+
+`seed:demo` prints the password for the demo accounts once (`admin@`, `buyer@`, `dealer@`, `seller@rotavo.local`). The dealer page is at `/dealers/demo-motors`. `docker compose down -v` wipes the local data.
+
+### Step by step
 
 ```bash
 # 1. Configuration (project root)
@@ -161,7 +181,7 @@ firebase deploy --only hosting
 
 ## Roadmap
 
-Vehicle comparison, seller/dealer verification workflow, dealer team accounts and bulk upload, email/SMS saved-search alerts, vehicle history and inspection records, SEO landing pages, Kiswahili.
+Dealer team accounts, email/SMS saved-search alerts, vehicle history and inspection records, SEO landing pages, Kiswahili, and payments (once a provider is chosen). Already built: vehicle comparison, seller verification, in-app messaging with scam warnings, CSV bulk import, dealer pages and seller reviews.
 
 <!-- =============================================================
      END OF FILE: README.md   (project root)
