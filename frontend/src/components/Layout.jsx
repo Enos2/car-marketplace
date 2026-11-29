@@ -8,7 +8,8 @@
 //     - Skip-to-content link for keyboard and screen-reader users
 //     - Graphite header with the Rotavo logo, main navigation,
 //       a mobile menu, a notifications bell with unread count and
-//       an account menu (security, notifications, sign out)
+//       an account menu (security, my data, messages, seller
+//       verification, notifications, sign out)
 //     - Banner asking new users to verify their email
 //     - Banner warning administrators who must set up two-factor
 //       authentication

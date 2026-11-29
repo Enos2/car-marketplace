@@ -11,10 +11,12 @@
 //     RequireSeller  seller or admin.
 //     RequireAdmin   admin only, AND the administrator must have set up
 //                    and passed two-factor authentication. Admins who
-//                    have not are sent to /account/security.
+//                    have not are sent to /account/security instead.
 //
-//   Account routes: /account/security, /notifications,
-//   /forgot-password, /reset-password, /verify-email.
+//   Account routes: /account, /account/security, /notifications,
+//   /messages, /forgot-password, /reset-password, /verify-email.
+//   Seller routes also include /seller/verification.
+//   Public pages include /dealers/:slug and /compare.
 // =============================================================
 
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
