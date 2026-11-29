@@ -76,6 +76,9 @@ export default function SellerDashboard() {
             <Tile to="/seller/inquiries" title="Inquiries" desc="Buyer messages about your listings" />
             <Tile to="/seller/viewings" title="Viewings" desc="Scheduled vehicle viewings" />
             <Tile to="/seller/availability" title="Availability" desc="Set your viewing hours and location" />
+            <Tile to="/seller/profile" title="Profile and dealer page" desc="Business details and your public address" />
+            <Tile to="/seller/import" title="Import from CSV" desc="Add many listings as drafts (dealers)" />
+            <Tile to="/seller/reviews" title="Reviews" desc="Read and reply to buyer reviews" />
           </div>
 
           {/* Recent enquiries */}

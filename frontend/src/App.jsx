@@ -15,7 +15,8 @@
 //
 //   Account routes: /account, /account/security, /notifications,
 //   /messages, /forgot-password, /reset-password, /verify-email.
-//   Seller routes also include /seller/verification.
+//   Seller routes also include /seller/verification, /seller/profile,
+//   /seller/import and /seller/reviews.
 //   Public pages include /dealers/:slug and /compare.
 //   Admin pages include /admin/verifications, /admin/reviews and
 //   /admin/analytics.
@@ -50,6 +51,9 @@ import Compare from './pages/Compare';
 import Account from './pages/Account';
 import CompareBar from './components/CompareBar';
 import SellerVerification from './pages/SellerVerification';
+import SellerProfileSettings from './pages/SellerProfileSettings';
+import SellerImport from './pages/SellerImport';
+import SellerReviewsPage from './pages/SellerReviewsPage';
 import SellerDashboard from './pages/SellerDashboard';
 import SellerListings from './pages/SellerListings';
 import NewListing from './pages/NewListing';
@@ -173,6 +177,9 @@ export default function App() {
         <Route path="/seller/listings/new" element={<RequireSeller><NewListing /></RequireSeller>} />
         <Route path="/seller/listings/:id/edit" element={<RequireSeller><EditListing /></RequireSeller>} />
         <Route path="/seller/verification" element={<RequireSeller><SellerVerification /></RequireSeller>} />
+        <Route path="/seller/profile" element={<RequireSeller><SellerProfileSettings /></RequireSeller>} />
+        <Route path="/seller/import" element={<RequireSeller><SellerImport /></RequireSeller>} />
+        <Route path="/seller/reviews" element={<RequireSeller><SellerReviewsPage /></RequireSeller>} />
         <Route path="/seller/availability" element={<RequireSeller><SellerAvailability /></RequireSeller>} />
         <Route path="/seller/inquiries" element={<RequireSeller><SellerInquiries /></RequireSeller>} />
         <Route path="/seller/viewings" element={<RequireSeller><SellerViewings /></RequireSeller>} />
