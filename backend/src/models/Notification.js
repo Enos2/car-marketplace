@@ -52,12 +52,15 @@ const notificationSchema = new Schema(
     // In-app path only (for example /vehicles/abc), never an external URL.
     link: { type: String, trim: true, default: '', maxlength: 300 },
     readAt: { type: Date, default: null },
+    // Set when an email copy was sent (see services/notificationEmailService.js)
+    emailedAt: { type: Date, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false }, versionKey: false }
 );
 
 notificationSchema.index({ user: 1, createdAt: -1 });
 notificationSchema.index({ user: 1, readAt: 1 });
+notificationSchema.index({ user: 1, emailedAt: 1 }, { sparse: true });
 notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 180 * 24 * 60 * 60 });
 
 const Notification = mongoose.model('Notification', notificationSchema);

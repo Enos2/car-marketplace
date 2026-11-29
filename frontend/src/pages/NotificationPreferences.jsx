@@ -8,6 +8,10 @@
 //   reviews, saved-search alerts, price drops, listing reminders, sold
 //   notices, outbid alerts, viewing updates). Security and account
 //   notices are not listed because they can never be switched off.
+//   A separate switch turns on EMAIL copies of important alerts (saved
+//   search matches, price drops, outbid, enquiries, messages, viewings).
+//   It is off by default and only works with a verified email address;
+//   message and enquiry emails never contain the text itself.
 //   Uses GET and PUT /api/notifications/preferences. The list of types
 //   comes from the server, so a new type appears without a code change
 //   (unknown types fall back to their raw name).
@@ -16,6 +20,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { notificationApi } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const LABELS = {
   'enquiry.new': ['New enquiries', 'A buyer asks about one of your listings.'],
@@ -34,6 +39,9 @@ export default function NotificationPreferences() {
   const [types, setTypes] = useState([]);
   const [muted, setMuted] = useState([]);
   const [saved, setSaved] = useState([]);
+  const [emailAlerts, setEmailAlerts] = useState(false);
+  const [savedEmail, setSavedEmail] = useState(false);
+  const { security } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -47,6 +55,8 @@ export default function NotificationPreferences() {
         setTypes((r.data && r.data.mutableTypes) || []);
         setMuted((r.data && r.data.muted) || []);
         setSaved((r.data && r.data.muted) || []);
+        setEmailAlerts(!!(r.data && r.data.emailAlerts));
+        setSavedEmail(!!(r.data && r.data.emailAlerts));
       })
       .catch((e) => { if (!cancelled) setMsg({ kind: 'error', text: e.message }); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -62,9 +72,11 @@ export default function NotificationPreferences() {
     setSaving(true);
     setMsg(null);
     try {
-      const r = await notificationApi.setPrefs(muted);
+      const r = await notificationApi.setPrefs(muted, emailAlerts);
       setMuted(r.data.muted);
       setSaved(r.data.muted);
+      setEmailAlerts(!!r.data.emailAlerts);
+      setSavedEmail(!!r.data.emailAlerts);
       setMsg({ kind: 'success', text: 'Your notification settings are saved.' });
     } catch (e) {
       setMsg({ kind: 'error', text: e.message });
@@ -73,7 +85,8 @@ export default function NotificationPreferences() {
     }
   }
 
-  const dirty = muted.length !== saved.length || muted.some((t) => !saved.includes(t));
+  const dirty = emailAlerts !== savedEmail || muted.length !== saved.length || muted.some((t) => !saved.includes(t));
+  const emailVerified = !security || security.emailVerified !== false;
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
@@ -111,9 +124,34 @@ export default function NotificationPreferences() {
         </div>
       )}
 
+      {!loading && (
+        <div className="card mt-6 p-4">
+          <label className="flex cursor-pointer items-start justify-between gap-4">
+            <span>
+              <span className="block text-sm font-semibold text-graphite-900">Also email me important alerts</span>
+              <span className="block text-xs text-slate">
+                Saved search matches, price drops, outbid alerts, enquiries, messages and viewing updates. At most 8 emails an hour.
+                Messages and enquiries only tell you to open the site; the text is never put in the email.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="mt-1 h-5 w-5 shrink-0 accent-brand-500"
+              checked={emailAlerts}
+              onChange={() => { setMsg(null); setEmailAlerts((v) => !v); }}
+              aria-label={`Email alerts: ${emailAlerts ? 'on' : 'off'}`}
+            />
+          </label>
+          {emailAlerts && !emailVerified && (
+            <p className="notice notice-warn mt-3">Verify your email address first. Emails are only sent to verified addresses.</p>
+          )}
+        </div>
+      )}
+
       {msg && <p className={`notice notice-${msg.kind} mt-6`} role={msg.kind === 'error' ? 'alert' : 'status'}>{msg.text}</p>}
 
-      {!loading && types.length > 0 && (
+      {!loading && (
         <button type="button" className="btn btn-primary mt-6" onClick={save} disabled={saving || !dirty}>
           {saving ? 'Saving…' : 'Save settings'}
         </button>

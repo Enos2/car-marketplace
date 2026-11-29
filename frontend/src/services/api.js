@@ -288,7 +288,7 @@ export const notificationApi = {
   markRead: (id) => api.patch(`/notifications/${encodeURIComponent(id)}/read`).then((r) => r.data),
   markAllRead: () => api.post('/notifications/read-all').then((r) => r.data),
   prefs: () => api.get('/notifications/preferences').then((r) => r.data),
-  setPrefs: (muted) => api.put('/notifications/preferences', { muted }).then((r) => r.data),
+  setPrefs: (muted, emailAlerts) => api.put('/notifications/preferences', { muted, emailAlerts }).then((r) => r.data),
 };
 
 export const vehicleApi = {

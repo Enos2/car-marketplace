@@ -39,11 +39,18 @@ function cleanMuted(list) {
   return out;
 }
 
+/** @returns {boolean|undefined} undefined when not provided; throws 400 when not a real boolean */
+function cleanEmailAlerts(value) {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'boolean') throw ApiError.badRequest('emailAlerts must be true or false');
+  return value;
+}
+
 function isMuted(prefs, type) {
   return !!(prefs && Array.isArray(prefs.muted) && MUTABLE_TYPES.includes(type) && prefs.muted.includes(type));
 }
 
-module.exports = { MUTABLE_TYPES, cleanMuted, isMuted };
+module.exports = { MUTABLE_TYPES, cleanMuted, cleanEmailAlerts, isMuted };
 
 // =============================================================
 // END OF FILE: backend/src/services/notificationPrefsService.js
