@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: frontend/src/App.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Route table for Rotavo Motors.
@@ -10,10 +11,12 @@
 //     RequireSeller  seller or admin.
 //     RequireAdmin   admin only, AND the administrator must have set up
 //                    and passed two-factor authentication. Admins who
-//                    have not are sent to /account/security.
+//                    have not are sent to /account/security instead.
 //
-//   Account routes: /account/security, /notifications,
+//   Account routes: /account/security, /notifications, /messages,
 //   /forgot-password, /reset-password, /verify-email.
+//   Seller routes also include /seller/verification.
+//   Public dealer page: /dealers/:slug.
 // =============================================================
 
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
@@ -39,6 +42,9 @@ import ResetPassword from './pages/ResetPassword';
 import VerifyEmail from './pages/VerifyEmail';
 import AccountSecurity from './pages/AccountSecurity';
 import Notifications from './pages/Notifications';
+import Messages from './pages/Messages';
+import DealerStorefront from './pages/DealerStorefront';
+import SellerVerification from './pages/SellerVerification';
 import SellerDashboard from './pages/SellerDashboard';
 import SellerListings from './pages/SellerListings';
 import NewListing from './pages/NewListing';
@@ -125,6 +131,8 @@ export default function App() {
         <Route path="/vehicles/:id/book" element={<BookViewing />} />
         <Route path="/vehicles/:id/report" element={<ReportListing />} />
 
+        <Route path="/dealers/:slug" element={<DealerStorefront />} />
+
         <Route path="/auctions" element={<Auctions />} />
         <Route path="/auctions/:id" element={<AuctionDetail />} />
 
@@ -135,6 +143,8 @@ export default function App() {
 
         <Route path="/account/security" element={<RequireAuth><AccountSecurity /></RequireAuth>} />
         <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
+        <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
+        <Route path="/messages/:id" element={<RequireAuth><Messages /></RequireAuth>} />
 
         <Route path="/about" element={<About />} />
         <Route path="/help" element={<Help />} />
@@ -151,6 +161,7 @@ export default function App() {
         <Route path="/seller/listings" element={<RequireSeller><SellerListings /></RequireSeller>} />
         <Route path="/seller/listings/new" element={<RequireSeller><NewListing /></RequireSeller>} />
         <Route path="/seller/listings/:id/edit" element={<RequireSeller><EditListing /></RequireSeller>} />
+        <Route path="/seller/verification" element={<RequireSeller><SellerVerification /></RequireSeller>} />
         <Route path="/seller/availability" element={<RequireSeller><SellerAvailability /></RequireSeller>} />
         <Route path="/seller/inquiries" element={<RequireSeller><SellerInquiries /></RequireSeller>} />
         <Route path="/seller/viewings" element={<RequireSeller><SellerViewings /></RequireSeller>} />
@@ -172,4 +183,5 @@ export default function App() {
 
 // =============================================================
 // END OF FILE: frontend/src/App.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

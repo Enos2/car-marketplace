@@ -1,13 +1,15 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/components/Layout.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Site chrome for Rotavo Motors.
 //     - Skip-to-content link for keyboard and screen-reader users
 //     - Graphite header with the Rotavo logo, main navigation,
 //       a mobile menu, a notifications bell with unread count and
-//       an account menu (security, notifications, sign out)
+//       an account menu (security, messages, seller verification,
+//       notifications, sign out)
 //     - Banner asking new users to verify their email
 //     - Banner warning administrators who must set up two-factor
 //       authentication
@@ -185,6 +187,14 @@ export default function Layout() {
                       <Link role="menuitem" to="/account/security" className="block px-4 py-2.5 text-sm hover:bg-ivory">
                         Account security
                       </Link>
+                      <Link role="menuitem" to="/messages" className="block px-4 py-2.5 text-sm hover:bg-ivory">
+                        Messages
+                      </Link>
+                      {isSeller && (
+                        <Link role="menuitem" to="/seller/verification" className="block px-4 py-2.5 text-sm hover:bg-ivory">
+                          Seller verification
+                        </Link>
+                      )}
                       <Link role="menuitem" to="/notifications" className="block px-4 py-2.5 text-sm hover:bg-ivory">
                         Notifications
                       </Link>
@@ -334,4 +344,5 @@ export default function Layout() {
 
 // =============================================================
 // END OF FILE: frontend/src/components/Layout.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -1,11 +1,13 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/VehicleDetail.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Full vehicle page. Light theme. Right column is a white
 //   card with a shadow. Red primary CTA, black outline
-//   secondary. Price in black.
+//   secondary. Price in black. Also shows a price-versus-market
+//   badge, a reserved/sold banner and similar vehicles.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -13,6 +15,7 @@ import { Link, useParams } from 'react-router-dom';
 import { vehicleApi } from '../services/api';
 import { formatPrice } from '../utils/formatPrice';
 import Reveal from '../components/Reveal';
+import VehicleCard from '../components/VehicleCard';
 
 export default function VehicleDetail() {
   const { id } = useParams();
@@ -20,6 +23,8 @@ export default function VehicleDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
+  const [market, setMarket] = useState(null);
+  const [similar, setSimilar] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,6 +39,9 @@ export default function VehicleDetail() {
       })
       .catch((e) => { if (!cancelled) setError(e.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
+    // Extras are optional: a failure here must never break the page.
+    vehicleApi.market(id).then((r) => { if (!cancelled) setMarket(r.data); }).catch(() => { if (!cancelled) setMarket(null); });
+    vehicleApi.similar(id).then((r) => { if (!cancelled) setSimilar(r.data || []); }).catch(() => { if (!cancelled) setSimilar([]); });
     return () => { cancelled = true; };
   }, [id]);
 
@@ -185,13 +193,35 @@ export default function VehicleDetail() {
               <p className="mt-6 text-3xl font-extrabold text-zinc-900 tracking-tight">
                 {formatPrice(vehicle.priceAmount, vehicle.priceCurrency)}
               </p>
+              {market && market.available && (
+                <p
+                  className={`mt-3 inline-block rounded px-2 py-1 text-xs font-semibold ${
+                    market.verdict === 'below_market'
+                      ? 'bg-emerald-50 text-emerald-800'
+                      : market.verdict === 'above_market'
+                        ? 'bg-amber-50 text-amber-800'
+                        : 'bg-zinc-100 text-zinc-700'
+                  }`}
+                  title={`Based on ${market.comparables} similar listings. A guide, not a valuation.`}
+                >
+                  {market.verdict === 'below_market' && `${Math.abs(market.diffPercent)}% below similar listings`}
+                  {market.verdict === 'above_market' && `${market.diffPercent}% above similar listings`}
+                  {market.verdict === 'fair' && 'Fair price for similar listings'}
+                </p>
+              )}
               {vehicle.negotiable && (
                 <p className="mt-1 text-xs font-semibold text-brand-500 uppercase tracking-wider">
                   Negotiable
                 </p>
               )}
 
-              <div className="mt-6 space-y-2">
+              {(vehicle.status === 'reserved' || vehicle.status === 'sold') && (
+                <p className="mt-4 rounded-lg bg-zinc-900 px-3 py-2 text-center text-sm font-semibold text-white" role="status">
+                  {vehicle.status === 'sold' ? 'This vehicle has been sold' : 'This vehicle is reserved'}
+                </p>
+              )}
+
+              <div className={`mt-6 space-y-2 ${vehicle.status === 'sold' || vehicle.status === 'reserved' ? 'hidden' : ''}`}>
                 <Link
                   to={`/vehicles/${vehicle._id}/book`}
                   className="block text-center rounded-full bg-brand-500 text-white py-3 text-sm font-semibold hover:bg-brand-hover transition-colors"
@@ -225,6 +255,17 @@ export default function VehicleDetail() {
           </Reveal>
         </aside>
       </div>
+
+      {similar.length > 0 && (
+        <section className="mt-16" aria-label="Similar vehicles">
+          <h2 className="text-2xl font-extrabold text-zinc-900">Similar vehicles</h2>
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {similar.slice(0, 3).map((v) => (
+              <VehicleCard key={v._id} vehicle={v} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -246,4 +287,5 @@ function cap(s) {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/VehicleDetail.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

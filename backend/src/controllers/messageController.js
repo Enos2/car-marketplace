@@ -146,6 +146,7 @@ const getThread = asyncHandler(async (req, res) => {
       vehicle: vehicleLabel(inquiry.vehicle),
       vehicleId: inquiry.vehicle && inquiry.vehicle._id,
       counterpart: role === 'seller' ? inquiry.name : (inquiry.seller && inquiry.seller.name) || 'Seller',
+      counterpartId: role === 'seller' ? inquiry.buyer || null : (inquiry.seller && inquiry.seller._id) || null,
       status: inquiry.status,
       canReply: !!inquiry.buyer && inquiry.status !== 'closed' && !block.byMe,
       blockedByMe: block.byMe,

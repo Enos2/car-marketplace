@@ -1,0 +1,108 @@
+// =============================================================
+// FILE: frontend/src/pages/DealerStorefront.jsx
+// PROJECT: Rotavo Motors
+// =============================================================
+// Purpose:
+//   Public dealer page at /dealers/:slug. Shows the seller's name,
+//   verified badge, average rating, location, about text, public
+//   contact details (only if the seller chose to show them) and their
+//   published listings. Uses GET /api/sellers/by-slug/:slug and
+//   GET /api/sellers/:id/vehicles.
+// =============================================================
+
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { sellerApi } from '../services/api';
+import VehicleCard from '../components/VehicleCard';
+import Pagination from '../components/Pagination';
+
+export default function DealerStorefront() {
+  const { slug } = useParams();
+  const [seller, setSeller] = useState(null);
+  const [vehicles, setVehicles] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    sellerApi
+      .bySlug(slug)
+      .then((r) => { if (!cancelled) setSeller(r.data); })
+      .catch((e) => { if (!cancelled) setError(e.status === 404 ? 'This dealer page does not exist.' : e.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [slug]);
+
+  useEffect(() => {
+    if (!seller) return undefined;
+    let cancelled = false;
+    sellerApi
+      .vehicles(seller.id, { page, limit: 12 })
+      .then((r) => {
+        if (cancelled) return;
+        setVehicles(r.data || []);
+        setPages((r.pagination && r.pagination.pages) || 1);
+      })
+      .catch(() => { if (!cancelled) setVehicles([]); });
+    return () => { cancelled = true; };
+  }, [seller, page]);
+
+  if (loading) return <div className="mx-auto max-w-6xl px-6 py-12"><div className="skeleton h-32 w-full" role="status" aria-label="Loading" /></div>;
+  if (error || !seller) {
+    return (
+      <div className="mx-auto max-w-2xl px-6 py-20 text-center">
+        <p className="notice notice-error">{error || 'Dealer not found.'}</p>
+        <Link to="/vehicles" className="btn btn-primary mt-6">Browse vehicles</Link>
+      </div>
+    );
+  }
+
+  const place = [seller.location && seller.location.city, seller.location && seller.location.county].filter(Boolean).join(', ');
+  const title = seller.businessName || seller.name;
+
+  return (
+    <div className="mx-auto max-w-6xl px-6 py-10">
+      <header className="card p-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-extrabold text-graphite-900">{title}</h1>
+          {seller.verificationStatus === 'verified' && (
+            <span className="badge badge-featured">✓ Verified seller</span>
+          )}
+        </div>
+        <p className="mt-1 text-sm text-slate">
+          {seller.sellerType === 'dealer' ? 'Dealer' : 'Private seller'}
+          {place ? ` · ${place}` : ''}
+        </p>
+        {seller.rating && seller.rating.count > 0 && (
+          <p className="mt-2 text-sm text-graphite-700">
+            <span aria-hidden="true">★</span> {Number(seller.rating.average).toFixed(1)} ({seller.rating.count} review{seller.rating.count === 1 ? '' : 's'})
+          </p>
+        )}
+        {seller.about && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-graphite-700">{seller.about}</p>}
+        {(seller.publicPhone || seller.publicEmail) && (
+          <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            {seller.publicPhone && <li><a className="text-brand-500 font-semibold" href={`tel:${seller.publicPhone.replace(/\s+/g, '')}`}>{seller.publicPhone}</a></li>}
+            {seller.publicEmail && <li><a className="text-brand-500 font-semibold" href={`mailto:${seller.publicEmail}`}>{seller.publicEmail}</a></li>}
+          </ul>
+        )}
+      </header>
+
+      <h2 className="mt-10 text-2xl font-extrabold text-graphite-900">Vehicles for sale</h2>
+      {vehicles.length === 0 ? (
+        <p className="mt-4 text-sm text-slate">No vehicles for sale right now.</p>
+      ) : (
+        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {vehicles.map((v) => <VehicleCard key={v._id} vehicle={v} />)}
+        </div>
+      )}
+      {pages > 1 && <div className="mt-8"><Pagination page={page} pages={pages} onChange={setPage} /></div>}
+    </div>
+  );
+}
+
+// =============================================================
+// END OF FILE: frontend/src/pages/DealerStorefront.jsx
+// PROJECT: Rotavo Motors
+// =============================================================
