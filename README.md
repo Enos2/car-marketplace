@@ -83,6 +83,23 @@ Rate limits are held in server memory. If you run more than one API instance, mo
 
 Requirements: Node.js 20 or newer and a MongoDB instance.
 
+### Fastest way (Docker)
+
+```bash
+docker compose up -d          # MongoDB and Redis on localhost only
+cd backend
+npm install
+npm run setup:env             # creates .env with random secrets and frontend/.env.local
+npm run seed:demo             # admin, buyer, dealer + private seller, cars, one review
+npm run dev                   # API on http://localhost:5000
+# second terminal
+cd frontend && npm install && npm run dev    # http://localhost:5173
+```
+
+`seed:demo` prints the password for the demo accounts once (`admin@`, `buyer@`, `dealer@`, `seller@rotavo.local`). The dealer page is at `/dealers/demo-motors`. `docker compose down -v` wipes the local data.
+
+### Step by step
+
 ```bash
 # 1. Configuration (project root)
 cp .env.example .env

@@ -1,0 +1,56 @@
+# =============================================================
+# FILE: docker-compose.yml   (project root)
+# PROJECT: Rotavo Motors
+# =============================================================
+# Purpose:
+#   Local DEVELOPMENT services for Rotavo Motors: MongoDB and Redis.
+#   Both listen on 127.0.0.1 only, so nothing is exposed to your
+#   network. Data lives in named Docker volumes and survives restarts.
+#
+#   Start:   docker compose up -d
+#   Stop:    docker compose down          (keeps the data)
+#   Reset:   docker compose down -v       (deletes ALL local data)
+#
+#   The default MONGODB_URI in .env.example already matches this:
+#     mongodb://localhost:27017/rotavo-motors
+#   Redis is optional. To make the API share rate-limit counters
+#   through Redis, set REDIS_URL=redis://localhost:6379 in .env.
+#   NOT for production: no passwords are set because ports are bound
+#   to localhost. Use a managed database with authentication instead.
+# =============================================================
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: rotavo-mongo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - rotavo-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  redis:
+    image: redis:7-alpine
+    container_name: rotavo-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  rotavo-mongo-data:
+
+# =============================================================
+# END OF FILE: docker-compose.yml
+# PROJECT: Rotavo Motors
+# =============================================================
