@@ -4,16 +4,25 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Table of the seller's own vehicles. Status filter.
-//   Actions: Edit (with photo upload), Submit for review,
-//   Delete.
+//   Table of the seller's own vehicles (all of them, paged), with a
+//   status filter. Uses GET /api/vehicles/mine.
+//   Actions per listing:
+//     Edit            always
+//     Submit          draft or rejected listings
+//     Reserve / Back on sale / Mark sold   published or reserved
+//     Renew           published listings (extends the expiry date)
+//     Delete
+//   A sold listing cannot be put back on sale (the server enforces
+//   this; the button is simply not shown).
 // =============================================================
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { vehicleApi, saleApi } from '../services/api';
 import api from '../services/api';
 import { formatPrice } from '../utils/formatPrice';
 import Reveal from '../components/Reveal';
+import Pagination from '../components/Pagination';
 
 const STATUS_STYLE = {
   draft: 'bg-zinc-100 text-zinc-700',
@@ -23,62 +32,77 @@ const STATUS_STYLE = {
   reserved: 'bg-purple-100 text-purple-800',
   sold: 'bg-zinc-900 text-white',
   rejected: 'bg-red-100 text-red-800',
+  expired: 'bg-orange-100 text-orange-800',
   removed: 'bg-zinc-100 text-zinc-500',
 };
 
+const FILTERS = ['', 'draft', 'pending', 'published', 'reserved', 'sold', 'rejected', 'expired'];
+
+function daysLeft(iso) {
+  if (!iso) return null;
+  return Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
+}
+
 export default function SellerListings() {
-  const [params] = useSearchParams();
-  // eslint-disable-next-line no-unused-vars
-  const statusFilter = params.get('status');
+  const [params, setParams] = useSearchParams();
+  const statusFilter = params.get('status') || '';
 
   const [items, setItems] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      // sellers/me/vehicles isn't a route — use vehicles list filtered
-      // by seller. Backend doesn't expose seller=me yet; simplest
-      // approach: use the seller-scoped stats route's topListings.
-      const r = await api.get('/sellers/me/stats');
-      setItems(r.data.data.topListings || []);
+      const q = { page, limit: 20 };
+      if (statusFilter) q.status = statusFilter;
+      const r = await vehicleApi.mine(q);
+      setItems(r.data || []);
+      setPages((r.pagination && r.pagination.pages) || 1);
     } catch (e) {
       setError(e.message);
     } finally {
       setLoading(false);
     }
-  }
+  }, [page, statusFilter]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
 
-  async function handleSubmit(id) {
-    if (!confirm('Submit this listing for review?')) return;
+  async function run(id, fn, okMessage) {
     setBusyId(id);
+    setNotice('');
+    setError(null);
     try {
-      await api.post(`/vehicles/${id}/submit`);
+      await fn();
+      if (okMessage) setNotice(okMessage);
       await load();
     } catch (e) {
-      alert(e.message);
+      setError(e.message);
     } finally {
       setBusyId(null);
     }
   }
 
-  async function handleDelete(id) {
-    if (!confirm('Remove this listing?')) return;
-    setBusyId(id);
-    try {
-      await api.delete(`/vehicles/${id}`);
-      await load();
-    } catch (e) {
-      alert(e.message);
-    } finally {
-      setBusyId(null);
-    }
+  const submit = (id) => confirm('Submit this listing for review?') && run(id, () => api.post(`/vehicles/${id}/submit`), 'Sent for review.');
+  const remove = (id) => confirm('Remove this listing?') && run(id, () => api.delete(`/vehicles/${id}`), 'Listing removed.');
+  const reserve = (id) => run(id, () => saleApi.set(id, 'reserve'), 'Marked as reserved. It no longer appears in search.');
+  const unreserve = (id) => run(id, () => saleApi.set(id, 'unreserve'), 'Back on sale.');
+  const sold = (id) =>
+    confirm('Mark this vehicle as sold? This cannot be undone, and people who saved it will be told.') &&
+    run(id, () => saleApi.set(id, 'sold'), 'Marked as sold.');
+  const renew = (id) => run(id, () => saleApi.renew(id), 'Listing renewed.');
+
+  function pickFilter(value) {
+    setPage(1);
+    setParams(value ? { status: value } : {});
   }
+
+  const linkBtn = 'text-xs font-semibold uppercase tracking-wider disabled:opacity-50';
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10">
@@ -99,28 +123,39 @@ export default function SellerListings() {
         </div>
       </Reveal>
 
-      {error && (
-        <div className="mt-8 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          {error}
-        </div>
-      )}
+      <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+        {FILTERS.map((f) => (
+          <button
+            key={f || 'all'}
+            type="button"
+            onClick={() => pickFilter(f)}
+            aria-pressed={statusFilter === f}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize ${
+              statusFilter === f ? 'border-graphite-900 bg-graphite-900 text-white' : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-500'
+            }`}
+          >
+            {f || 'All'}
+          </button>
+        ))}
+      </div>
 
+      {notice && <p className="notice notice-success mt-6" role="status">{notice}</p>}
+      {error && <p className="notice notice-error mt-6" role="alert">{error}</p>}
       {loading && <p className="mt-8 text-sm text-zinc-500">Loading…</p>}
 
       {!loading && items.length === 0 && (
         <div className="mt-8 rounded-lg border border-zinc-200 bg-white p-10 text-center">
-          <p className="text-sm text-zinc-500">You have no listings yet.</p>
-          <Link
-            to="/seller/listings/new"
-            className="mt-4 inline-block text-sm font-semibold text-brand-500 hover:text-brand-hover"
-          >
-            Create your first listing →
-          </Link>
+          <p className="text-sm text-zinc-500">{statusFilter ? `No ${statusFilter} listings.` : 'You have no listings yet.'}</p>
+          {!statusFilter && (
+            <Link to="/seller/listings/new" className="mt-4 inline-block text-sm font-semibold text-brand-500 hover:text-brand-hover">
+              Create your first listing →
+            </Link>
+          )}
         </div>
       )}
 
       {items.length > 0 && (
-        <div className="mt-8 overflow-hidden rounded-xl border border-zinc-200 bg-white">
+        <div className="mt-6 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-zinc-50 text-zinc-500 text-xs uppercase tracking-wider">
               <tr>
@@ -131,60 +166,64 @@ export default function SellerListings() {
               </tr>
             </thead>
             <tbody>
-              {items.map((v) => (
-                <tr key={v._id} className="border-t border-zinc-100">
-                  <td className="px-5 py-4">
-                    <p className="font-medium text-zinc-900">
-                      {v.year} {v.make} {v.model}
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      {v.images?.length || 0} photo{(v.images?.length || 0) === 1 ? '' : 's'}
-                    </p>
-                  </td>
-                  <td className="px-5 py-4 font-semibold text-zinc-900">
-                    {formatPrice(v.priceAmount, v.priceCurrency)}
-                  </td>
-                  <td className="px-5 py-4">
-                    <span className={`text-xs font-semibold uppercase tracking-wider rounded px-2 py-1 ${STATUS_STYLE[v.status] || 'bg-zinc-100 text-zinc-700'}`}>
-                      {v.status}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 text-right">
-                    <div className="inline-flex items-center gap-3">
-                      <Link
-                        to={`/seller/listings/${v._id}/edit`}
-                        className="text-xs font-semibold text-brand-500 hover:text-brand-hover uppercase tracking-wider"
-                      >
-                        Edit
-                      </Link>
-                      {(v.status === 'draft' || v.status === 'rejected') && (
-                        <button
-                          onClick={() => handleSubmit(v._id)}
-                          disabled={busyId === v._id}
-                          className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 uppercase tracking-wider disabled:opacity-50"
-                        >
-                          Submit
-                        </button>
+              {items.map((v) => {
+                const left = v.status === 'published' ? daysLeft(v.expiresAt) : null;
+                const busy = busyId === v._id;
+                return (
+                  <tr key={v._id} className="border-t border-zinc-100">
+                    <td className="px-5 py-4">
+                      <p className="font-medium text-zinc-900">{v.year} {v.make} {v.model}</p>
+                      <p className="text-xs text-zinc-500">
+                        {v.images?.length || 0} photo{(v.images?.length || 0) === 1 ? '' : 's'}
+                        {left !== null && ` · expires in ${Math.max(left, 0)} day${left === 1 ? '' : 's'}`}
+                      </p>
+                      {v.status === 'rejected' && v.moderation && v.moderation.reason && (
+                        <p className="mt-1 text-xs text-red-700">Reason: {v.moderation.reason}</p>
                       )}
-                      <button
-                        onClick={() => handleDelete(v._id)}
-                        disabled={busyId === v._id}
-                        className="text-xs font-semibold text-red-600 hover:text-red-700 uppercase tracking-wider disabled:opacity-50"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-5 py-4 font-semibold text-zinc-900">{formatPrice(v.priceAmount, v.priceCurrency)}</td>
+                    <td className="px-5 py-4">
+                      <span className={`text-xs font-semibold uppercase tracking-wider rounded px-2 py-1 ${STATUS_STYLE[v.status] || 'bg-zinc-100 text-zinc-700'}`}>
+                        {v.status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                        <Link to={`/seller/listings/${v._id}/edit`} className={`${linkBtn} text-brand-500 hover:text-brand-hover`}>Edit</Link>
+                        {(v.status === 'draft' || v.status === 'rejected') && (
+                          <button onClick={() => submit(v._id)} disabled={busy} className={`${linkBtn} text-emerald-600 hover:text-emerald-700`}>Submit</button>
+                        )}
+                        {v.status === 'published' && (
+                          <>
+                            <button onClick={() => reserve(v._id)} disabled={busy} className={`${linkBtn} text-purple-700 hover:text-purple-900`}>Reserve</button>
+                            <button onClick={() => renew(v._id)} disabled={busy} className={`${linkBtn} text-blue-700 hover:text-blue-900`}>Renew</button>
+                          </>
+                        )}
+                        {v.status === 'reserved' && (
+                          <button onClick={() => unreserve(v._id)} disabled={busy} className={`${linkBtn} text-purple-700 hover:text-purple-900`}>Back on sale</button>
+                        )}
+                        {(v.status === 'published' || v.status === 'reserved') && (
+                          <button onClick={() => sold(v._id)} disabled={busy} className={`${linkBtn} text-zinc-900 hover:text-black`}>Mark sold</button>
+                        )}
+                        {v.status !== 'sold' && (
+                          <button onClick={() => remove(v._id)} disabled={busy} className={`${linkBtn} text-red-600 hover:text-red-700`}>Delete</button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
+
+      {pages > 1 && <div className="mt-6"><Pagination page={page} pages={pages} onChange={setPage} /></div>}
     </div>
   );
 }
 
 // =============================================================
 // END OF FILE: frontend/src/pages/SellerListings.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

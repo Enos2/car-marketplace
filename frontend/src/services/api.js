@@ -299,6 +299,15 @@ export const vehicleApi = {
   toggleFavorite: (id) => api.post(`/vehicles/${id}/favorite`).then((r) => r.data),
   createInquiry: (vehicleId, payload) =>
     api.post(`/vehicles/${vehicleId}/inquiries`, payload).then((r) => r.data),
+  mine: (params = {}) => api.get('/vehicles/mine', { params }).then((r) => r.data),
+  similar: (id) => api.get(`/vehicles/${id}/similar`).then((r) => r.data),
+  market: (id) => api.get(`/vehicles/${id}/market`).then((r) => r.data),
+  priceHistory: (id) => api.get(`/vehicles/${id}/price-history`).then((r) => r.data),
+};
+
+export const sellerApi = {
+  bySlug: (slug) => api.get(`/sellers/by-slug/${encodeURIComponent(slug)}`).then((r) => r.data),
+  vehicles: (id, params = {}) => api.get(`/sellers/${encodeURIComponent(id)}/vehicles`, { params }).then((r) => r.data),
 };
 
 export const messageApi = {

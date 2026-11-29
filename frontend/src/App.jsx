@@ -41,6 +41,7 @@ import VerifyEmail from './pages/VerifyEmail';
 import AccountSecurity from './pages/AccountSecurity';
 import Notifications from './pages/Notifications';
 import Messages from './pages/Messages';
+import DealerStorefront from './pages/DealerStorefront';
 import SellerVerification from './pages/SellerVerification';
 import SellerDashboard from './pages/SellerDashboard';
 import SellerListings from './pages/SellerListings';
@@ -127,6 +128,8 @@ export default function App() {
         <Route path="/vehicles/:id/contact" element={<ContactSeller />} />
         <Route path="/vehicles/:id/book" element={<BookViewing />} />
         <Route path="/vehicles/:id/report" element={<ReportListing />} />
+
+        <Route path="/dealers/:slug" element={<DealerStorefront />} />
 
         <Route path="/auctions" element={<Auctions />} />
         <Route path="/auctions/:id" element={<AuctionDetail />} />

@@ -207,6 +207,23 @@ function forOwner(vehicle) {
   return v;
 }
 
+// ---------- own listings -------------------------------------
+const MINE_STATUSES = ['draft', 'pending', 'approved', 'published', 'reserved', 'sold', 'rejected', 'expired'];
+
+/** GET /api/vehicles/mine?status=&page=&limit= : the signed-in seller's own listings, newest first. */
+const listMyVehicles = asyncHandler(async (req, res) => {
+  const p = parsePagination(req.query);
+  const filter = { seller: req.userId, status: { $ne: 'removed' } };
+  if (typeof req.query.status === 'string' && MINE_STATUSES.includes(req.query.status)) {
+    filter.status = req.query.status;
+  }
+  const [items, total] = await Promise.all([
+    Vehicle.find(filter).sort({ updatedAt: -1 }).skip(p.skip).limit(p.limit).lean(),
+    Vehicle.countDocuments(filter),
+  ]);
+  res.json(paginatedResponse(items.map(forOwner), total, p));
+});
+
 // ---------- public reads -------------------------------------
 const listVehicles = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
@@ -745,6 +762,7 @@ const toggleFavorite = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  listMyVehicles,
   listVehicles,
   compareVehicles,
   getSimilarVehicles,
