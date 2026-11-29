@@ -39,6 +39,7 @@ Live site: <https://rotavo-motors.web.app>
 
 ```
 .env.example          every environment variable, documented
+docker-compose.yml    local MongoDB and Redis (development only)
 backend/
   src/app.js          API entry point and security middleware stack
   src/config/         environment validation, database
@@ -47,7 +48,8 @@ backend/
   src/models/         Mongoose schemas
   src/routes/         API routes
   src/services/       tokens, sessions, two-factor, email, images, viewings
-  src/jobs/           cron sweeps and development seed scripts
+  src/jobs/           cron sweeps and development seed scripts (seedDemo.js)
+  scripts/            makeEnv.js (local .env), createAdmin.js (first production admin)
   tests/              automated tests (npm test)
 frontend/
   src/components/     Layout, Logo, VehicleCard, filters, shared form parts
@@ -77,7 +79,7 @@ frontend/
 | Payments | **Disabled in code** until a real provider, signed webhooks, refunds and reconciliation exist |
 | Audit | Authentication events and admin actions are written to an append-only audit log |
 
-Rate limits are held in server memory. If you run more than one API instance, move them to a shared store such as Redis.
+Rate limits are held in server memory by default. If you run more than one API instance, set `REDIS_URL` so they share counters through Redis.
 
 ## Run it locally
 
@@ -179,7 +181,7 @@ firebase deploy --only hosting
 
 ## Roadmap
 
-Vehicle comparison, seller/dealer verification workflow, dealer team accounts and bulk upload, email/SMS saved-search alerts, vehicle history and inspection records, SEO landing pages, Kiswahili.
+Dealer team accounts, email/SMS saved-search alerts, vehicle history and inspection records, SEO landing pages, Kiswahili, and payments (once a provider is chosen). Already built: vehicle comparison, seller verification, in-app messaging with scam warnings, CSV bulk import, dealer pages and seller reviews.
 
 <!-- =============================================================
      END OF FILE: README.md   (project root)
