@@ -186,6 +186,9 @@ export default function Layout() {
                       <Link role="menuitem" to="/account/security" className="block px-4 py-2.5 text-sm hover:bg-ivory">
                         Account security
                       </Link>
+                      <Link role="menuitem" to="/account" className="block px-4 py-2.5 text-sm hover:bg-ivory">
+                        My data and account
+                      </Link>
                       <Link role="menuitem" to="/messages" className="block px-4 py-2.5 text-sm hover:bg-ivory">
                         Messages
                       </Link>
