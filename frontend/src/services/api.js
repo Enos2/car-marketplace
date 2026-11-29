@@ -332,6 +332,17 @@ export const saleApi = {
   renew: (vehicleId) => api.post(`/vehicles/${vehicleId}/renew`).then((r) => r.data),
 };
 
+export const adminApi = {
+  analytics: (days = 30) => api.get('/admin/analytics', { params: { days } }).then((r) => r.data),
+  verifications: (params = {}) => api.get('/admin/verifications', { params }).then((r) => r.data),
+  verification: (userId) => api.get(`/admin/verifications/${encodeURIComponent(userId)}`).then((r) => r.data),
+  reviewVerification: (userId, payload) =>
+    api.patch(`/admin/verifications/${encodeURIComponent(userId)}`, payload).then((r) => r.data),
+  reviews: (params = {}) => api.get('/admin/reviews', { params }).then((r) => r.data),
+  moderateReview: (id, action, reason) =>
+    api.patch(`/admin/reviews/${encodeURIComponent(id)}`, { action, reason }).then((r) => r.data),
+};
+
 export const exchangeApi = {
   rate: () => api.get('/exchange/rate').then((r) => r.data),
 };

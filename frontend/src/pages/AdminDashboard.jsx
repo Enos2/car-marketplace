@@ -60,6 +60,9 @@ export default function AdminDashboard() {
             <Tile to="/admin/viewings" title="Viewings" desc="Receipt review tracking" />
             <Tile to="/admin/users" title="Users" desc="Suspend, restrict, verify" />
             <Tile to="/admin/reports" title="Reports" desc="Buyer-submitted flags" />
+            <Tile to="/admin/verifications" title="Seller verification" desc="Check details, approve or reject" />
+            <Tile to="/admin/reviews" title="Reviews" desc="Hide or restore seller reviews" />
+            <Tile to="/admin/analytics" title="Analytics" desc="Signups, listings, response times" />
             <Tile to="/admin/audit-logs" title="Audit log" desc="Every privileged action" />
           </div>
         </>
@@ -93,4 +96,5 @@ function Tile({ to, title, desc }) {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/AdminDashboard.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -17,6 +17,8 @@
 //   /messages, /forgot-password, /reset-password, /verify-email.
 //   Seller routes also include /seller/verification.
 //   Public pages include /dealers/:slug and /compare.
+//   Admin pages include /admin/verifications, /admin/reviews and
+//   /admin/analytics.
 // =============================================================
 
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
@@ -65,6 +67,9 @@ import AdminReports from './pages/AdminReports';
 import AdminViewings from './pages/AdminViewings';
 import AdminAuditLogs from './pages/AdminAuditLogs';
 import AdminAuctions from './pages/AdminAuctions';
+import AdminVerifications from './pages/AdminVerifications';
+import AdminReviews from './pages/AdminReviews';
+import AdminAnalytics from './pages/AdminAnalytics';
 import { useAuth } from './context/AuthContext';
 
 function NotFound() {
@@ -179,6 +184,9 @@ export default function App() {
         <Route path="/admin/reports" element={<RequireAdmin><AdminReports /></RequireAdmin>} />
         <Route path="/admin/viewings" element={<RequireAdmin><AdminViewings /></RequireAdmin>} />
         <Route path="/admin/auctions" element={<RequireAdmin><AdminAuctions /></RequireAdmin>} />
+        <Route path="/admin/verifications" element={<RequireAdmin><AdminVerifications /></RequireAdmin>} />
+        <Route path="/admin/reviews" element={<RequireAdmin><AdminReviews /></RequireAdmin>} />
+        <Route path="/admin/analytics" element={<RequireAdmin><AdminAnalytics /></RequireAdmin>} />
         <Route path="/admin/audit-logs" element={<RequireAdmin><AdminAuditLogs /></RequireAdmin>} />
 
         <Route path="*" element={<NotFound />} />

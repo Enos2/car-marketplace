@@ -147,7 +147,37 @@ const moderateReview = asyncHandler(async (req, res) => {
   res.json({ data: { id: review._id, status: review.status } });
 });
 
+// Admin: list reviews so they can be moderated. GET /api/admin/reviews?status=published|removed
+const listReviewsForAdmin = asyncHandler(async (req, res) => {
+  const status = ['published', 'removed'].includes(req.query.status) ? req.query.status : 'published';
+  const p = parsePagination(req.query);
+  const [items, total] = await Promise.all([
+    Review.find({ status })
+      .sort({ createdAt: -1 })
+      .skip(p.skip)
+      .limit(p.limit)
+      .populate('seller', 'name')
+      .populate('buyer', 'name')
+      .lean(),
+    Review.countDocuments({ status }),
+  ]);
+  const data = items.map((r) => ({
+    id: r._id,
+    status: r.status,
+    rating: r.rating,
+    comment: r.comment,
+    verifiedBy: r.verifiedBy,
+    sellerReply: r.sellerReply,
+    seller: r.seller ? { id: r.seller._id, name: r.seller.name } : null,
+    buyer: r.buyer ? { id: r.buyer._id, name: r.buyer.name } : null,
+    createdAt: r.createdAt,
+    removalReason: r.removal && r.removal.reason ? r.removal.reason : '',
+  }));
+  res.json(paginatedResponse(data, total, p));
+});
+
 module.exports = {
+  listReviewsForAdmin,
   listSellerReviews, createReview, updateReview, deleteReview, replyToReview, moderateReview, sellerSummary,
 };
 

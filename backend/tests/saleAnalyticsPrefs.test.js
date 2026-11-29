@@ -149,6 +149,7 @@ test('routes: sale, analytics and preferences all need the right sign-in', async
   const id = '507f1f77bcf86cd799439011';
   assert.ok([401, 403].includes(await call('POST', `/api/vehicles/${id}/sale`)));
   assert.equal(await call('GET', '/api/admin/analytics'), 401);
+  assert.equal(await call('GET', '/api/admin/reviews'), 401);
   assert.equal(await call('GET', '/api/vehicles/mine'), 401);
   assert.equal(await call('GET', '/api/notifications/preferences'), 401);
   assert.ok([401, 403].includes(await call('PUT', '/api/notifications/preferences')));
