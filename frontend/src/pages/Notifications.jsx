@@ -11,12 +11,13 @@
 //     - Unread items are highlighted; clicking one marks it read and
 //       opens the page it points to.
 //     - "Mark all as read" clears the bell in the header.
+//     - "Choose what you get" opens /notifications/preferences.
 //     - Links are only followed when they are in-app paths, so a
 //       tampered notification can never send a user to another site.
 // =============================================================
 
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { notificationApi } from '../services/api';
 
 function safePath(link) {
@@ -104,11 +105,16 @@ export default function Notifications() {
             {unread > 0 ? `${unread} unread` : 'You are all caught up.'}
           </p>
         </div>
-        {unread > 0 && (
-          <button type="button" className="btn btn-outline !py-2" onClick={markAll}>
-            Mark all as read
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/notifications/preferences" className="text-sm font-semibold text-brand-500">
+            Choose what you get
+          </Link>
+          {unread > 0 && (
+            <button type="button" className="btn btn-outline !py-2" onClick={markAll}>
+              Mark all as read
+            </button>
+          )}
+        </div>
       </div>
 
       {error && <div className="notice notice-error mt-6" role="alert">{error}</div>}

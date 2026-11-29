@@ -287,6 +287,8 @@ export const notificationApi = {
   unreadCount: () => api.get('/notifications/unread-count').then((r) => r.data),
   markRead: (id) => api.patch(`/notifications/${encodeURIComponent(id)}/read`).then((r) => r.data),
   markAllRead: () => api.post('/notifications/read-all').then((r) => r.data),
+  prefs: () => api.get('/notifications/preferences').then((r) => r.data),
+  setPrefs: (muted) => api.put('/notifications/preferences', { muted }).then((r) => r.data),
 };
 
 export const vehicleApi = {
@@ -308,6 +310,7 @@ export const vehicleApi = {
 };
 
 export const sellerApi = {
+  get: (id) => api.get(`/sellers/${encodeURIComponent(id)}`).then((r) => r.data),
   me: () => api.get('/sellers/me').then((r) => r.data),
   updateMe: (payload) => api.patch('/sellers/me', payload).then((r) => r.data),
   mySlug: () => api.get('/sellers/me/slug').then((r) => r.data),
@@ -319,6 +322,7 @@ export const sellerApi = {
 export const reviewApi = {
   list: (sellerId, params = {}) => api.get(`/reviews/seller/${encodeURIComponent(sellerId)}`, { params }).then((r) => r.data),
   create: (sellerId, payload) => api.post(`/reviews/seller/${encodeURIComponent(sellerId)}`, payload).then((r) => r.data),
+  mine: (sellerId) => api.get(`/reviews/seller/${encodeURIComponent(sellerId)}/mine`).then((r) => r.data),
   update: (id, payload) => api.patch(`/reviews/${encodeURIComponent(id)}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/reviews/${encodeURIComponent(id)}`).then((r) => r.data),
   reply: (id, reply) => api.post(`/reviews/${encodeURIComponent(id)}/reply`, { reply }).then((r) => r.data),

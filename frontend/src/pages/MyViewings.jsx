@@ -4,6 +4,8 @@
 // =============================================================
 // Purpose:
 //   Buyer's own viewing bookings. Each card links to the receipt.
+//   Completed viewings also link to the seller's page so the buyer can
+//   rate the seller.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -100,12 +102,22 @@ export default function MyViewings() {
                   </p>
                 </div>
 
-                <Link
-                  to={`/viewings/${v._id}/receipt`}
-                  className="shrink-0 text-sm font-semibold uppercase tracking-wide text-brand-500 hover:text-brand-hover"
-                >
-                  View receipt →
-                </Link>
+                <div className="shrink-0 flex flex-col gap-2 sm:items-end">
+                  <Link
+                    to={`/viewings/${v._id}/receipt`}
+                    className="text-sm font-semibold uppercase tracking-wide text-brand-500 hover:text-brand-hover"
+                  >
+                    View receipt →
+                  </Link>
+                  {v.bookingStatus === 'completed' && v.seller && (
+                    <Link
+                      to={`/sellers/${v.seller._id}`}
+                      className="text-sm font-semibold text-graphite-900 hover:text-brand-500"
+                    >
+                      Rate this seller ★
+                    </Link>
+                  )}
+                </div>
               </li>
             </Reveal>
           ))}
