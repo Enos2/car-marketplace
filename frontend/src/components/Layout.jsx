@@ -198,6 +198,16 @@ export default function Layout() {
                           Seller verification
                         </Link>
                       )}
+                      {isSeller && (
+                        <Link role="menuitem" to="/seller/profile" className="block px-4 py-2.5 text-sm hover:bg-ivory">
+                          Profile and dealer page
+                        </Link>
+                      )}
+                      {isSeller && (
+                        <Link role="menuitem" to="/seller/import" className="block px-4 py-2.5 text-sm hover:bg-ivory">
+                          Import listings (CSV)
+                        </Link>
+                      )}
                       <Link role="menuitem" to="/notifications" className="block px-4 py-2.5 text-sm hover:bg-ivory">
                         Notifications
                       </Link>
@@ -347,5 +357,4 @@ export default function Layout() {
 
 // =============================================================
 // END OF FILE: frontend/src/components/Layout.jsx
-// PROJECT: Rotavo Motors
 // =============================================================

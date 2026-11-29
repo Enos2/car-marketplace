@@ -7,7 +7,8 @@
 //   verified badge, average rating, location, about text, public
 //   contact details (only if the seller chose to show them) and their
 //   published listings. Uses GET /api/sellers/by-slug/:slug and
-//   GET /api/sellers/:id/vehicles.
+//   GET /api/sellers/:id/vehicles, then the reviews block
+//   (components/SellerReviews.jsx) where buyers can write reviews.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ import { Link, useParams } from 'react-router-dom';
 import { sellerApi } from '../services/api';
 import VehicleCard from '../components/VehicleCard';
 import Pagination from '../components/Pagination';
+import SellerReviews from '../components/SellerReviews';
 
 export default function DealerStorefront() {
   const { slug } = useParams();
@@ -98,6 +100,8 @@ export default function DealerStorefront() {
         </div>
       )}
       {pages > 1 && <div className="mt-8"><Pagination page={page} pages={pages} onChange={setPage} /></div>}
+
+      <SellerReviews sellerId={seller.id} />
     </div>
   );
 }
