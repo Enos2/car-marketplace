@@ -27,7 +27,7 @@ const {
 const { listAuctions, moderateAuction } = require('../controllers/adminAuctionController');
 const { listVerifications, getVerification, reviewVerification } = require('../controllers/adminVerificationController');
 const { reviewVerificationRules, verificationIdRule } = require('../validators/verificationValidators');
-const { moderateReview } = require('../controllers/reviewController');
+const { moderateReview, listReviewsForAdmin } = require('../controllers/reviewController');
 const { moderateReviewRules } = require('../validators/reviewValidators');
 const { analytics } = require('../controllers/adminAnalyticsController');
 const validate = require('../middleware/validate');
@@ -49,6 +49,7 @@ router.patch('/reports/:id', resolveReportRules, validate, resolveReport);
 router.get('/audit-logs', listAuditLogs);
 
 // Reviews
+router.get('/reviews', listReviewsForAdmin);
 router.patch('/reviews/:id', moderateReviewRules, validate, moderateReview);
 
 // Seller verification
@@ -67,4 +68,5 @@ module.exports = router;
 
 // =============================================================
 // END OF FILE: backend/src/routes/adminRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
