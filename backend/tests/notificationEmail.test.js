@@ -90,6 +90,26 @@ test('deliver: sends once, marks it, and skips people who did not opt in', async
   assert.deepEqual(calls, { send: 1, marked: 1 });
 });
 
+test('deliver: works with document-like objects whose fields are getters (Mongoose documents)', async () => {
+  class DocLike {
+    constructor() { this._doc = { _id: '9', user: 'u1', type: 'auction.outbid', title: 'You were outbid', body: 'Now KES 900,000', link: '/auctions/5' }; }
+    get type() { return this._doc.type; }
+    get title() { return this._doc.title; }
+    get body() { return this._doc.body; }
+    get link() { return this._doc.link; }
+    get user() { return this._doc.user; }
+  }
+  let mail = null;
+  const r = await svc.deliver({
+    owner: owner(), notification: new DocLike(), base: BASE,
+    countRecent: async () => 0, markEmailed: async () => {}, send: async (p) => { mail = p; return { ok: true }; },
+  });
+  assert.equal(r, 'sent');
+  assert.equal(mail.subject, 'You were outbid');
+  assert.equal(mail.ctaUrl, `${BASE}/auctions/5`);
+  assert.deepEqual(mail.paragraphs, ['Now KES 900,000']);
+});
+
 test('deliver: the hourly cap stops a flood', async () => {
   let sent = 0;
   const base = { owner: owner(), notification: { _id: '1', user: 'u1', type: 'alert.priceDrop', title: 'T' }, base: BASE, markEmailed: async () => {}, send: async () => { sent += 1; return { ok: true }; } };

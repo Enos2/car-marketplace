@@ -104,7 +104,8 @@ async function deliver({ owner, notification, base, countRecent, markEmailed, se
   if (!base || !notification || !wantsEmail(owner, notification.type)) return 'skipped';
   const recent = await countRecent(notification.user);
   if (recent >= HOURLY_CAP) return 'throttled';
-  const mail = buildEmail({ ...notification, base });
+  // Read the fields one by one: a Mongoose document does not spread into plain properties.
+  const mail = buildEmail({ type: notification.type, title: notification.title, body: notification.body, link: notification.link, base });
   const result = await send({ to: owner.email, ...mail });
   if (!result || !result.ok) return 'failed';
   await markEmailed(notification);
