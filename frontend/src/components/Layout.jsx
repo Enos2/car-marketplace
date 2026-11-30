@@ -10,6 +10,9 @@
 //       a mobile menu, a notifications bell with unread count and
 //       an account menu (security, my data, messages, seller
 //       verification, notifications, sign out)
+//     - The page area is wrapped in an error boundary (a crash in one
+//       page never blanks the whole site) and a Suspense placeholder
+//       for lazy-loaded pages
 //     - Banner asking new users to verify their email
 //     - Banner warning administrators who must set up two-factor
 //       authentication
@@ -19,11 +22,12 @@
 //       placeholder phone number or address is ever published.
 // =============================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authApi, notificationApi } from '../services/api';
 import Logo from './Logo';
+import ErrorBoundary from './ErrorBoundary';
 
 const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || '';
 const CONTACT_PHONE = import.meta.env.VITE_CONTACT_PHONE || '';
@@ -288,7 +292,18 @@ export default function Layout() {
       )}
 
       <main id="main" className="flex-1" tabIndex={-1}>
-        <Outlet />
+        <ErrorBoundary key={location.pathname}>
+          <Suspense
+            fallback={
+              <div className="mx-auto max-w-3xl px-6 py-24" role="status" aria-live="polite">
+                <div className="skeleton h-8 w-48" />
+                <span className="sr-only">Loading…</span>
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       {/* ---------- Footer ---------- */}

@@ -1,0 +1,67 @@
+# =============================================================
+# FILE: .github/workflows/ci.yml
+# PROJECT: Rotavo Motors
+# =============================================================
+# Purpose:
+#   Automatic checks on GitHub for every push and pull request:
+#     backend   install, run all tests, audit production dependencies
+#               for known HIGH or CRITICAL vulnerabilities
+#     frontend  install, lint, production build
+#   A red cross on a pull request means something broke; nothing is
+#   deployed by this file. The tests need no database or secrets.
+# =============================================================
+
+name: CI
+
+on:
+  push:
+    branches: [master, main, rotavo-motors-security-redesign]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+# =============================================================
+# END OF FILE: .github/workflows/ci.yml
+# PROJECT: Rotavo Motors
+# =============================================================
