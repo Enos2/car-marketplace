@@ -21,62 +21,69 @@
 //   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews and
 //   /admin/analytics.
+//
+//   All pages except Home are lazy-loaded (code splitting); the
+//   Suspense placeholder and the error boundary live in Layout.jsx.
 // =============================================================
 
+import { lazy } from 'react';
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import Home from './pages/Home';
-import Vehicles from './pages/Vehicles';
-import VehicleDetail from './pages/VehicleDetail';
-import ContactSeller from './pages/ContactSeller';
-import BookViewing from './pages/BookViewing';
-import MyViewings from './pages/MyViewings';
-import ReceiptView from './pages/ReceiptView';
-import Favorites from './pages/Favorites';
-import SavedSearches from './pages/SavedSearches';
-import ReportListing from './pages/ReportListing';
-import About from './pages/About';
-import Help from './pages/Help';
-import Terms from './pages/Terms';
-import Privacy from './pages/Privacy';
-import SignIn from './pages/SignIn';
-import SignUp from './pages/SignUp';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import VerifyEmail from './pages/VerifyEmail';
-import AccountSecurity from './pages/AccountSecurity';
-import Notifications from './pages/Notifications';
-import NotificationPreferences from './pages/NotificationPreferences';
-import Messages from './pages/Messages';
-import DealerStorefront from './pages/DealerStorefront';
-import Compare from './pages/Compare';
-import Account from './pages/Account';
 import CompareBar from './components/CompareBar';
-import SellerVerification from './pages/SellerVerification';
-import SellerProfileSettings from './pages/SellerProfileSettings';
-import SellerImport from './pages/SellerImport';
-import SellerReviewsPage from './pages/SellerReviewsPage';
-import SellerDashboard from './pages/SellerDashboard';
-import SellerListings from './pages/SellerListings';
-import NewListing from './pages/NewListing';
-import EditListing from './pages/EditListing';
-import SellerAvailability from './pages/SellerAvailability';
-import SellerInquiries from './pages/SellerInquiries';
-import SellerViewings from './pages/SellerViewings';
-import Auctions from './pages/Auctions';
-import AuctionDetail from './pages/AuctionDetail';
-import NewAuction from './pages/NewAuction';
-import AdminDashboard from './pages/AdminDashboard';
-import AdminListings from './pages/AdminListings';
-import AdminUsers from './pages/AdminUsers';
-import AdminReports from './pages/AdminReports';
-import AdminViewings from './pages/AdminViewings';
-import AdminAuditLogs from './pages/AdminAuditLogs';
-import AdminAuctions from './pages/AdminAuctions';
-import AdminVerifications from './pages/AdminVerifications';
-import AdminReviews from './pages/AdminReviews';
-import AdminAnalytics from './pages/AdminAnalytics';
 import { useAuth } from './context/AuthContext';
+
+// Every page except the home page is downloaded only when it is first opened,
+// which keeps the first load small. Layout.jsx shows a placeholder meanwhile.
+const Vehicles = lazy(() => import('./pages/Vehicles'));
+const VehicleDetail = lazy(() => import('./pages/VehicleDetail'));
+const ContactSeller = lazy(() => import('./pages/ContactSeller'));
+const BookViewing = lazy(() => import('./pages/BookViewing'));
+const MyViewings = lazy(() => import('./pages/MyViewings'));
+const ReceiptView = lazy(() => import('./pages/ReceiptView'));
+const Favorites = lazy(() => import('./pages/Favorites'));
+const SavedSearches = lazy(() => import('./pages/SavedSearches'));
+const ReportListing = lazy(() => import('./pages/ReportListing'));
+const About = lazy(() => import('./pages/About'));
+const Help = lazy(() => import('./pages/Help'));
+const Terms = lazy(() => import('./pages/Terms'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const SignIn = lazy(() => import('./pages/SignIn'));
+const SignUp = lazy(() => import('./pages/SignUp'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const AccountSecurity = lazy(() => import('./pages/AccountSecurity'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const NotificationPreferences = lazy(() => import('./pages/NotificationPreferences'));
+const Messages = lazy(() => import('./pages/Messages'));
+const DealerStorefront = lazy(() => import('./pages/DealerStorefront'));
+const Compare = lazy(() => import('./pages/Compare'));
+const Account = lazy(() => import('./pages/Account'));
+const SellerVerification = lazy(() => import('./pages/SellerVerification'));
+const SellerProfileSettings = lazy(() => import('./pages/SellerProfileSettings'));
+const SellerImport = lazy(() => import('./pages/SellerImport'));
+const SellerReviewsPage = lazy(() => import('./pages/SellerReviewsPage'));
+const SellerDashboard = lazy(() => import('./pages/SellerDashboard'));
+const SellerListings = lazy(() => import('./pages/SellerListings'));
+const NewListing = lazy(() => import('./pages/NewListing'));
+const EditListing = lazy(() => import('./pages/EditListing'));
+const SellerAvailability = lazy(() => import('./pages/SellerAvailability'));
+const SellerInquiries = lazy(() => import('./pages/SellerInquiries'));
+const SellerViewings = lazy(() => import('./pages/SellerViewings'));
+const Auctions = lazy(() => import('./pages/Auctions'));
+const AuctionDetail = lazy(() => import('./pages/AuctionDetail'));
+const NewAuction = lazy(() => import('./pages/NewAuction'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const AdminListings = lazy(() => import('./pages/AdminListings'));
+const AdminUsers = lazy(() => import('./pages/AdminUsers'));
+const AdminReports = lazy(() => import('./pages/AdminReports'));
+const AdminViewings = lazy(() => import('./pages/AdminViewings'));
+const AdminAuditLogs = lazy(() => import('./pages/AdminAuditLogs'));
+const AdminAuctions = lazy(() => import('./pages/AdminAuctions'));
+const AdminVerifications = lazy(() => import('./pages/AdminVerifications'));
+const AdminReviews = lazy(() => import('./pages/AdminReviews'));
+const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics'));
 
 function NotFound() {
   return (

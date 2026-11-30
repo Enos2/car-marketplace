@@ -4,7 +4,8 @@
 // =============================================================
 // Purpose:
 //   Registers the receipt-review sweep on a fixed interval.
-//   Gated by env.VIEWING_SWEEP_ENABLED.
+//   Gated by env.VIEWING_SWEEP_ENABLED. With several API instances a
+//   database lock (services/jobLockService.js) lets only one run each sweep.
 // =============================================================
 
 'use strict';
@@ -13,6 +14,9 @@ const cron = require('node-cron');
 const env = require('../config/env');
 const logger = require('../utils/logger');
 const { sweepAll } = require('../services/viewingSweep');
+const { withLock } = require('../services/jobLockService');
+
+const LOCK_TTL_MS = 10 * 60 * 1000;
 
 let task = null;
 
@@ -30,7 +34,12 @@ function start() {
     async () => {
       const startedAt = Date.now();
       try {
-        const results = await sweepAll();
+        const out = await withLock('viewing-sweep', LOCK_TTL_MS, () => sweepAll());
+        if (!out.ran) {
+          logger.info('Viewing sweep skipped: another instance is running it');
+          return;
+        }
+        const results = out.result;
         logger.info('Viewing sweep completed', {
           elapsedMs: Date.now() - startedAt,
           pending: results.pending,
