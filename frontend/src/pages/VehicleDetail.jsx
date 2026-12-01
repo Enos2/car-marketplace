@@ -7,7 +7,8 @@
 //   Full vehicle page. Light theme. Right column is a white
 //   card with a shadow. Red primary CTA, black outline
 //   secondary. Price in black. Also shows a price-versus-market
-//   badge, a reserved/sold banner and similar vehicles.
+//   badge, a reserved/sold banner, a "Make an offer" box and similar
+//   vehicles.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -16,6 +17,7 @@ import { vehicleApi } from '../services/api';
 import { formatPrice } from '../utils/formatPrice';
 import Reveal from '../components/Reveal';
 import VehicleCard from '../components/VehicleCard';
+import OfferPanel from '../components/OfferPanel';
 
 export default function VehicleDetail() {
   const { id } = useParams();
@@ -235,6 +237,8 @@ export default function VehicleDetail() {
                   Contact seller
                 </Link>
               </div>
+
+              <OfferPanel vehicle={vehicle} />
 
               {vehicle.seller && (
                 <div className="mt-6 pt-6 border-t border-zinc-200">

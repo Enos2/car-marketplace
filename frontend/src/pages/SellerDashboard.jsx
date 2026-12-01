@@ -4,7 +4,7 @@
 // =============================================================
 // Purpose:
 //   Seller overview with quick stats and links to listings,
-//   inquiries, viewings, and availability.
+//   inquiries, offers, viewings, and availability.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -74,6 +74,7 @@ export default function SellerDashboard() {
           <div className="mt-10 grid md:grid-cols-4 gap-4">
             <Tile to="/seller/listings" title="My listings" desc="Manage vehicles and upload photos" />
             <Tile to="/seller/inquiries" title="Inquiries" desc="Buyer messages about your listings" />
+            <Tile to="/seller/offers" title="Offers" desc="Accept, decline or counter price offers" />
             <Tile to="/seller/viewings" title="Viewings" desc="Scheduled vehicle viewings" />
             <Tile to="/seller/availability" title="Availability" desc="Set your viewing hours and location" />
             <Tile to="/seller/profile" title="Profile and dealer page" desc="Business details and your public address" />

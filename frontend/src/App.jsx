@@ -17,6 +17,7 @@
 //   /messages, /forgot-password, /reset-password, /verify-email.
 //   Seller routes also include /seller/verification, /seller/profile,
 //   /seller/import and /seller/reviews.
+//   Offers: /offers (buyer) and /seller/offers (seller).
 //   Public pages include /dealers/:slug, /sellers/:id and /compare.
 //   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews and
@@ -56,6 +57,8 @@ const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const AccountSecurity = lazy(() => import('./pages/AccountSecurity'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const NotificationPreferences = lazy(() => import('./pages/NotificationPreferences'));
+const MyOffers = lazy(() => import('./pages/MyOffers'));
+const SellerOffers = lazy(() => import('./pages/SellerOffers'));
 const Messages = lazy(() => import('./pages/Messages'));
 const DealerStorefront = lazy(() => import('./pages/DealerStorefront'));
 const Compare = lazy(() => import('./pages/Compare'));
@@ -163,6 +166,7 @@ export default function App() {
         <Route path="/viewings" element={<RequireAuth><MyViewings /></RequireAuth>} />
         <Route path="/viewings/:id/receipt" element={<RequireAuth><ReceiptView /></RequireAuth>} />
         <Route path="/favorites" element={<RequireAuth><Favorites /></RequireAuth>} />
+        <Route path="/offers" element={<RequireAuth><MyOffers /></RequireAuth>} />
         <Route path="/saved-searches" element={<RequireAuth><SavedSearches /></RequireAuth>} />
 
         <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
@@ -191,6 +195,7 @@ export default function App() {
         <Route path="/seller/profile" element={<RequireSeller><SellerProfileSettings /></RequireSeller>} />
         <Route path="/seller/import" element={<RequireSeller><SellerImport /></RequireSeller>} />
         <Route path="/seller/reviews" element={<RequireSeller><SellerReviewsPage /></RequireSeller>} />
+        <Route path="/seller/offers" element={<RequireSeller><SellerOffers /></RequireSeller>} />
         <Route path="/seller/availability" element={<RequireSeller><SellerAvailability /></RequireSeller>} />
         <Route path="/seller/inquiries" element={<RequireSeller><SellerInquiries /></RequireSeller>} />
         <Route path="/seller/viewings" element={<RequireSeller><SellerViewings /></RequireSeller>} />
@@ -217,5 +222,4 @@ export default function App() {
 
 // =============================================================
 // END OF FILE: frontend/src/App.jsx
-// PROJECT: Rotavo Motors
 // =============================================================
