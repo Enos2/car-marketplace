@@ -4,7 +4,7 @@
 // =============================================================
 // Purpose:
 //   In-app notification for a user (new enquiry, listing decision,
-//   outbid alert, viewing booked, auction result, saved-search match,
+//   price offer, outbid alert, viewing booked, auction result, saved-search match,
 //   price drop, security alert).
 //   Notifications older than 180 days are removed automatically.
 // =============================================================
