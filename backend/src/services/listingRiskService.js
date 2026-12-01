@@ -10,6 +10,8 @@
 //
 //   Signals (each adds points, total capped at 100):
 //     duplicate_photos         a photo already used by another seller
+//     duplicate_vin            the same VIN or chassis number is on another
+//                              seller's listing
 //     price_far_below_market   price under 50% of similar listings
 //     price_below_market       price under 70% of similar listings
 //     price_far_above_market   price over 200% of similar listings
@@ -75,7 +77,7 @@ function levelFor(score) {
 /**
  * Score a listing.
  * @param {object} vehicle plain vehicle object
- * @param {{ comparablePrices?: number[], seller?: { createdAt?: Date }, now?: Date }} [context]
+ * @param {{ comparablePrices?: number[], seller?: { createdAt?: Date }, duplicateVin?: boolean, now?: Date }} [context]
  *        comparablePrices must be in the SAME currency as the vehicle.
  * @returns {{ score: number, level: 'low'|'medium'|'high', reasons: Array<{code:string,message:string,points:number}> }}
  */
@@ -88,6 +90,9 @@ function assessListing(vehicle, context = {}) {
   // ---- photos ------------------------------------------------
   if (v.flags && v.flags.duplicateImage) {
     add('duplicate_photos', 'A photo on this listing is already used by another seller.', 40);
+  }
+  if (context.duplicateVin) {
+    add('duplicate_vin', 'The same VIN or chassis number is on another seller\'s listing.', 40);
   }
   const photoCount = Array.isArray(v.images) ? v.images.length : 0;
   if (photoCount < 3) {
@@ -164,7 +169,7 @@ async function assessAndStore(vehicle, deps = {}) {
   try {
     const exact = (value) => new RegExp(`^${escapeRegex(value)}$`, 'i');
 
-    const [similar, seller] = await Promise.all([
+    const [similar, seller, sameVin] = await Promise.all([
       VehicleModel.find({
         _id: { $ne: vehicle._id },
         status: 'published',
@@ -178,11 +183,22 @@ async function assessAndStore(vehicle, deps = {}) {
         .limit(100)
         .lean(),
       UserModel.findById(vehicle.seller).select('createdAt').lean(),
+      vehicle.vin
+        ? VehicleModel.findOne({
+            _id: { $ne: vehicle._id },
+            vin: vehicle.vin,
+            seller: { $ne: vehicle.seller },
+            status: { $in: ['pending', 'approved', 'published', 'reserved', 'sold'] },
+          })
+            .select('_id')
+            .lean()
+        : null,
     ]);
 
     const result = assessListing(vehicle, {
       comparablePrices: similar.map((s) => s.priceAmount),
       seller,
+      duplicateVin: !!sameVin,
       now: deps.now,
     });
 

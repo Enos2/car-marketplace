@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/validators/vehicleValidators.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   express-validator chains for vehicle create/update.
@@ -14,6 +15,7 @@ const createRules = [
   body('make').isString().trim().isLength({ min: 1, max: 80 }),
   body('model').isString().trim().isLength({ min: 1, max: 80 }),
   body('trim').optional().isString().trim().isLength({ max: 80 }),
+  body('vin').optional({ values: 'null' }).isString().isLength({ max: 40 }),
   body('year').isInt({ min: 1950, max: new Date().getFullYear() + 1 }).toInt(),
   body('priceAmount').isInt({ min: 0 }).toInt(),
   body('priceCurrency').isIn(['KES', 'USD']),
@@ -39,6 +41,7 @@ const updateRules = [
   body('make').optional().isString().trim().isLength({ min: 1, max: 80 }),
   body('model').optional().isString().trim().isLength({ min: 1, max: 80 }),
   body('trim').optional().isString().trim().isLength({ max: 80 }),
+  body('vin').optional({ values: 'null' }).isString().isLength({ max: 40 }),
   body('year').optional().isInt({ min: 1950, max: new Date().getFullYear() + 1 }).toInt(),
   body('priceAmount').optional().isInt({ min: 0 }).toInt(),
   body('priceCurrency').optional().isIn(['KES', 'USD']),

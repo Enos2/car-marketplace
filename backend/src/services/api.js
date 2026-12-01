@@ -287,6 +287,8 @@ export const notificationApi = {
   unreadCount: () => api.get('/notifications/unread-count').then((r) => r.data),
   markRead: (id) => api.patch(`/notifications/${encodeURIComponent(id)}/read`).then((r) => r.data),
   markAllRead: () => api.post('/notifications/read-all').then((r) => r.data),
+  prefs: () => api.get('/notifications/preferences').then((r) => r.data),
+  setPrefs: (muted, emailAlerts) => api.put('/notifications/preferences', { muted, emailAlerts }).then((r) => r.data),
 };
 
 export const vehicleApi = {
@@ -300,15 +302,39 @@ export const vehicleApi = {
   createInquiry: (vehicleId, payload) =>
     api.post(`/vehicles/${vehicleId}/inquiries`, payload).then((r) => r.data),
   mine: (params = {}) => api.get('/vehicles/mine', { params }).then((r) => r.data),
+  getMine: (id) => api.get(`/vehicles/mine/${id}`).then((r) => r.data),
   compare: (idsCsv) => api.get('/vehicles/compare', { params: { ids: idsCsv } }).then((r) => r.data),
+  importCsv: (csv, dryRun) => api.post('/vehicles/import', { csv, dryRun: !!dryRun }).then((r) => r.data),
   similar: (id) => api.get(`/vehicles/${id}/similar`).then((r) => r.data),
   market: (id) => api.get(`/vehicles/${id}/market`).then((r) => r.data),
   priceHistory: (id) => api.get(`/vehicles/${id}/price-history`).then((r) => r.data),
 };
 
 export const sellerApi = {
+  get: (id) => api.get(`/sellers/${encodeURIComponent(id)}`).then((r) => r.data),
+  me: () => api.get('/sellers/me').then((r) => r.data),
+  updateMe: (payload) => api.patch('/sellers/me', payload).then((r) => r.data),
+  mySlug: () => api.get('/sellers/me/slug').then((r) => r.data),
+  setSlug: (slug) => api.put('/sellers/me/slug', { slug }).then((r) => r.data),
   bySlug: (slug) => api.get(`/sellers/by-slug/${encodeURIComponent(slug)}`).then((r) => r.data),
   vehicles: (id, params = {}) => api.get(`/sellers/${encodeURIComponent(id)}/vehicles`, { params }).then((r) => r.data),
+};
+
+export const reviewApi = {
+  list: (sellerId, params = {}) => api.get(`/reviews/seller/${encodeURIComponent(sellerId)}`, { params }).then((r) => r.data),
+  create: (sellerId, payload) => api.post(`/reviews/seller/${encodeURIComponent(sellerId)}`, payload).then((r) => r.data),
+  mine: (sellerId) => api.get(`/reviews/seller/${encodeURIComponent(sellerId)}/mine`).then((r) => r.data),
+  update: (id, payload) => api.patch(`/reviews/${encodeURIComponent(id)}`, payload).then((r) => r.data),
+  remove: (id) => api.delete(`/reviews/${encodeURIComponent(id)}`).then((r) => r.data),
+  reply: (id, reply) => api.post(`/reviews/${encodeURIComponent(id)}/reply`, { reply }).then((r) => r.data),
+};
+
+export const offerApi = {
+  create: (vehicleId, payload) => api.post(`/vehicles/${encodeURIComponent(vehicleId)}/offers`, payload).then((r) => r.data),
+  mine: (params = {}) => api.get('/offers/mine', { params }).then((r) => r.data),
+  received: (params = {}) => api.get('/offers/received', { params }).then((r) => r.data),
+  forVehicle: (vehicleId) => api.get(`/offers/for-vehicle/${encodeURIComponent(vehicleId)}`).then((r) => r.data),
+  respond: (id, payload) => api.post(`/offers/${encodeURIComponent(id)}/respond`, payload).then((r) => r.data),
 };
 
 export const messageApi = {
@@ -349,5 +375,4 @@ export const exchangeApi = {
 
 // =============================================================
 // END OF FILE: frontend/src/services/api.js
-// PROJECT: Rotavo Motors
 // =============================================================

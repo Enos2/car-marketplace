@@ -12,7 +12,8 @@
 //   Columns (header names are case-insensitive; spaces, "-" and "_"
 //   are interchangeable; common aliases are accepted):
 //     required:  make, model, year, price, mileage
-//     optional:  currency (KES|USD, default KES), trim, condition,
+//     optional:  currency (KES|USD, default KES), trim, vin (VIN or
+//                chassis number), condition,
 //                body_type, fuel, transmission, county, city,
 //                description, features (separated by ; or |),
 //                negotiable (yes/no), mileage_unit (km|mi)
@@ -24,6 +25,8 @@
 // =============================================================
 
 'use strict';
+
+const { cleanVin } = require('./vinService');
 
 const MAX_ROWS = 100;
 const MAX_CELL = 5000;
@@ -37,6 +40,7 @@ const ALIASES = {
   mileage: ['mileage', 'odometer', 'km', 'kms'],
   mileageUnit: ['mileage_unit', 'odometer_unit', 'unit'],
   trim: ['trim', 'variant'],
+  vin: ['vin', 'chassis', 'chassis_number', 'chassis_no'],
   condition: ['condition'],
   bodyType: ['body_type', 'body', 'bodytype'],
   fuelType: ['fuel', 'fuel_type'],
@@ -165,6 +169,9 @@ function buildRows(text, { maxRows = MAX_ROWS, enums = {} } = {}) {
     }
 
     if (get('trim')) data.trim = get('trim');
+    if (get('vin')) {
+      try { data.vin = cleanVin(get('vin')); } catch (err) { errors.push(`vin: ${err.message}`); }
+    }
     if (get('description')) data.description = get('description').slice(0, 5000);
     if (get('county') || get('city')) data.location = { country: 'Kenya', county: get('county'), city: get('city') };
     if (get('features')) data.features = get('features').split(/[;|]/).map((f) => f.trim()).filter(Boolean).slice(0, 30);

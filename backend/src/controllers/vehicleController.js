@@ -8,9 +8,6 @@
 //   (create, update, delete, submit), image upload/delete, favourite
 //   toggle.
 //
-//   Own listings: GET /api/vehicles/mine?status=&page=&limit= returns
-//   the signed-in seller's own listings (all statuses except removed).
-//
 //   Compare: GET /api/vehicles/compare?ids=a,b,c takes 2 to 4 live
 //   listings and returns them in the order asked, any ids that are
 //   no longer available, and highlights (lowest price, lowest
@@ -20,6 +17,13 @@
 //   Similar: GET /api/vehicles/:id/similar returns up to 6 other
 //   live listings ranked by how alike they are (make, model, body
 //   type, price, year, fuel, county), same currency only.
+//
+//   Own listing: GET /api/vehicles/mine/:id returns the seller's own
+//   listing in any status (drafts too) with the full VIN, for the edit page.
+//
+//   VIN: sellers may add a VIN or chassis number (validated by
+//   vinService). Public responses only carry vinMasked; the full value
+//   is for the seller and moderators. Changing it re-opens review.
 //
 //   Alerts and risk: lowering the price of a live listing alerts the
 //   buyers who favourited it. Submitting a listing for review stores
@@ -61,6 +65,7 @@ const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const imageService = require('../services/imageService');
 const { notifyPriceDrop } = require('../services/alertService');
 const { assessAndStore } = require('../services/listingRiskService');
+const vinService = require('../services/vinService');
 
 const COMPARE_MIN = 2;
 const COMPARE_MAX = 4;
@@ -68,7 +73,7 @@ const MILES_TO_KM = 1.609344;
 
 // ---------- field policy -------------------------------------
 const WRITABLE_FIELDS = [
-  'make', 'model', 'trim', 'year',
+  'make', 'model', 'trim', 'vin', 'year',
   'priceAmount', 'priceCurrency', 'negotiable',
   'mileage', 'mileageUnit',
   'condition', 'bodyType', 'fuelType', 'transmission',
@@ -77,7 +82,7 @@ const WRITABLE_FIELDS = [
 
 // Changing any of these on a live listing requires a fresh review.
 const MATERIAL_FIELDS = [
-  'make', 'model', 'trim', 'year', 'mileage', 'mileageUnit',
+  'make', 'model', 'trim', 'vin', 'year', 'mileage', 'mileageUnit',
   'condition', 'bodyType', 'fuelType', 'transmission',
   'description', 'features',
 ];
@@ -92,6 +97,7 @@ function pickWritable(body) {
       out[field] = body[field];
     }
   }
+  if ('vin' in out) out.vin = vinService.cleanVin(out.vin);
   if (out.location && typeof out.location === 'object') {
     out.location = {
       country: out.location.country,
@@ -180,6 +186,9 @@ function toPublic(vehicle) {
   const v = { ...vehicle };
   delete v.flags;
   delete v.moderation;
+  // The public only sees a masked VIN, so nobody can copy it into a fake listing.
+  if (v.vin) v.vinMasked = vinService.mask(v.vin);
+  delete v.vin;
   if (Array.isArray(v.images)) {
     v.images = v.images.map((img) => {
       const { sha256, phash, storageKey, ...rest } = img; // eslint-disable-line no-unused-vars
@@ -225,6 +234,19 @@ const listMyVehicles = asyncHandler(async (req, res) => {
     Vehicle.countDocuments(filter),
   ]);
   res.json(paginatedResponse(items.map(forOwner), total, p));
+});
+
+/**
+ * GET /api/vehicles/mine/:id : one of the signed-in seller's own listings in any
+ * status (drafts included), with the full VIN. Admins may open any listing.
+ */
+const getMyVehicle = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
+  const vehicle = await Vehicle.findById(id);
+  if (!vehicle) throw ApiError.notFound('Vehicle not found');
+  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  res.json({ data: forOwner(vehicle) });
 });
 
 // ---------- public reads -------------------------------------
@@ -766,6 +788,7 @@ const toggleFavorite = asyncHandler(async (req, res) => {
 
 module.exports = {
   listMyVehicles,
+  getMyVehicle,
   listVehicles,
   compareVehicles,
   getSimilarVehicles,
@@ -790,5 +813,4 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/controllers/vehicleController.js
-// PROJECT: Rotavo Motors
 // =============================================================

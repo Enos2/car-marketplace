@@ -13,6 +13,7 @@ const express = require('express');
 const { body } = require('express-validator');
 const {
   listMyVehicles,
+  getMyVehicle,
   listVehicles,
   compareVehicles,
   renewVehicle,
@@ -47,6 +48,7 @@ router.get('/', listVehicles);
 // Must be registered before '/:id', or "compare" and "mine" would be read as ids.
 router.get('/compare', compareVehicles);
 router.get('/mine', requireAuth, requireRole('seller', 'admin'), listMyVehicles);
+router.get('/mine/:id', requireAuth, requireRole('seller', 'admin'), getMyVehicle);
 router.get('/:id/similar', idRule, validate, getSimilarVehicles);
 router.get('/:id/price-history', idRule, validate, getPriceHistory);
 router.get('/:id/market', idRule, validate, getMarketInsight);
@@ -151,5 +153,4 @@ module.exports = router;
 
 // =============================================================
 // END OF FILE: backend/src/routes/vehicleRoutes.js
-// PROJECT: Rotavo Motors
 // =============================================================
