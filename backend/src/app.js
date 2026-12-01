@@ -1,203 +1,232 @@
 // =============================================================
-// FILE: frontend/src/App.jsx
+// FILE: backend/src/app.js
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Route table for Rotavo Motors.
+//   Rotavo Motors API entry point. Loads the project-root
+//   environment file, then builds the Express app with the full
+//   security stack in this order:
 //
-//   Route guards:
-//     RequireAuth    must be signed in; otherwise sent to /signin and
-//                    returned to the same page afterwards.
-//     RequireSeller  seller or admin.
-//     RequireAdmin   admin only, AND the administrator must have set up
-//                    and passed two-factor authentication. Admins who
-//                    have not are sent to /account/security instead.
+//     0. Request ID (X-Request-Id) and one access-log line per request
+//     1. Helmet security headers (strict API CSP, HSTS in production)
+//     2. CORS allow-list (exact origins from CLIENT_URL, never "*")
+//     3. Body parsers with small size limits, cookie parser
+//     4. Global rate limit (runs before any database lookup)
+//     5. Input sanitiser (strips $ and . keys from bodies/params)
+//     6. "no-store" cache headers on every API response
+//     7. CSRF protection (Origin check + signed double-submit token)
+//     8. attachUser (verifies the access cookie)
+//     9. API routes, 404, and the central error handler
 //
-//   Account routes: /account, /account/security, /notifications,
-//   /messages, /forgot-password, /reset-password, /verify-email.
-//   Seller routes also include /seller/verification.
-//   Public pages include /dealers/:slug and /compare.
-//   Admin pages include /admin/verifications, /admin/reviews and
-//   /admin/analytics.
+//   The app is exported without listening, so tests can mount it.
+//   The HTTP server, database connection, background jobs and
+//   graceful shutdown only start when this file is run directly
+//   (node src/app.js or npm start).
 // =============================================================
 
-import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
-import Layout from './components/Layout';
-import Home from './pages/Home';
-import Vehicles from './pages/Vehicles';
-import VehicleDetail from './pages/VehicleDetail';
-import ContactSeller from './pages/ContactSeller';
-import BookViewing from './pages/BookViewing';
-import MyViewings from './pages/MyViewings';
-import ReceiptView from './pages/ReceiptView';
-import Favorites from './pages/Favorites';
-import SavedSearches from './pages/SavedSearches';
-import ReportListing from './pages/ReportListing';
-import About from './pages/About';
-import Help from './pages/Help';
-import Terms from './pages/Terms';
-import Privacy from './pages/Privacy';
-import SignIn from './pages/SignIn';
-import SignUp from './pages/SignUp';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import VerifyEmail from './pages/VerifyEmail';
-import AccountSecurity from './pages/AccountSecurity';
-import Notifications from './pages/Notifications';
-import Messages from './pages/Messages';
-import DealerStorefront from './pages/DealerStorefront';
-import Compare from './pages/Compare';
-import Account from './pages/Account';
-import CompareBar from './components/CompareBar';
-import SellerVerification from './pages/SellerVerification';
-import SellerDashboard from './pages/SellerDashboard';
-import SellerListings from './pages/SellerListings';
-import NewListing from './pages/NewListing';
-import EditListing from './pages/EditListing';
-import SellerAvailability from './pages/SellerAvailability';
-import SellerInquiries from './pages/SellerInquiries';
-import SellerViewings from './pages/SellerViewings';
-import Auctions from './pages/Auctions';
-import AuctionDetail from './pages/AuctionDetail';
-import NewAuction from './pages/NewAuction';
-import AdminDashboard from './pages/AdminDashboard';
-import AdminListings from './pages/AdminListings';
-import AdminUsers from './pages/AdminUsers';
-import AdminReports from './pages/AdminReports';
-import AdminViewings from './pages/AdminViewings';
-import AdminAuditLogs from './pages/AdminAuditLogs';
-import AdminAuctions from './pages/AdminAuctions';
-import AdminVerifications from './pages/AdminVerifications';
-import AdminReviews from './pages/AdminReviews';
-import AdminAnalytics from './pages/AdminAnalytics';
-import { useAuth } from './context/AuthContext';
+'use strict';
 
-function NotFound() {
-  return (
-    <div className="mx-auto max-w-2xl px-6 py-24 text-center">
-      <p className="eyebrow eyebrow-dark">404</p>
-      <h1 className="mt-4 text-4xl font-extrabold text-graphite-900">Page not found</h1>
-      <p className="mt-3 text-sm text-slate">The page you are looking for does not exist or has moved.</p>
-      <Link to="/" className="btn btn-primary mt-8">
-        Back to home
-      </Link>
-    </div>
+const path = require('path');
+
+// Load the .env file from the project root, not backend/.
+require('dotenv').config({
+  path: path.resolve(__dirname, '../../.env'),
+});
+
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
+const rateLimit = require('express-rate-limit');
+
+const env = require('./config/env');
+const { connectDB, disconnectDB } = require('./config/db');
+const apiRoutes = require('./routes');
+const notFound = require('./middleware/notFound');
+const errorHandler = require('./middleware/errorHandler');
+const { attachUser } = require('./middleware/auth');
+const { csrfProtection } = require('./middleware/csrf');
+const { sanitizeBody } = require('./middleware/validate');
+const requestContext = require('./middleware/requestContext');
+const logger = require('./utils/logger');
+const viewingSweepCron = require('./jobs/viewingSweepCron');
+const auctionSweepCron = require('./jobs/auctionSweepCron');
+const { makeStore } = require('./middleware/rateLimitStore');
+const listingExpiryCron = require('./jobs/listingExpiryCron');
+const offerExpiryCron = require('./jobs/offerExpiryCron');
+const { UPLOAD_ROOT } = require('./services/imageService');
+
+const app = express();
+
+app.disable('x-powered-by');
+
+// Behind a hosting proxy (Render, Cloud Run, etc.) the real client IP
+// is in X-Forwarded-For. Without this, every user shares one rate limit.
+if (env.isProd) {
+  app.set('trust proxy', 1);
+}
+
+// ---- 0. Request ID and access log -----------------------------
+app.use(requestContext);
+
+// ---- 1. Security headers --------------------------------------
+// This server only returns JSON and image files, so the CSP is
+// deliberately locked down: nothing may run, frame, or load from here.
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' }, // photos are shown on the web app's origin
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        'default-src': ["'none'"],
+        'img-src': ["'self'"],
+        'frame-ancestors': ["'none'"],
+        'base-uri': ["'none'"],
+        'form-action': ["'none'"],
+      },
+    },
+    referrerPolicy: { policy: 'no-referrer' },
+    hsts: env.isProd ? { maxAge: 31536000, includeSubDomains: true, preload: false } : false,
+  })
+);
+
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  next();
+});
+
+// ---- 2. CORS ---------------------------------------------------
+app.use(
+  cors({
+    origin(origin, callback) {
+      // No Origin header: same-site navigation or a non-browser client.
+      if (!origin) return callback(null, true);
+      return callback(null, env.CLIENT_ORIGINS.includes(origin));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
+    exposedHeaders: ['RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After', 'X-Request-Id'],
+    maxAge: 600,
+  })
+);
+
+// ---- 3. Parsers ------------------------------------------------
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+app.use(cookieParser(env.SESSION_SECRET));
+
+// ---- 4. Global rate limit -------------------------------------
+app.use(
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many requests. Please slow down.' },
+    store: makeStore('global'),
+    passOnStoreError: true,
+    skip: (req) => req.path === '/api/health' || req.path === '/api/ready',
+  })
+);
+
+// ---- 5. Sanitise input ----------------------------------------
+app.use(sanitizeBody);
+
+// ---- 6. Never cache API responses -----------------------------
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
+// ---- 7. CSRF ---------------------------------------------------
+// Applies to POST/PUT/PATCH/DELETE only. Browsers fetch a token from
+// GET /api/auth/csrf and send it back in the X-CSRF-Token header.
+// NOTE: a future payment-provider webhook must be mounted BEFORE this
+// line, because the provider cannot send a CSRF token. Verify its
+// signature instead.
+app.use('/api', csrfProtection);
+
+// ---- 8. Who is calling? ---------------------------------------
+app.use(attachUser);
+
+// ---- Uploaded photos (local storage driver only) --------------
+// With STORAGE_DRIVER=s3 photos are served from the bucket/CDN instead.
+if (env.STORAGE_DRIVER === 'local') {
+  app.use(
+    '/uploads',
+    express.static(UPLOAD_ROOT, {
+      maxAge: '7d',
+      index: false,
+      dotfiles: 'deny',
+      redirect: false,
+      fallthrough: false,
+      setHeaders(res) {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      },
+    })
   );
 }
 
-/** Shown while the first /auth/me call is still running. */
-function GuardLoading() {
-  return (
-    <div className="mx-auto max-w-3xl px-6 py-24" role="status" aria-live="polite">
-      <div className="skeleton h-8 w-48" />
-      <span className="sr-only">Loading…</span>
-    </div>
-  );
+// ---- 9. Routes -------------------------------------------------
+app.use('/api', apiRoutes);
+app.use(notFound);
+app.use(errorHandler);
+
+// ---------------------------------------------------------------
+async function start() {
+  await connectDB();
+
+  const server = app.listen(env.PORT, () => {
+    logger.info('Rotavo Motors API listening', {
+      port: env.PORT,
+      env: env.NODE_ENV,
+    });
+  });
+
+  viewingSweepCron.start();
+  auctionSweepCron.start();
+  listingExpiryCron.start();
+  offerExpiryCron.start();
+
+  let shuttingDown = false;
+  const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info('Shutting down', { signal });
+
+    viewingSweepCron.stop();
+    auctionSweepCron.stop();
+    listingExpiryCron.stop();
+    offerExpiryCron.stop();
+
+    // Do not hang forever if a connection refuses to close.
+    const force = setTimeout(() => process.exit(1), 10_000);
+    force.unref();
+
+    server.close(async () => {
+      await disconnectDB();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+  process.on('unhandledRejection', (reason) => {
+    logger.error('Unhandled promise rejection', {
+      message: reason && reason.message ? reason.message : String(reason),
+    });
+  });
 }
 
-function RequireAuth({ children }) {
-  const { user, loading } = useAuth();
-  const location = useLocation();
-  if (loading) return <GuardLoading />;
-  if (!user) {
-    return <Navigate to="/signin" replace state={{ from: `${location.pathname}${location.search}` }} />;
-  }
-  return children;
+if (require.main === module) {
+  start();
 }
 
-function RequireSeller({ children }) {
-  const { user, loading, isSeller } = useAuth();
-  const location = useLocation();
-  if (loading) return <GuardLoading />;
-  if (!user) {
-    return <Navigate to="/signin" replace state={{ from: `${location.pathname}${location.search}` }} />;
-  }
-  if (!isSeller) return <Navigate to="/" replace />;
-  return children;
-}
-
-function RequireAdmin({ children }) {
-  const { user, loading, isAdmin, adminNeedsMfa } = useAuth();
-  const location = useLocation();
-  if (loading) return <GuardLoading />;
-  if (!user) {
-    return <Navigate to="/signin" replace state={{ from: `${location.pathname}${location.search}` }} />;
-  }
-  if (!isAdmin) return <Navigate to="/" replace />;
-  if (adminNeedsMfa) return <Navigate to="/account/security" replace />;
-  return children;
-}
-
-export default function App() {
-  return (
-    <>
-    <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/vehicles" element={<Vehicles />} />
-        <Route path="/vehicles/:id" element={<VehicleDetail />} />
-        <Route path="/vehicles/:id/contact" element={<ContactSeller />} />
-        <Route path="/vehicles/:id/book" element={<BookViewing />} />
-        <Route path="/vehicles/:id/report" element={<ReportListing />} />
-
-        <Route path="/dealers/:slug" element={<DealerStorefront />} />
-        <Route path="/compare" element={<Compare />} />
-
-        <Route path="/auctions" element={<Auctions />} />
-        <Route path="/auctions/:id" element={<AuctionDetail />} />
-
-        <Route path="/viewings" element={<RequireAuth><MyViewings /></RequireAuth>} />
-        <Route path="/viewings/:id/receipt" element={<RequireAuth><ReceiptView /></RequireAuth>} />
-        <Route path="/favorites" element={<RequireAuth><Favorites /></RequireAuth>} />
-        <Route path="/saved-searches" element={<RequireAuth><SavedSearches /></RequireAuth>} />
-
-        <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
-        <Route path="/account/security" element={<RequireAuth><AccountSecurity /></RequireAuth>} />
-        <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
-        <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
-        <Route path="/messages/:id" element={<RequireAuth><Messages /></RequireAuth>} />
-
-        <Route path="/about" element={<About />} />
-        <Route path="/help" element={<Help />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="/privacy" element={<Privacy />} />
-
-        <Route path="/signin" element={<SignIn />} />
-        <Route path="/signup" element={<SignUp />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/verify-email" element={<VerifyEmail />} />
-
-        <Route path="/seller" element={<RequireSeller><SellerDashboard /></RequireSeller>} />
-        <Route path="/seller/listings" element={<RequireSeller><SellerListings /></RequireSeller>} />
-        <Route path="/seller/listings/new" element={<RequireSeller><NewListing /></RequireSeller>} />
-        <Route path="/seller/listings/:id/edit" element={<RequireSeller><EditListing /></RequireSeller>} />
-        <Route path="/seller/verification" element={<RequireSeller><SellerVerification /></RequireSeller>} />
-        <Route path="/seller/availability" element={<RequireSeller><SellerAvailability /></RequireSeller>} />
-        <Route path="/seller/inquiries" element={<RequireSeller><SellerInquiries /></RequireSeller>} />
-        <Route path="/seller/viewings" element={<RequireSeller><SellerViewings /></RequireSeller>} />
-        <Route path="/seller/auctions/new" element={<RequireSeller><NewAuction /></RequireSeller>} />
-
-        <Route path="/admin" element={<RequireAdmin><AdminDashboard /></RequireAdmin>} />
-        <Route path="/admin/listings" element={<RequireAdmin><AdminListings /></RequireAdmin>} />
-        <Route path="/admin/users" element={<RequireAdmin><AdminUsers /></RequireAdmin>} />
-        <Route path="/admin/reports" element={<RequireAdmin><AdminReports /></RequireAdmin>} />
-        <Route path="/admin/viewings" element={<RequireAdmin><AdminViewings /></RequireAdmin>} />
-        <Route path="/admin/auctions" element={<RequireAdmin><AdminAuctions /></RequireAdmin>} />
-        <Route path="/admin/verifications" element={<RequireAdmin><AdminVerifications /></RequireAdmin>} />
-        <Route path="/admin/reviews" element={<RequireAdmin><AdminReviews /></RequireAdmin>} />
-        <Route path="/admin/analytics" element={<RequireAdmin><AdminAnalytics /></RequireAdmin>} />
-        <Route path="/admin/audit-logs" element={<RequireAdmin><AdminAuditLogs /></RequireAdmin>} />
-
-        <Route path="*" element={<NotFound />} />
-      </Route>
-    </Routes>
-    <CompareBar />
-    </>
-  );
-}
+module.exports = app;
 
 // =============================================================
-// END OF FILE: frontend/src/App.jsx
-// PROJECT: Rotavo Motors
+// END OF FILE: backend/src/app.js
 // =============================================================

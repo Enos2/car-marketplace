@@ -42,6 +42,7 @@ const OPTIONAL_DEFAULTS = {
   // Viewings / booking
   VIEWING_REVIEW_WINDOW_HOURS: '24',
   LISTING_EXPIRY_ENABLED: 'true',
+  OFFER_EXPIRY_ENABLED: 'true',
   LISTING_LIFETIME_DAYS: '60',
   LISTING_REMINDER_DAYS: '7',
   LISTING_MAX_RENEWALS: '6',
@@ -260,6 +261,7 @@ function loadEnv() {
     // ---- Viewings -----------------------------------------------
     VIEWING_REVIEW_WINDOW_HOURS: parseInt(process.env.VIEWING_REVIEW_WINDOW_HOURS, 10),
     LISTING_EXPIRY_ENABLED: process.env.LISTING_EXPIRY_ENABLED === 'true',
+    OFFER_EXPIRY_ENABLED: process.env.OFFER_EXPIRY_ENABLED === 'true',
     LISTING_LIFETIME_DAYS: Math.max(1, parseInt(process.env.LISTING_LIFETIME_DAYS, 10)),
     LISTING_REMINDER_DAYS: Math.max(0, parseInt(process.env.LISTING_REMINDER_DAYS, 10)),
     LISTING_MAX_RENEWALS: Math.max(0, parseInt(process.env.LISTING_MAX_RENEWALS, 10)),

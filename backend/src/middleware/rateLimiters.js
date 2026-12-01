@@ -14,6 +14,7 @@
 //     accountLimiter        data export and account deletion (5/hour)
 //
 //     importLimiter         bulk CSV import (10/hour)
+//     offerLimiter          price offers and replies (30/hour)
 //
 //   Counters live in this server's memory unless REDIS_URL is set, in
 //   which case they are shared through Redis (see rateLimitStore.js) so
@@ -114,6 +115,13 @@ const reviewLimiter = limiter('review', {
   ...base,
 });
 
+const offerLimiter = limiter('offer', {
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  message: { error: 'Too many offer actions. Try again later.' },
+  ...base,
+});
+
 const importLimiter = limiter('import', {
   windowMs: 60 * 60 * 1000,
   max: 10,
@@ -131,6 +139,7 @@ const accountLimiter = limiter('account', {
 module.exports = {
   accountLimiter,
   importLimiter,
+  offerLimiter,
   reviewLimiter,
   messageLimiter,
   authLimiter,
@@ -146,5 +155,4 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/middleware/rateLimiters.js
-// PROJECT: Rotavo Motors
 // =============================================================
