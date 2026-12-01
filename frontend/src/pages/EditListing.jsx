@@ -2,9 +2,10 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/EditListing.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Edit a listing AND upload photos. Uses the real backend
+//   Edit a listing (details, VIN or chassis number) AND upload photos. Uses the real backend
 //   upload pipeline (POST /vehicles/:id/images). Photos are
 //   validated by magic bytes, EXIF-stripped, re-encoded to WebP,
 //   thumbnails generated. This is the correct mechanism — no
@@ -13,7 +14,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import api from '../services/api';
+import api, { vehicleApi } from '../services/api';
 
 export default function EditListing() {
   const { id } = useParams();
@@ -34,13 +35,14 @@ export default function EditListing() {
   async function load() {
     setLoading(true);
     try {
-      const r = await api.get(`/vehicles/${id}`);
-      const v = r.data.data;
+      // The seller's own copy: works for drafts and carries the full VIN.
+      const v = (await vehicleApi.getMine(id)).data;
       setListing(v);
       setForm({
         make: v.make || '',
         model: v.model || '',
         trim: v.trim || '',
+        vin: v.vin || '',
         year: v.year || new Date().getFullYear(),
         priceAmountMajor: v.priceAmount ? String(v.priceAmount / 100) : '',
         priceCurrency: v.priceCurrency || 'KES',
@@ -79,6 +81,7 @@ export default function EditListing() {
         make: form.make.trim(),
         model: form.model.trim(),
         trim: form.trim.trim(),
+        vin: form.vin.trim(),
         year: Number(form.year),
         priceAmount: Math.round(Number(form.priceAmountMajor) * 100),
         priceCurrency: form.priceCurrency,
@@ -224,6 +227,13 @@ export default function EditListing() {
           <Field label="Model" value={form.model} onChange={update('model')} required />
           <Field label="Trim" value={form.trim} onChange={update('trim')} />
           <Field label="Year" type="number" value={form.year} onChange={update('year')} required />
+        </div>
+
+        <div>
+          <Field label="VIN or chassis number" value={form.vin} onChange={update('vin')} />
+          <p className="mt-1 text-xs text-zinc-500">
+            Buyers only see part of it. Changing it on a live listing sends the listing back for review.
+          </p>
         </div>
 
         <div className="grid grid-cols-3 gap-4">

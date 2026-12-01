@@ -18,8 +18,8 @@ import { Link } from 'react-router-dom';
 import { vehicleApi } from '../services/api';
 
 const MAX_BYTES = 100000;
-const SAMPLE = 'make,model,year,price,mileage,currency,condition,fuel,transmission,county,city,features,negotiable\n'
-  + 'Toyota,Land Cruiser Prado,2018,6500000,64000,KES,used,diesel,automatic,Nairobi,Westlands,Sunroof;Leather seats,yes\n';
+const SAMPLE = 'make,model,year,price,mileage,currency,vin,condition,fuel,transmission,county,city,features,negotiable\n'
+  + 'Toyota,Land Cruiser Prado,2018,6500000,64000,KES,JTEBU25J605012345,used,diesel,automatic,Nairobi,Westlands,Sunroof;Leather seats,yes\n';
 
 export default function SellerImport() {
   const fileRef = useRef(null);
@@ -92,7 +92,7 @@ export default function SellerImport() {
         <h2 className="text-lg font-bold text-graphite-900">Columns</h2>
         <p className="mt-2 text-sm text-graphite-700">
           Required: <code>make</code>, <code>model</code>, <code>year</code>, <code>price</code>, <code>mileage</code>.
-          Optional: <code>currency</code> (KES or USD), <code>trim</code>, <code>condition</code>, <code>body_type</code>, <code>fuel</code>,
+          Optional: <code>currency</code> (KES or USD), <code>trim</code>, <code>vin</code> (VIN or chassis number), <code>condition</code>, <code>body_type</code>, <code>fuel</code>,
           <code> transmission</code>, <code>county</code>, <code>city</code>, <code>description</code>, <code>features</code> (separate with ; ),
           <code> negotiable</code> (yes or no), <code>mileage_unit</code> (km or mi).
         </p>

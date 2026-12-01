@@ -1,8 +1,10 @@
 // =============================================================
 // FILE: frontend/src/pages/NewListing.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Create a new vehicle listing. On success, redirect to the
+//   Create a new vehicle listing (including an optional VIN or chassis
+//   number, checked by the server). On success, redirect to the
 //   edit page where photos can be uploaded.
 // =============================================================
 
@@ -14,6 +16,7 @@ const initialForm = {
   make: '',
   model: '',
   trim: '',
+  vin: '',
   year: new Date().getFullYear(),
   priceAmountMajor: '',
   priceCurrency: 'KES',
@@ -50,6 +53,7 @@ export default function NewListing() {
         make: form.make.trim(),
         model: form.model.trim(),
         trim: form.trim.trim(),
+        vin: form.vin.trim(),
         year: Number(form.year),
         priceAmount: Math.round(Number(form.priceAmountMajor) * 100),
         priceCurrency: form.priceCurrency,
@@ -92,6 +96,13 @@ export default function NewListing() {
           <Field label="Model" value={form.model} onChange={update('model')} required />
           <Field label="Trim (optional)" value={form.trim} onChange={update('trim')} />
           <Field label="Year" type="number" value={form.year} onChange={update('year')} required />
+        </div>
+
+        <div>
+          <Field label="VIN or chassis number (optional)" value={form.vin} onChange={update('vin')} />
+          <p className="mt-1 text-xs text-zinc-500">
+            A 17-character VIN or a chassis number such as GRX130-1234567. Buyers only see part of it. Listings with a VIN earn more trust.
+          </p>
         </div>
 
         <div className="grid grid-cols-3 gap-4">

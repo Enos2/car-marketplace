@@ -7,8 +7,8 @@
 //   Full vehicle page. Light theme. Right column is a white
 //   card with a shadow. Red primary CTA, black outline
 //   secondary. Price in black. Also shows a price-versus-market
-//   badge, a reserved/sold banner, a "Make an offer" box and similar
-//   vehicles.
+//   badge, a reserved/sold banner, a "Make an offer" box, the masked
+//   VIN (the full one is only shown to the seller) and similar vehicles.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -160,6 +160,7 @@ export default function VehicleDetail() {
               <Spec label="Make" value={vehicle.make} />
               <Spec label="Model" value={vehicle.model} />
               {vehicle.trim && <Spec label="Trim" value={vehicle.trim} />}
+              {vehicle.vinMasked && <Spec label="VIN / chassis" value={vehicle.vinMasked} />}
               <Spec label="Year" value={vehicle.year} />
               <Spec
                 label="Mileage"
