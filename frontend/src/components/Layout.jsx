@@ -9,7 +9,7 @@
 //     - Graphite header with the Rotavo logo, main navigation,
 //       a mobile menu, a notifications bell with unread count and
 //       an account menu (security, my data, messages, seller
-//       verification, notifications, sign out)
+//       verification, offers, notifications, sign out)
 //     - The page area is wrapped in an error boundary (a crash in one
 //       page never blanks the whole site) and a Suspense placeholder
 //       for lazy-loaded pages

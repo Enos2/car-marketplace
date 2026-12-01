@@ -6,12 +6,12 @@
 //   Notification settings at /notifications/preferences. Shows one
 //   switch per type the server allows to be muted (enquiries, messages,
 //   reviews, saved-search alerts, price drops, listing reminders, sold
-//   notices, outbid alerts, viewing updates). Security and account
-//   notices are not listed because they can never be switched off.
+//   notices, outbid alerts, price offers, viewing updates). Security and
+//   account notices are not listed because they can never be switched off.
 //   A separate switch turns on EMAIL copies of important alerts (saved
-//   search matches, price drops, outbid, enquiries, messages, viewings).
-//   It is off by default and only works with a verified email address;
-//   message and enquiry emails never contain the text itself.
+//   search matches, price drops, outbid, enquiries, messages, offers,
+//   viewings). It is off by default and only works with a verified email
+//   address; message, enquiry and offer emails never contain the text itself.
 //   Uses GET and PUT /api/notifications/preferences. The list of types
 //   comes from the server, so a new type appears without a code change
 //   (unknown types fall back to their raw name).
@@ -132,8 +132,8 @@ export default function NotificationPreferences() {
             <span>
               <span className="block text-sm font-semibold text-graphite-900">Also email me important alerts</span>
               <span className="block text-xs text-slate">
-                Saved search matches, price drops, outbid alerts, enquiries, messages and viewing updates. At most 8 emails an hour.
-                Messages and enquiries only tell you to open the site; the text is never put in the email.
+                Saved search matches, price drops, outbid alerts, enquiries, messages, offers and viewing updates. At most 8 emails an hour.
+                Messages, enquiries and offers only tell you to open the site; the text is never put in the email.
               </span>
             </span>
             <input

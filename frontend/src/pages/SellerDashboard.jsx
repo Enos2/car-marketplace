@@ -4,7 +4,7 @@
 // =============================================================
 // Purpose:
 //   Seller overview with quick stats and links to listings,
-//   inquiries, viewings, and availability.
+//   inquiries, offers, viewings, and availability.
 // =============================================================
 
 import { useEffect, useState } from 'react';
