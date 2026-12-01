@@ -10,8 +10,7 @@
 //   Rules (all enforced here, so they are easy to test):
 //     - Only these types can be emailed: saved-search matches, price
 //       drops, outbid alerts, new enquiries, new messages, price offers
-//       and offer updates, and viewing bookings or cancellations.
-//       Security and account notices are
+//       and offer updates, and viewing bookings or cancellations. Security and account notices are
 //       not emailed by this service (the auth code sends its own).
 //     - Muted types are never emailed.
 //     - Enquiry, message and offer emails never contain the text itself, only

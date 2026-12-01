@@ -1,13 +1,27 @@
 // =============================================================
 // FILE: frontend/src/pages/SignUp.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Registration form. Light theme. Password visibility toggle.
+//   Create a Rotavo Motors account as a buyer or a seller.
+//     - Clear role choice (buyer or seller). The administrator role
+//       can never be chosen here; the server ignores it.
+//     - Live password rules (10+ characters, upper, lower, number),
+//       matching the server validation.
+//     - A verification email is sent after sign-up; the site shows
+//       a banner until the address is confirmed.
 // =============================================================
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import AuthShell from '../components/AuthShell';
+import PasswordField, { isStrongPassword } from '../components/PasswordField';
+
+const ROLES = [
+  { value: 'buyer', title: 'I want to buy', text: 'Browse, save cars and book viewings.' },
+  { value: 'seller', title: 'I want to sell', text: 'List vehicles and manage enquiries.' },
+];
 
 export default function SignUp() {
   const { register } = useAuth();
@@ -18,7 +32,7 @@ export default function SignUp() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('buyer');
   const [phone, setPhone] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [agree, setAgree] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -26,6 +40,12 @@ export default function SignUp() {
     e.preventDefault();
     if (submitting) return;
     setError(null);
+
+    if (!isStrongPassword(password)) {
+      setError('Please choose a password that meets every rule below.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const user = await register({
@@ -37,8 +57,8 @@ export default function SignUp() {
       });
       navigate(user.role === 'seller' ? '/seller' : '/', { replace: true });
     } catch (err) {
-      const details = err.details
-        ? ` (${err.details.map((d) => d.message).join(', ')})`
+      const details = Array.isArray(err.details)
+        ? ` (${err.details.map((d) => d.message || d.msg).filter(Boolean).join(', ')})`
         : '';
       setError((err.message || 'Registration failed') + details);
     } finally {
@@ -46,120 +66,99 @@ export default function SignUp() {
     }
   }
 
-  const fieldClass =
-    'w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-brand-500';
-  const labelClass =
-    'block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2';
-
   return (
-    <div className="mx-auto max-w-md px-6 py-16">
-      <h1 className="text-3xl font-extrabold text-zinc-900">Create account</h1>
-      <p className="mt-2 text-sm text-zinc-500">
-        Buy, sell, or manage listings on Car Marketplace.
-      </p>
+    <AuthShell
+      title="Create your account"
+      subtitle="Buy, sell and manage vehicles on Rotavo Motors."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/signin" className="font-semibold text-brand-500 hover:text-brand-700">Sign in</Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <fieldset>
+          <legend className="label">What would you like to do?</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {ROLES.map((r) => (
+              <label
+                key={r.value}
+                className={`cursor-pointer rounded-xl border-2 p-3 transition-colors ${
+                  role === r.value ? 'border-brand-500 bg-brand-50' : 'border-zinc-200 bg-white hover:border-zinc-400'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="role"
+                  value={r.value}
+                  checked={role === r.value}
+                  onChange={() => setRole(r.value)}
+                  className="sr-only"
+                />
+                <span className="block text-sm font-bold text-graphite-900">{r.title}</span>
+                <span className="block mt-1 text-xs text-slate">{r.text}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
         <div>
-          <label htmlFor="name" className={labelClass}>Full name</label>
+          <label htmlFor="name" className="label">Full name</label>
           <input
-            id="name" type="text" required minLength={2}
-            value={name} onChange={(e) => setName(e.target.value)}
-            className={fieldClass}
+            id="name" type="text" required minLength={2} maxLength={120} autoComplete="name"
+            value={name} onChange={(e) => setName(e.target.value)} className="field"
           />
         </div>
 
         <div>
-          <label htmlFor="email" className={labelClass}>Email</label>
+          <label htmlFor="email" className="label">Email</label>
           <input
             id="email" type="email" required autoComplete="email"
-            value={email} onChange={(e) => setEmail(e.target.value)}
-            className={fieldClass}
+            value={email} onChange={(e) => setEmail(e.target.value)} className="field"
           />
         </div>
 
         <div>
-          <label htmlFor="phone" className={labelClass}>Phone (optional)</label>
+          <label htmlFor="phone" className="label">Phone (optional)</label>
           <input
-            id="phone" type="tel"
-            value={phone} onChange={(e) => setPhone(e.target.value)}
-            className={fieldClass}
+            id="phone" type="tel" autoComplete="tel" maxLength={32}
+            value={phone} onChange={(e) => setPhone(e.target.value)} className="field"
           />
+          <p className="field-hint">Only shared with a seller or buyer when you choose to.</p>
         </div>
 
-        <div>
-          <label htmlFor="password" className={labelClass}>Password (min 8 characters)</label>
-          <div className="relative">
-            <input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              required minLength={8}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={`${fieldClass} pr-12`}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 focus:outline-none"
-            >
-              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-            </button>
-          </div>
-        </div>
+        <PasswordField
+          id="password"
+          label="Password"
+          value={password}
+          onChange={setPassword}
+          autoComplete="new-password"
+          showRules
+        />
 
-        <div>
-          <label htmlFor="role" className={labelClass}>I want to</label>
-          <select
-            id="role" value={role} onChange={(e) => setRole(e.target.value)}
-            className={fieldClass}
-          >
-            <option value="buyer">Buy a vehicle</option>
-            <option value="seller">Sell vehicles</option>
-          </select>
-        </div>
+        <label className="flex items-start gap-3 text-sm text-graphite-700">
+          <input
+            type="checkbox"
+            required
+            checked={agree}
+            onChange={(e) => setAgree(e.target.checked)}
+            className="mt-1 h-4 w-4 accent-[#c93826]"
+          />
+          <span>
+            I agree to the{' '}
+            <Link to="/terms" className="font-semibold text-brand-500 underline">Terms</Link> and have read the{' '}
+            <Link to="/privacy" className="font-semibold text-brand-500 underline">Privacy notice</Link>.
+          </span>
+        </label>
 
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {error}
-          </div>
-        )}
+        {error && <div className="notice notice-error" role="alert">{error}</div>}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-full bg-brand-500 text-white py-3 text-sm font-semibold hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
+        <button type="submit" disabled={submitting || !agree} className="btn btn-primary w-full">
           {submitting ? 'Creating account…' : 'Create account'}
         </button>
       </form>
-
-      <p className="mt-6 text-sm text-zinc-500">
-        Already have an account?{' '}
-        <Link to="/signin" className="font-semibold text-brand-500 hover:text-brand-hover">
-          Sign in
-        </Link>
-      </p>
-    </div>
-  );
-}
-
-function EyeIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
-
-function EyeOffIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-6.5 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22" />
-      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
-    </svg>
+    </AuthShell>
   );
 }
 

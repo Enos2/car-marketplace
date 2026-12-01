@@ -8,9 +8,6 @@
 //   (create, update, delete, submit), image upload/delete, favourite
 //   toggle.
 //
-//   Own listings: GET /api/vehicles/mine?status=&page=&limit= returns
-//   the signed-in seller's own listings (all statuses except removed).
-//
 //   Compare: GET /api/vehicles/compare?ids=a,b,c takes 2 to 4 live
 //   listings and returns them in the order asked, any ids that are
 //   no longer available, and highlights (lowest price, lowest
@@ -790,5 +787,4 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/controllers/vehicleController.js
-// PROJECT: Rotavo Motors
 // =============================================================

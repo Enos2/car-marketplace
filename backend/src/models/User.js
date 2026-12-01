@@ -72,6 +72,8 @@ const userSchema = new Schema(
     // Notifications the user switched off (only non-security types can be listed)
     notificationPrefs: {
       muted: { type: [String], default: [] },
+      // Opt-in: also email important alerts (needs a verified email address)
+      emailAlerts: { type: Boolean, default: false },
     },
 
     // Seller viewing availability
