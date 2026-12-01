@@ -328,6 +328,14 @@ export const reviewApi = {
   reply: (id, reply) => api.post(`/reviews/${encodeURIComponent(id)}/reply`, { reply }).then((r) => r.data),
 };
 
+export const offerApi = {
+  create: (vehicleId, payload) => api.post(`/vehicles/${encodeURIComponent(vehicleId)}/offers`, payload).then((r) => r.data),
+  mine: (params = {}) => api.get('/offers/mine', { params }).then((r) => r.data),
+  received: (params = {}) => api.get('/offers/received', { params }).then((r) => r.data),
+  forVehicle: (vehicleId) => api.get(`/offers/for-vehicle/${encodeURIComponent(vehicleId)}`).then((r) => r.data),
+  respond: (id, payload) => api.post(`/offers/${encodeURIComponent(id)}/respond`, payload).then((r) => r.data),
+};
+
 export const messageApi = {
   threads: (params = {}) => api.get('/messages/threads', { params }).then((r) => r.data),
   unreadCount: () => api.get('/messages/unread-count').then((r) => r.data),

@@ -40,10 +40,12 @@ const EMAILABLE_TYPES = [
   'message.new',
   'viewing.booked',
   'viewing.cancelled',
+  'offer.new',
+  'offer.update',
 ];
 
 /** Types whose text is private: the email never repeats it. */
-const PRIVATE_TEXT_TYPES = new Set(['enquiry.new', 'message.new']);
+const PRIVATE_TEXT_TYPES = new Set(['enquiry.new', 'message.new', 'offer.new', 'offer.update']);
 
 const HOURLY_CAP = 8;
 

@@ -212,6 +212,14 @@ export default function Layout() {
                           Import listings (CSV)
                         </Link>
                       )}
+                      <Link role="menuitem" to="/offers" className="block px-4 py-2.5 text-sm hover:bg-ivory">
+                        My offers
+                      </Link>
+                      {isSeller && (
+                        <Link role="menuitem" to="/seller/offers" className="block px-4 py-2.5 text-sm hover:bg-ivory">
+                          Offers on my cars
+                        </Link>
+                      )}
                       <Link role="menuitem" to="/notifications" className="block px-4 py-2.5 text-sm hover:bg-ivory">
                         Notifications
                       </Link>

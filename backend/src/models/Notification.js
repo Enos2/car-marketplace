@@ -29,6 +29,8 @@ const TYPES = [
   'listing.renewed',
   'viewing.booked',
   'viewing.cancelled',
+  'offer.new',
+  'offer.update',
   'auction.outbid',
   'auction.won',
   'auction.ended',

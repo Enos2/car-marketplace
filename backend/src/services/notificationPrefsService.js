@@ -24,6 +24,8 @@ const MUTABLE_TYPES = [
   'auction.outbid',
   'viewing.booked',
   'viewing.cancelled',
+  'offer.new',
+  'offer.update',
 ];
 
 /** @returns {string[]} the cleaned, de-duplicated list; throws 400 on unknown or protected types */

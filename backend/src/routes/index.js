@@ -41,8 +41,11 @@ const accountRoutes = require('./accountRoutes');
 const seoRoutes = require('./seoRoutes');
 const messageRoutes = require('./messageRoutes');
 const reviewRoutes = require('./reviewRoutes');
+const offerRoutes = require('./offerRoutes');
 
 const { createInquiry } = require('../controllers/inquiryController');
+const { createOffer } = require('../controllers/offerController');
+const { createRules: createOfferRules } = require('../validators/offerValidators');
 const { getViewingSlots, createViewing } = require('../controllers/viewingController');
 
 const { createRules } = require('../validators/inquiryValidators');
@@ -50,7 +53,7 @@ const { createViewingRules, slotQueryRules } = require('../validators/viewingVal
 
 const validate = require('../middleware/validate');
 const { requireAuth } = require('../middleware/auth');
-const { inquiryLimiter, bookingLimiter } = require('../middleware/rateLimiters');
+const { inquiryLimiter, bookingLimiter, offerLimiter } = require('../middleware/rateLimiters');
 
 const router = express.Router();
 
@@ -96,6 +99,7 @@ router.use('/account', accountRoutes);
 router.use('/seo', seoRoutes);
 router.use('/messages', messageRoutes);
 router.use('/reviews', reviewRoutes);
+router.use('/offers', offerRoutes);
 
 // Seller sub-routes before generic /:id
 router.use('/sellers/me', sellerViewingRoutes);
@@ -103,6 +107,7 @@ router.use('/sellers', sellerRoutes);
 
 // Nested actions
 router.post('/vehicles/:vehicleId/inquiries', inquiryLimiter, createRules, validate, createInquiry);
+router.post('/vehicles/:vehicleId/offers', requireAuth, offerLimiter, createOfferRules, validate, createOffer);
 router.get('/vehicles/:id/viewing-slots', slotQueryRules, validate, getViewingSlots);
 router.post('/vehicles/:id/viewings', requireAuth, bookingLimiter, createViewingRules, validate, createViewing);
 

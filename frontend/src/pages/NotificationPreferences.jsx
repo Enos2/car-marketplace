@@ -31,6 +31,8 @@ const LABELS = {
   'listing.expiring': ['Listing reminders', 'One of your listings is about to expire.'],
   'listing.sold': ['Sold notices', 'A car you saved has been sold.'],
   'auction.outbid': ['Outbid alerts', 'Someone bids higher than you in an auction.'],
+  'offer.new': ['New offers', 'A buyer makes a price offer on your car.'],
+  'offer.update': ['Offer updates', 'An offer you made or received is answered or expires.'],
   'viewing.booked': ['Viewing bookings', 'A viewing is booked or changed.'],
   'viewing.cancelled': ['Viewing cancellations', 'A viewing is cancelled.'],
 };
