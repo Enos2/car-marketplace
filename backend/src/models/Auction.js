@@ -1,5 +1,6 @@
 // =============================================================
 // FILE: backend/src/models/Auction.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   A vehicle submitted for auction. Tracked independently from
@@ -9,6 +10,10 @@
 // Lifecycle:
 //   draft → pending (submitted) → live → ended → settled
 //                              ↘ rejected / cancelled
+//
+// Bids are accepted through one atomic conditional update on this
+// document (see auctionController.placeBid), so currentBidMinor and
+// currentBidder are always the source of truth for the leader.
 // =============================================================
 
 'use strict';
@@ -52,7 +57,7 @@ const auctionSchema = new Schema(
     currency: { type: String, enum: ['KES', 'USD'], default: 'KES', required: true },
     startingBidMinor: { type: Number, required: true, min: 0 },
     reserveMinor: { type: Number, required: true, min: 0 }, // hidden
-    minIncrementMinor: { type: Number, required: true, min: 0, default: 1000000 }, // 10k KES default
+    minIncrementMinor: { type: Number, required: true, min: 1, default: 1000000 }, // 10k KES default
     buyNowMinor: { type: Number, min: 0 }, // optional
 
     // Schedule
@@ -66,6 +71,9 @@ const auctionSchema = new Schema(
     currentBidMinor: { type: Number, default: 0, min: 0 },
     currentBidder: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     bidCount: { type: Number, default: 0 },
+
+    // Anti-sniping: how many times the end time was extended by late bids.
+    extensionCount: { type: Number, default: 0, min: 0 },
 
     // Winner after end
     winner: { type: Schema.Types.ObjectId, ref: 'User', default: null },
@@ -87,6 +95,7 @@ const auctionSchema = new Schema(
 auctionSchema.index({ status: 1, endsAt: 1 });
 auctionSchema.index({ status: 1, startsAt: 1 });
 auctionSchema.index({ seller: 1, createdAt: -1 });
+auctionSchema.index({ vehicle: 1, status: 1 });
 
 auctionSchema.pre(/^find/, function excludeDeleted() {
   if (!this.getOptions().includeDeleted) {

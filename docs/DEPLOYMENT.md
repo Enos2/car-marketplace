@@ -183,6 +183,5 @@ Tick every line before you tell anyone the site is live.
 <!--
 =============================================================
 END OF FILE: docs/DEPLOYMENT.md
-PROJECT: Rotavo Motors
 =============================================================
 -->
