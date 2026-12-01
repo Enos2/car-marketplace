@@ -128,6 +128,17 @@ test('CSV import reads a vin column and reports a bad one on its row', () => {
   assert.deepEqual(rows[3].errors, []);
 });
 
+test('GET /api/vehicles/mine/:id needs a sign-in (full VIN is never public)', async () => {
+  const app = require('../src/app');
+  const server = await new Promise((resolve) => { const sv = app.listen(0, '127.0.0.1', () => resolve(sv)); });
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/api/vehicles/mine/64b000000000000000000001`);
+    assert.equal(res.status, 401);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 // =============================================================
 // END OF FILE: backend/tests/vin.test.js
 // PROJECT: Rotavo Motors

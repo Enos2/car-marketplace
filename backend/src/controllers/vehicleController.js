@@ -18,6 +18,9 @@
 //   live listings ranked by how alike they are (make, model, body
 //   type, price, year, fuel, county), same currency only.
 //
+//   Own listing: GET /api/vehicles/mine/:id returns the seller's own
+//   listing in any status (drafts too) with the full VIN, for the edit page.
+//
 //   VIN: sellers may add a VIN or chassis number (validated by
 //   vinService). Public responses only carry vinMasked; the full value
 //   is for the seller and moderators. Changing it re-opens review.
@@ -231,6 +234,19 @@ const listMyVehicles = asyncHandler(async (req, res) => {
     Vehicle.countDocuments(filter),
   ]);
   res.json(paginatedResponse(items.map(forOwner), total, p));
+});
+
+/**
+ * GET /api/vehicles/mine/:id : one of the signed-in seller's own listings in any
+ * status (drafts included), with the full VIN. Admins may open any listing.
+ */
+const getMyVehicle = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
+  const vehicle = await Vehicle.findById(id);
+  if (!vehicle) throw ApiError.notFound('Vehicle not found');
+  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  res.json({ data: forOwner(vehicle) });
 });
 
 // ---------- public reads -------------------------------------
@@ -772,6 +788,7 @@ const toggleFavorite = asyncHandler(async (req, res) => {
 
 module.exports = {
   listMyVehicles,
+  getMyVehicle,
   listVehicles,
   compareVehicles,
   getSimilarVehicles,

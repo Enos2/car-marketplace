@@ -302,6 +302,7 @@ export const vehicleApi = {
   createInquiry: (vehicleId, payload) =>
     api.post(`/vehicles/${vehicleId}/inquiries`, payload).then((r) => r.data),
   mine: (params = {}) => api.get('/vehicles/mine', { params }).then((r) => r.data),
+  getMine: (id) => api.get(`/vehicles/mine/${id}`).then((r) => r.data),
   compare: (idsCsv) => api.get('/vehicles/compare', { params: { ids: idsCsv } }).then((r) => r.data),
   importCsv: (csv, dryRun) => api.post('/vehicles/import', { csv, dryRun: !!dryRun }).then((r) => r.data),
   similar: (id) => api.get(`/vehicles/${id}/similar`).then((r) => r.data),

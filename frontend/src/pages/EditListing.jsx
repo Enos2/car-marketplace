@@ -14,7 +14,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import api from '../services/api';
+import api, { vehicleApi } from '../services/api';
 
 export default function EditListing() {
   const { id } = useParams();
@@ -35,8 +35,8 @@ export default function EditListing() {
   async function load() {
     setLoading(true);
     try {
-      const r = await api.get(`/vehicles/${id}`);
-      const v = r.data.data;
+      // The seller's own copy: works for drafts and carries the full VIN.
+      const v = (await vehicleApi.getMine(id)).data;
       setListing(v);
       setForm({
         make: v.make || '',
