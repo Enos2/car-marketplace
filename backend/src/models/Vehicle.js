@@ -7,7 +7,8 @@
 //   additions: per-image thumbnail URL, content hash and perceptual
 //   hash (used to flag the same photo reused across sellers), and
 //   a flags block that moderators can see (duplicate photos plus an
-//   advisory risk score and the reasons behind it).
+//   advisory risk score and the reasons behind it). Also a VIN or
+//   chassis number (see services/vinService.js).
 // =============================================================
 
 'use strict';
@@ -58,6 +59,8 @@ const vehicleSchema = new Schema(
     make: { type: String, required: true, trim: true, index: true },
     model: { type: String, required: true, trim: true, index: true },
     trim: { type: String, trim: true, default: '' },
+    // VIN (17 characters) or chassis number; normalised by services/vinService.js
+    vin: { type: String, trim: true, uppercase: true, default: '', maxlength: 20 },
     year: {
       type: Number,
       required: true,
@@ -163,6 +166,7 @@ vehicleSchema.index({
 });
 
 vehicleSchema.index({ 'images.phash': 1 });
+vehicleSchema.index({ vin: 1 }, { partialFilterExpression: { vin: { $gt: '' } } });
 vehicleSchema.index({ status: 1, publishedAt: -1 });
 vehicleSchema.index({ status: 1, expiresAt: 1 });
 vehicleSchema.index({ status: 1, featured: 1, publishedAt: -1 });

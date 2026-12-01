@@ -18,6 +18,10 @@
 //   live listings ranked by how alike they are (make, model, body
 //   type, price, year, fuel, county), same currency only.
 //
+//   VIN: sellers may add a VIN or chassis number (validated by
+//   vinService). Public responses only carry vinMasked; the full value
+//   is for the seller and moderators. Changing it re-opens review.
+//
 //   Alerts and risk: lowering the price of a live listing alerts the
 //   buyers who favourited it. Submitting a listing for review stores
 //   an advisory risk score for moderators (listingRiskService).
@@ -58,6 +62,7 @@ const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const imageService = require('../services/imageService');
 const { notifyPriceDrop } = require('../services/alertService');
 const { assessAndStore } = require('../services/listingRiskService');
+const vinService = require('../services/vinService');
 
 const COMPARE_MIN = 2;
 const COMPARE_MAX = 4;
@@ -65,7 +70,7 @@ const MILES_TO_KM = 1.609344;
 
 // ---------- field policy -------------------------------------
 const WRITABLE_FIELDS = [
-  'make', 'model', 'trim', 'year',
+  'make', 'model', 'trim', 'vin', 'year',
   'priceAmount', 'priceCurrency', 'negotiable',
   'mileage', 'mileageUnit',
   'condition', 'bodyType', 'fuelType', 'transmission',
@@ -74,7 +79,7 @@ const WRITABLE_FIELDS = [
 
 // Changing any of these on a live listing requires a fresh review.
 const MATERIAL_FIELDS = [
-  'make', 'model', 'trim', 'year', 'mileage', 'mileageUnit',
+  'make', 'model', 'trim', 'vin', 'year', 'mileage', 'mileageUnit',
   'condition', 'bodyType', 'fuelType', 'transmission',
   'description', 'features',
 ];
@@ -89,6 +94,7 @@ function pickWritable(body) {
       out[field] = body[field];
     }
   }
+  if ('vin' in out) out.vin = vinService.cleanVin(out.vin);
   if (out.location && typeof out.location === 'object') {
     out.location = {
       country: out.location.country,
@@ -177,6 +183,9 @@ function toPublic(vehicle) {
   const v = { ...vehicle };
   delete v.flags;
   delete v.moderation;
+  // The public only sees a masked VIN, so nobody can copy it into a fake listing.
+  if (v.vin) v.vinMasked = vinService.mask(v.vin);
+  delete v.vin;
   if (Array.isArray(v.images)) {
     v.images = v.images.map((img) => {
       const { sha256, phash, storageKey, ...rest } = img; // eslint-disable-line no-unused-vars
