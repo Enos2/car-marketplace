@@ -367,6 +367,9 @@ export const adminApi = {
   reviews: (params = {}) => api.get('/admin/reviews', { params }).then((r) => r.data),
   moderateReview: (id, action, reason) =>
     api.patch(`/admin/reviews/${encodeURIComponent(id)}`, { action, reason }).then((r) => r.data),
+  offers: (params = {}) => api.get('/admin/offers', { params }).then((r) => r.data),
+  cancelOffer: (id, reason) =>
+    api.post(`/admin/offers/${encodeURIComponent(id)}/cancel`, { reason }).then((r) => r.data),
 };
 
 export const exchangeApi = {
