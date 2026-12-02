@@ -1,353 +1,255 @@
 // =============================================================
-// FILE: frontend/src/services/api.js
+// FILE: backend/src/services/api.js
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   The single axios client for every Rotavo Motors API call.
-//   Components never call fetch/axios directly.
+//   The single, hardened HTTP client for every call the SERVER makes to
+//   an outside service (exchange rates today; payment, SMS and email
+//   providers next). Server code never calls fetch() directly.
+//   (The browser has its own client in frontend/src/services/api.js.)
 //
-//   Security behaviour handled here, so pages do not have to:
-//     1. CSRF: before any POST/PUT/PATCH/DELETE the client makes
-//        sure it holds a CSRF token (GET /auth/csrf) and sends it
-//        in the X-CSRF-Token header. If the server says the token
-//        is stale (CSRF_INVALID) it fetches a new one and retries
-//        the request once.
-//     2. Silent session refresh: the access cookie lives for about
-//        15 minutes. When a request fails with 401, the client calls
-//        POST /auth/refresh once (shared by all requests that fail
-//        at the same moment) and retries the original request.
-//     3. If the session cannot be renewed, a "rm:session-expired"
-//        browser event is fired so AuthContext can sign the user out.
-//     4. Errors are normalised to { status, code, message, details }.
+//   Protections, so each integration does not have to re-invent them:
+//     - Only https:// (plain http only when allowInsecure is set, for tests).
+//     - Only hosts on the client's allowlist (default: the base URL's host).
+//     - No credentials inside the URL.
+//     - Private, loopback and link-local addresses are refused (SSRF guard),
+//       checked on the address the host name really resolves to.
+//     - Redirects are never followed; a 3xx answer is an error.
+//     - A timeout on every call and a cap on the response size.
+//     - Safe retries with backoff: only idempotent calls (GET, HEAD, PUT,
+//       DELETE) or calls marked { idempotent: true }, only on network
+//       errors, 429 and 502/503/504.
+//     - Failures become ApiError 502 UPSTREAM_ERROR (504 UPSTREAM_TIMEOUT)
+//       with a generic message. The provider's body is never sent to users.
 //
-//   Tokens are kept in memory only (never localStorage), so they
-//   cannot be read by injected scripts after a page reload.
+//   Usage:
+//     const client = createClient({ baseUrl: 'https://api.example.com' });
+//     const { data } = await client.get('/rates', { query: { base: 'USD' } });
+//     await client.post('/charge', { json: { amount: 100 }, idempotent: true });
+//
+//   Test seams: fetchImpl, lookup, sleep.
 // =============================================================
 
-import axios from 'axios';
+'use strict';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const dns = require('node:dns').promises;
+const net = require('node:net');
+const ApiError = require('../utils/ApiError');
 
-const SAFE_METHODS = new Set(['get', 'head', 'options']);
+const DEFAULTS = {
+  timeoutMs: 8000,
+  maxBytes: 1024 * 1024,
+  retries: 2,
+  backoffMs: 200,
+};
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'PUT', 'DELETE']);
+const RETRY_STATUSES = new Set([429, 502, 503, 504]);
 
-// Endpoints that must never trigger an automatic session refresh.
-const NO_REFRESH_PATHS = [
-  '/auth/login',
-  '/auth/login/mfa',
-  '/auth/register',
-  '/auth/refresh',
-  '/auth/csrf',
-  '/auth/logout',
-  '/auth/forgot-password',
-  '/auth/reset-password',
-  '/auth/verify-email',
-];
-
-const api = axios.create({
-  baseURL: API_BASE,
-  withCredentials: true,
-  timeout: 15000,
-  headers: { 'Content-Type': 'application/json' },
-});
-
-// A bare client for the CSRF fetch, so it can never loop through the interceptors.
-const bare = axios.create({
-  baseURL: API_BASE,
-  withCredentials: true,
-  timeout: 15000,
-});
-
-// ---------- CSRF token (memory only) ---------------------------
-let csrfToken = null;
-let csrfPromise = null;
-
-export function setCsrfToken(token) {
-  csrfToken = typeof token === 'string' && token ? token : null;
-}
-
-export function clearCsrfToken() {
-  csrfToken = null;
-  csrfPromise = null;
-}
-
-async function ensureCsrfToken() {
-  if (csrfToken) return csrfToken;
-  if (!csrfPromise) {
-    csrfPromise = bare
-      .get('/auth/csrf')
-      .then((res) => {
-        setCsrfToken(res.data && res.data.csrfToken);
-        return csrfToken;
-      })
-      .finally(() => {
-        csrfPromise = null;
-      });
+/** True for addresses that must never be reached from the server. */
+function isPrivateAddress(address) {
+  const ip = String(address || '').toLowerCase();
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split('.').map(Number);
+    return (
+      a === 0 || a === 10 || a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) || // carrier-grade NAT
+      (a === 169 && b === 254) || // link-local, cloud metadata
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      a >= 224 // multicast and reserved
+    );
   }
-  return csrfPromise;
-}
-
-// ---------- session refresh (single flight) --------------------
-let refreshPromise = null;
-
-function refreshSession() {
-  if (!refreshPromise) {
-    refreshPromise = api
-      .post('/auth/refresh', null, { skipAuthRefresh: true })
-      .then((res) => {
-        if (res.data && res.data.csrfToken) setCsrfToken(res.data.csrfToken);
-        return res.data;
-      })
-      .finally(() => {
-        refreshPromise = null;
-      });
+  if (net.isIPv6(ip)) {
+    if (ip === '::' || ip === '::1') return true;
+    const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateAddress(mapped[1]);
+    return /^(fc|fd|fe[89ab])/.test(ip) || ip.startsWith('ff');
   }
-  return refreshPromise;
+  return true; // not an IP at all: treat as unsafe
 }
 
-function announceSessionExpired(code) {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('rm:session-expired', { detail: { code } }));
-  }
+function upstream(message, code = 'UPSTREAM_ERROR', status = 502) {
+  return new ApiError(status, message).withCode(code);
 }
 
-function sleep(ms) {
+function defaultSleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function pathOf(config) {
-  const url = String((config && config.url) || '');
-  return url.split('?')[0];
+/** Read a response body, refusing anything bigger than maxBytes. */
+async function readLimited(res, maxBytes) {
+  const declared = Number(res.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw upstream('The service sent too much data', 'UPSTREAM_TOO_LARGE');
+  }
+  if (!res.body || typeof res.body.getReader !== 'function') {
+    const text = await res.text();
+    if (Buffer.byteLength(text) > maxBytes) throw upstream('The service sent too much data', 'UPSTREAM_TOO_LARGE');
+    return text;
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch { /* already closed */ }
+      throw upstream('The service sent too much data', 'UPSTREAM_TOO_LARGE');
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString('utf8');
 }
 
-/** True when the value already went through normalise() (a retried request fails this way). */
-function isNormalised(value) {
-  return !!value && typeof value === 'object' && !value.response && !value.config && typeof value.status === 'number' && 'message' in value;
-}
+/**
+ * @param {{ baseUrl: string, allowedHosts?: string[], headers?: object, timeoutMs?: number,
+ *           maxBytes?: number, retries?: number, backoffMs?: number, allowInsecure?: boolean,
+ *           allowPrivate?: boolean, fetchImpl?: Function, lookup?: Function, sleep?: Function }} options
+ */
+function createClient(options = {}) {
+  const {
+    baseUrl,
+    headers: baseHeaders = {},
+    timeoutMs = DEFAULTS.timeoutMs,
+    maxBytes = DEFAULTS.maxBytes,
+    retries: defaultRetries = DEFAULTS.retries,
+    backoffMs = DEFAULTS.backoffMs,
+    allowInsecure = false,
+    allowPrivate = false,
+    fetchImpl = (...args) => fetch(...args),
+    lookup = (host) => dns.lookup(host, { all: true }),
+    sleep = defaultSleep,
+  } = options;
 
-function normalise(error) {
-  if (isNormalised(error)) return error;
-  const status = error && error.response ? error.response.status : 0;
-  const data = error && error.response ? error.response.data : null;
+  if (!baseUrl) throw new Error('createClient needs a baseUrl');
+  const base = new URL(baseUrl);
+  const allowedHosts = new Set((options.allowedHosts && options.allowedHosts.length ? options.allowedHosts : [base.hostname]).map((h) => h.toLowerCase()));
+
+  /** Build and vet the final URL. Throws ApiError 502 when it is not allowed. */
+  function buildUrl(path, query) {
+    const url = new URL(String(path || ''), base.href.endsWith('/') ? base.href : `${base.href}/`);
+    if (url.protocol !== 'https:' && !(allowInsecure && url.protocol === 'http:')) {
+      throw upstream('Blocked: only https is allowed', 'UPSTREAM_BLOCKED');
+    }
+    if (url.username || url.password) throw upstream('Blocked: credentials in URL', 'UPSTREAM_BLOCKED');
+    if (!allowedHosts.has(url.hostname.toLowerCase())) throw upstream('Blocked: host not allowed', 'UPSTREAM_BLOCKED');
+    for (const [k, v] of Object.entries(query || {})) {
+      if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
+    }
+    return url;
+  }
+
+  async function assertPublicHost(hostname) {
+    if (allowPrivate) return;
+    if (net.isIP(hostname)) {
+      if (isPrivateAddress(hostname)) throw upstream('Blocked: private address', 'UPSTREAM_BLOCKED');
+      return;
+    }
+    let addresses;
+    try {
+      addresses = await lookup(hostname);
+    } catch {
+      throw upstream('The service could not be reached');
+    }
+    const list = Array.isArray(addresses) ? addresses : [addresses];
+    if (list.length === 0 || list.some((a) => isPrivateAddress(a && a.address))) {
+      throw upstream('Blocked: private address', 'UPSTREAM_BLOCKED');
+    }
+  }
+
+  async function once(method, url, init) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetchImpl(url.href, { ...init, method, redirect: 'manual', signal: controller.signal });
+      const text = await readLimited(res, maxBytes);
+      return { res, text };
+    } catch (err) {
+      if (err && err.isApiError) throw err;
+      if (err && (err.name === 'AbortError' || controller.signal.aborted)) {
+        throw upstream('The service took too long to answer', 'UPSTREAM_TIMEOUT', 504);
+      }
+      const e = upstream('The service could not be reached');
+      e.retryable = true;
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * @param {string} method
+   * @param {string} path relative to baseUrl
+   * @param {{ query?: object, json?: any, headers?: object, retries?: number, idempotent?: boolean }} [opts]
+   * @returns {Promise<{ status: number, data: any, headers: Headers }>}
+   */
+  async function request(method, path, opts = {}) {
+    const verb = String(method).toUpperCase();
+    const url = buildUrl(path, opts.query);
+    await assertPublicHost(url.hostname);
+
+    const headers = { Accept: 'application/json', ...baseHeaders, ...(opts.headers || {}) };
+    const init = { headers };
+    if (opts.json !== undefined) {
+      init.body = JSON.stringify(opts.json);
+      headers['Content-Type'] = 'application/json';
+    }
+
+    const canRetry = IDEMPOTENT_METHODS.has(verb) || opts.idempotent === true;
+    const maxRetries = canRetry ? (opts.retries ?? defaultRetries) : 0;
+
+    for (let attempt = 0; ; attempt += 1) {
+      let outcome;
+      try {
+        outcome = await once(verb, url, init);
+      } catch (err) {
+        if (err.retryable && attempt < maxRetries) {
+          await sleep(backoffMs * 2 ** attempt);
+          continue;
+        }
+        throw err;
+      }
+
+      const { res, text } = outcome;
+      if (res.status >= 300 && res.status < 400) {
+        throw upstream('The service tried to redirect the request', 'UPSTREAM_REDIRECT');
+      }
+      if (RETRY_STATUSES.has(res.status) && attempt < maxRetries) {
+        await sleep(backoffMs * 2 ** attempt);
+        continue;
+      }
+      if (res.status >= 400) {
+        const e = upstream(res.status >= 500 || res.status === 429 ? 'The service is unavailable' : 'The service refused the request');
+        e.upstreamStatus = res.status; // for logs and callers; never sent to the browser
+        throw e;
+      }
+
+      let data = null;
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw upstream('The service sent an unreadable answer', 'UPSTREAM_BAD_RESPONSE');
+        }
+      }
+      return { status: res.status, data, headers: res.headers };
+    }
+  }
+
   return {
-    status: status || 0,
-    code: (data && data.code) || null,
-    message:
-      (data && data.error) ||
-      (error && error.code === 'ECONNABORTED' ? 'The request timed out. Please try again.' : null) ||
-      (status === 0 ? 'Could not reach the server. Check your connection.' : null) ||
-      (error && error.message) ||
-      'Something went wrong. Please try again.',
-    details: (data && data.details) || null,
+    request,
+    get: (path, opts) => request('GET', path, opts),
+    post: (path, opts) => request('POST', path, opts),
+    put: (path, opts) => request('PUT', path, opts),
+    del: (path, opts) => request('DELETE', path, opts),
   };
 }
 
-// ---------- request: attach CSRF token -------------------------
-api.interceptors.request.use(async (config) => {
-  const method = String(config.method || 'get').toLowerCase();
-  if (!SAFE_METHODS.has(method)) {
-    const token = await ensureCsrfToken();
-    if (token) config.headers['X-CSRF-Token'] = token;
-  }
-  return config;
-});
-
-// ---------- response: CSRF retry, session refresh, errors ------
-api.interceptors.response.use(
-  (res) => res,
-  async (error) => {
-    const config = error && error.config;
-    const status = error && error.response ? error.response.status : 0;
-    const code = error && error.response && error.response.data ? error.response.data.code : null;
-
-    if (config) {
-      // 1. Stale CSRF token: fetch a fresh one and try once more.
-      if (status === 403 && code === 'CSRF_INVALID' && !config._csrfRetried) {
-        config._csrfRetried = true;
-        clearCsrfToken();
-        try {
-          return await api.request(config);
-        } catch (retryError) {
-          return Promise.reject(normalise(retryError));
-        }
-      }
-
-      // 2. Expired access cookie: refresh the session and retry once.
-      const canRefresh =
-        status === 401 &&
-        !config._authRetried &&
-        !config.skipAuthRefresh &&
-        !NO_REFRESH_PATHS.some((p) => pathOf(config).endsWith(p));
-
-      if (canRefresh) {
-        config._authRetried = true;
-
-        let renewed = true;
-        try {
-          await refreshSession();
-        } catch (refreshError) {
-          renewed = false;
-          const failure = normalise(refreshError);
-
-          // Another tab refreshed at the same moment: wait briefly and retry.
-          if (failure.code === 'REFRESH_RACE') {
-            await sleep(600);
-            try {
-              return await api.request(config);
-            } catch (retryError) {
-              return Promise.reject(normalise(retryError));
-            }
-          }
-
-          // Only a refused refresh means the session is really over.
-          if (failure.status === 401) announceSessionExpired(failure.code);
-          return Promise.reject(failure);
-        }
-
-        if (renewed) {
-          try {
-            return await api.request(config);
-          } catch (retryError) {
-            return Promise.reject(normalise(retryError));
-          }
-        }
-      }
-    }
-
-    return Promise.reject(normalise(error));
-  }
-);
-
-export default api;
-
-// ---------- API groups -----------------------------------------
-export const authApi = {
-  me: () => api.get('/auth/me').then((r) => r.data),
-
-  login: (email, password) =>
-    api.post('/auth/login', { email, password }).then((r) => {
-      if (r.data && r.data.csrfToken) setCsrfToken(r.data.csrfToken);
-      return r.data;
-    }),
-
-  loginMfa: (challengeToken, code) =>
-    api.post('/auth/login/mfa', { challengeToken, code }).then((r) => {
-      if (r.data && r.data.csrfToken) setCsrfToken(r.data.csrfToken);
-      return r.data;
-    }),
-
-  register: (payload) =>
-    api.post('/auth/register', payload).then((r) => {
-      if (r.data && r.data.csrfToken) setCsrfToken(r.data.csrfToken);
-      return r.data;
-    }),
-
-  refresh: () => refreshSession(),
-
-  logout: () =>
-    api
-      .post('/auth/logout', null, { skipAuthRefresh: true })
-      .then((r) => r.data)
-      .finally(() => clearCsrfToken()),
-
-  logoutAll: () =>
-    api.post('/auth/logout-all').then((r) => {
-      clearCsrfToken();
-      return r.data;
-    }),
-
-  forgotPassword: (email) => api.post('/auth/forgot-password', { email }).then((r) => r.data),
-
-  resetPassword: (token, password) =>
-    api.post('/auth/reset-password', { token, password }).then((r) => {
-      clearCsrfToken();
-      return r.data;
-    }),
-
-  verifyEmail: (token) => api.post('/auth/verify-email', { token }).then((r) => r.data),
-  resendVerification: () => api.post('/auth/resend-verification').then((r) => r.data),
-
-  changePassword: (currentPassword, newPassword) =>
-    api.post('/auth/change-password', { currentPassword, newPassword }).then((r) => {
-      if (r.data && r.data.csrfToken) setCsrfToken(r.data.csrfToken);
-      return r.data;
-    }),
-
-  sessions: () => api.get('/auth/sessions').then((r) => r.data),
-  revokeSession: (id) => api.delete(`/auth/sessions/${encodeURIComponent(id)}`).then((r) => r.data),
-
-  mfaSetup: (password) => api.post('/auth/mfa/setup', { password }).then((r) => r.data),
-  mfaEnable: (code) => api.post('/auth/mfa/enable', { code }).then((r) => r.data),
-  mfaDisable: (password, code) => api.post('/auth/mfa/disable', { password, code }).then((r) => r.data),
-  mfaBackupCodes: (password, code) =>
-    api.post('/auth/mfa/backup-codes', { password, code }).then((r) => r.data),
-};
-
-export const notificationApi = {
-  list: (params = {}) => api.get('/notifications', { params }).then((r) => r.data),
-  unreadCount: () => api.get('/notifications/unread-count').then((r) => r.data),
-  markRead: (id) => api.patch(`/notifications/${encodeURIComponent(id)}/read`).then((r) => r.data),
-  markAllRead: () => api.post('/notifications/read-all').then((r) => r.data),
-};
-
-export const vehicleApi = {
-  list: (params = {}) => api.get('/vehicles', { params }).then((r) => r.data),
-  get: (id) => api.get(`/vehicles/${id}`).then((r) => r.data),
-  create: (payload) => api.post('/vehicles', payload).then((r) => r.data),
-  update: (id, payload) => api.patch(`/vehicles/${id}`, payload).then((r) => r.data),
-  remove: (id) => api.delete(`/vehicles/${id}`).then((r) => r.data),
-  submit: (id) => api.post(`/vehicles/${id}/submit`).then((r) => r.data),
-  toggleFavorite: (id) => api.post(`/vehicles/${id}/favorite`).then((r) => r.data),
-  createInquiry: (vehicleId, payload) =>
-    api.post(`/vehicles/${vehicleId}/inquiries`, payload).then((r) => r.data),
-  mine: (params = {}) => api.get('/vehicles/mine', { params }).then((r) => r.data),
-  compare: (idsCsv) => api.get('/vehicles/compare', { params: { ids: idsCsv } }).then((r) => r.data),
-  similar: (id) => api.get(`/vehicles/${id}/similar`).then((r) => r.data),
-  market: (id) => api.get(`/vehicles/${id}/market`).then((r) => r.data),
-  priceHistory: (id) => api.get(`/vehicles/${id}/price-history`).then((r) => r.data),
-};
-
-export const sellerApi = {
-  bySlug: (slug) => api.get(`/sellers/by-slug/${encodeURIComponent(slug)}`).then((r) => r.data),
-  vehicles: (id, params = {}) => api.get(`/sellers/${encodeURIComponent(id)}/vehicles`, { params }).then((r) => r.data),
-};
-
-export const messageApi = {
-  threads: (params = {}) => api.get('/messages/threads', { params }).then((r) => r.data),
-  unreadCount: () => api.get('/messages/unread-count').then((r) => r.data),
-  thread: (id) => api.get(`/messages/threads/${encodeURIComponent(id)}`).then((r) => r.data),
-  send: (id, body) => api.post(`/messages/threads/${encodeURIComponent(id)}`, { body }).then((r) => r.data),
-  blocks: () => api.get('/messages/blocks').then((r) => r.data),
-  block: (userId) => api.post(`/messages/blocks/${encodeURIComponent(userId)}`).then((r) => r.data),
-  unblock: (userId) => api.delete(`/messages/blocks/${encodeURIComponent(userId)}`).then((r) => r.data),
-};
-
-export const verificationApi = {
-  mine: () => api.get('/sellers/me/verification').then((r) => r.data),
-  submit: (payload) => api.post('/sellers/me/verification', payload).then((r) => r.data),
-};
-
-export const saleApi = {
-  // action: 'reserve' | 'unreserve' | 'sold'
-  set: (vehicleId, action) => api.post(`/vehicles/${vehicleId}/sale`, { action }).then((r) => r.data),
-  renew: (vehicleId) => api.post(`/vehicles/${vehicleId}/renew`).then((r) => r.data),
-};
-
-export const adminApi = {
-  analytics: (days = 30) => api.get('/admin/analytics', { params: { days } }).then((r) => r.data),
-  verifications: (params = {}) => api.get('/admin/verifications', { params }).then((r) => r.data),
-  verification: (userId) => api.get(`/admin/verifications/${encodeURIComponent(userId)}`).then((r) => r.data),
-  reviewVerification: (userId, payload) =>
-    api.patch(`/admin/verifications/${encodeURIComponent(userId)}`, payload).then((r) => r.data),
-  reviews: (params = {}) => api.get('/admin/reviews', { params }).then((r) => r.data),
-  moderateReview: (id, action, reason) =>
-    api.patch(`/admin/reviews/${encodeURIComponent(id)}`, { action, reason }).then((r) => r.data),
-};
-
-export const exchangeApi = {
-  rate: () => api.get('/exchange/rate').then((r) => r.data),
-};
+module.exports = { createClient, isPrivateAddress, DEFAULTS };
 
 // =============================================================
-// END OF FILE: frontend/src/services/api.js
+// END OF FILE: backend/src/services/api.js
 // PROJECT: Rotavo Motors
 // =============================================================

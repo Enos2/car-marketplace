@@ -8,7 +8,8 @@
 //   `open` is true while the offer is pending or countered; a partial
 //   unique index on it means a buyer can have only ONE open offer per
 //   car, even when two requests arrive at the same moment.
-//   `history` keeps a short trail of who did what and when.
+//   `history` keeps a short trail of who did what and when (an administrator's
+//   action also carries a short note with the reason).
 //   Offers are removed automatically 1 year after they were created.
 // =============================================================
 
@@ -36,7 +37,7 @@ const offerSchema = new Schema(
     expiresAt: { type: Date, required: true },
     respondedAt: { type: Date, default: null },
     history: {
-      type: [{ by: String, action: String, amount: Number, at: Date, _id: false }],
+      type: [{ by: String, action: String, amount: Number, note: { type: String, maxlength: 300 }, at: Date, _id: false }],
       default: [],
     },
   },

@@ -30,6 +30,8 @@ const { reviewVerificationRules, verificationIdRule } = require('../validators/v
 const { moderateReview, listReviewsForAdmin } = require('../controllers/reviewController');
 const { moderateReviewRules } = require('../validators/reviewValidators');
 const { analytics } = require('../controllers/adminAnalyticsController');
+const { listOffers, getOffer, cancelOffer } = require('../controllers/adminOfferController');
+const { body, param } = require('express-validator');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const adminViewingRoutes = require('./adminViewingRoutes');
@@ -57,6 +59,11 @@ router.get('/verifications', listVerifications);
 router.get('/verifications/:id', verificationIdRule, validate, getVerification);
 router.patch('/verifications/:id', reviewVerificationRules, validate, reviewVerification);
 
+// Offers (disputes and stuck deals)
+router.get('/offers', listOffers);
+router.get('/offers/:id', [param('id').isMongoId()], validate, getOffer);
+router.post('/offers/:id/cancel', [param('id').isMongoId(), body('reason').isString().isLength({ min: 5, max: 300 })], validate, cancelOffer);
+
 // Auctions
 router.get('/auctions', listAuctions);
 router.patch('/auctions/:id/moderate', moderateAuctionRules, validate, moderateAuction);
@@ -68,5 +75,4 @@ module.exports = router;
 
 // =============================================================
 // END OF FILE: backend/src/routes/adminRoutes.js
-// PROJECT: Rotavo Motors
 // =============================================================

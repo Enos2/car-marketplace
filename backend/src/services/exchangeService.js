@@ -1,11 +1,14 @@
 // =============================================================
 // FILE: backend/src/services/exchangeService.js
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
 //   Fetch, cache, and serve USD/KES rates (spec §2, §30).
 //   Storage as strings to avoid float drift. Falls back to the
 //   last known rate if the provider is unavailable. Never
-//   mutates a listing price.
+//   mutates a listing price. The provider is called through the
+//   hardened server client (services/api.js): https only, host allowlist,
+//   timeout, size cap and safe retries.
 // =============================================================
 
 'use strict';
@@ -13,16 +16,16 @@
 const env = require('../config/env');
 const ExchangeRate = require('../models/ExchangeRate');
 const logger = require('../utils/logger');
+const { createClient } = require('./api');
+
+const provider = createClient({ baseUrl: 'https://api.exchangerate.host', timeoutMs: 6000, retries: 1 });
 
 const FALLBACK_RATE = '129.00'; // conservative fallback; only used if no cached rate exists
 
 async function fetchFromProvider(base, target) {
   // exchangerate.host is free and requires no API key.
   // If EXCHANGE_RATE_API_KEY is set, a keyed provider may be used later.
-  const url = `https://api.exchangerate.host/latest?base=${base}&symbols=${target}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Provider returned ${res.status}`);
-  const json = await res.json();
+  const { data: json } = await provider.get('/latest', { query: { base, symbols: target } });
   const rate = json?.rates?.[target];
   if (!rate) throw new Error('Rate missing in provider response');
   return {
