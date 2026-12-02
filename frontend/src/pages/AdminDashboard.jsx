@@ -3,7 +3,8 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Admin overview. Stats + links to queues.
+//   Admin overview. Stats + links to queues (listings, users, reports,
+//   verification, reviews, offers, analytics, audit log).
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -62,6 +63,7 @@ export default function AdminDashboard() {
             <Tile to="/admin/reports" title="Reports" desc="Buyer-submitted flags" />
             <Tile to="/admin/verifications" title="Seller verification" desc="Check details, approve or reject" />
             <Tile to="/admin/reviews" title="Reviews" desc="Hide or restore seller reviews" />
+            <Tile to="/admin/offers" title="Offers" desc="Resolve stuck or disputed offers" />
             <Tile to="/admin/analytics" title="Analytics" desc="Signups, listings, response times" />
             <Tile to="/admin/audit-logs" title="Audit log" desc="Every privileged action" />
           </div>
