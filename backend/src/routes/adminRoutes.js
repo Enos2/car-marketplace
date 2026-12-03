@@ -6,7 +6,8 @@
 //   All administrator routes for Rotavo Motors, mounted at
 //   /api/admin. Every route requires a signed-in administrator
 //   (and, when ADMIN_REQUIRE_MFA is on, a session that passed
-//   two-factor verification; see middleware/auth.js).
+//   two-factor verification; see middleware/auth.js). Includes the
+//   promoted-listings overview (GET /promotions).
 // =============================================================
 
 'use strict';
@@ -31,6 +32,7 @@ const { moderateReview, listReviewsForAdmin } = require('../controllers/reviewCo
 const { moderateReviewRules } = require('../validators/reviewValidators');
 const { analytics } = require('../controllers/adminAnalyticsController');
 const { listOffers, getOffer, cancelOffer } = require('../controllers/adminOfferController');
+const { listPromotions } = require('../controllers/adminPromotionController');
 const { body, param } = require('express-validator');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -63,6 +65,9 @@ router.patch('/verifications/:id', reviewVerificationRules, validate, reviewVeri
 router.get('/offers', listOffers);
 router.get('/offers/:id', [param('id').isMongoId()], validate, getOffer);
 router.post('/offers/:id/cancel', [param('id').isMongoId(), body('reason').isString().isLength({ min: 5, max: 300 })], validate, cancelOffer);
+
+// Promoted listings (switch one off with DELETE /api/vehicles/:id/promote)
+router.get('/promotions', listPromotions);
 
 // Auctions
 router.get('/auctions', listAuctions);

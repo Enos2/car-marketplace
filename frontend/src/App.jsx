@@ -21,7 +21,7 @@
 //   Public pages include /dealers/:slug, /sellers/:id and /compare.
 //   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews,
-//   /admin/offers and /admin/analytics.
+//   /admin/offers, /admin/promotions and /admin/analytics.
 //
 //   All pages except Home are lazy-loaded (code splitting); the
 //   Suspense placeholder and the error boundary live in Layout.jsx.
@@ -87,6 +87,7 @@ const AdminAuctions = lazy(() => import('./pages/AdminAuctions'));
 const AdminVerifications = lazy(() => import('./pages/AdminVerifications'));
 const AdminReviews = lazy(() => import('./pages/AdminReviews'));
 const AdminOffers = lazy(() => import('./pages/AdminOffers'));
+const AdminPromotions = lazy(() => import('./pages/AdminPromotions'));
 const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics'));
 
 function NotFound() {
@@ -211,6 +212,7 @@ export default function App() {
         <Route path="/admin/verifications" element={<RequireAdmin><AdminVerifications /></RequireAdmin>} />
         <Route path="/admin/reviews" element={<RequireAdmin><AdminReviews /></RequireAdmin>} />
         <Route path="/admin/offers" element={<RequireAdmin><AdminOffers /></RequireAdmin>} />
+        <Route path="/admin/promotions" element={<RequireAdmin><AdminPromotions /></RequireAdmin>} />
         <Route path="/admin/analytics" element={<RequireAdmin><AdminAnalytics /></RequireAdmin>} />
         <Route path="/admin/audit-logs" element={<RequireAdmin><AdminAuditLogs /></RequireAdmin>} />
 

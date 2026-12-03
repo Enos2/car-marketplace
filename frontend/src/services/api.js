@@ -372,6 +372,7 @@ export const adminApi = {
   offers: (params = {}) => api.get('/admin/offers', { params }).then((r) => r.data),
   cancelOffer: (id, reason) =>
     api.post(`/admin/offers/${encodeURIComponent(id)}/cancel`, { reason }).then((r) => r.data),
+  promotions: (params = {}) => api.get('/admin/promotions', { params }).then((r) => r.data),
 };
 
 export const exchangeApi = {
