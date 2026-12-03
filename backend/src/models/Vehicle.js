@@ -8,7 +8,8 @@
 //   hash (used to flag the same photo reused across sellers), and
 //   a flags block that moderators can see (duplicate photos plus an
 //   advisory risk score and the reasons behind it). Also a VIN or
-//   chassis number (see services/vinService.js).
+//   chassis number (see services/vinService.js) and a promotion window
+//   (promotedUntil, see services/promotionRules.js).
 // =============================================================
 
 'use strict';
@@ -149,6 +150,9 @@ const vehicleSchema = new Schema(
       default: [],
       select: false,
     },
+    // Promoted listing: shown first in search until promotedUntil (see services/promotionRules.js).
+    promotedUntil: { type: Date, default: null },
+    promotedAt: { type: Date, default: null },
     renewalCount: { type: Number, default: 0, min: 0 },
     deletedAt: { type: Date, default: null },
   },
@@ -167,6 +171,7 @@ vehicleSchema.index({
 
 vehicleSchema.index({ 'images.phash': 1 });
 vehicleSchema.index({ vin: 1 }, { partialFilterExpression: { vin: { $gt: '' } } });
+vehicleSchema.index({ status: 1, promotedUntil: 1 });
 vehicleSchema.index({ status: 1, publishedAt: -1 });
 vehicleSchema.index({ status: 1, expiresAt: 1 });
 vehicleSchema.index({ status: 1, featured: 1, publishedAt: -1 });

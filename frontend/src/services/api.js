@@ -356,6 +356,8 @@ export const saleApi = {
   // action: 'reserve' | 'unreserve' | 'sold'
   set: (vehicleId, action) => api.post(`/vehicles/${vehicleId}/sale`, { action }).then((r) => r.data),
   renew: (vehicleId) => api.post(`/vehicles/${vehicleId}/renew`).then((r) => r.data),
+  promote: (vehicleId) => api.post(`/vehicles/${vehicleId}/promote`).then((r) => r.data),
+  stopPromotion: (vehicleId) => api.delete(`/vehicles/${vehicleId}/promote`).then((r) => r.data),
 };
 
 export const adminApi = {

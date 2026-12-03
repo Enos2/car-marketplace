@@ -9,6 +9,8 @@
 //   - Photo leads: one consistent 4:3 crop, lazy loaded, with a
 //     designed fallback tile when a listing has no photo yet.
 //   - Badges only appear when they mean something:
+//       Promoted        paid-for position at the top of search (labelled so
+//                       buyers can tell it from an ordinary result)
 //       Featured        admin-curated listing
 //       New / Used      vehicle condition
 //       Verified seller seller verificationStatus === 'verified'
@@ -61,6 +63,7 @@ export default function VehicleCard({ vehicle }) {
           )}
 
           <div className="absolute top-3 left-3 flex gap-1.5">
+            {vehicle.promoted && <span className="badge badge-promoted">Promoted</span>}
             {vehicle.featured && <span className="badge badge-featured">Featured</span>}
             <span className={`badge ${isNew ? 'badge-new' : 'badge-used'}`}>
               {isNew ? 'New' : 'Used'}
