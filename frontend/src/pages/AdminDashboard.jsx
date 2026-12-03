@@ -64,6 +64,7 @@ export default function AdminDashboard() {
             <Tile to="/admin/verifications" title="Seller verification" desc="Check details, approve or reject" />
             <Tile to="/admin/reviews" title="Reviews" desc="Hide or restore seller reviews" />
             <Tile to="/admin/offers" title="Offers" desc="Resolve stuck or disputed offers" />
+            <Tile to="/admin/promotions" title="Promotions" desc="See and switch off promoted listings" />
             <Tile to="/admin/analytics" title="Analytics" desc="Signups, listings, response times" />
             <Tile to="/admin/audit-logs" title="Audit log" desc="Every privileged action" />
           </div>
