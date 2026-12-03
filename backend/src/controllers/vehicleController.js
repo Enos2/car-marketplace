@@ -21,6 +21,11 @@
 //   Own listing: GET /api/vehicles/mine/:id returns the seller's own
 //   listing in any status (drafts too) with the full VIN, for the edit page.
 //
+//   Promotion: POST/DELETE /api/vehicles/:id/promote. A seller promotes a live
+//   listing for a few days; it is shown first on page 1 of the default
+//   search, labelled "promoted" (rules in promotionRules). One atomic update
+//   starts it and a count afterwards enforces the per-seller limit.
+//
 //   VIN: sellers may add a VIN or chassis number (validated by
 //   vinService). Public responses only carry vinMasked; the full value
 //   is for the seller and moderators. Changing it re-opens review.
@@ -66,6 +71,8 @@ const imageService = require('../services/imageService');
 const { notifyPriceDrop } = require('../services/alertService');
 const { assessAndStore } = require('../services/listingRiskService');
 const vinService = require('../services/vinService');
+const promo = require('../services/promotionRules');
+const audit = require('../services/auditService');
 
 const COMPARE_MIN = 2;
 const COMPARE_MAX = 4;
@@ -186,6 +193,8 @@ function toPublic(vehicle) {
   const v = { ...vehicle };
   delete v.flags;
   delete v.moderation;
+  delete v.promotedUntil;
+  delete v.promotedAt;
   // The public only sees a masked VIN, so nobody can copy it into a fake listing.
   if (v.vin) v.vinMasked = vinService.mask(v.vin);
   delete v.vin;
@@ -233,7 +242,10 @@ const listMyVehicles = asyncHandler(async (req, res) => {
     Vehicle.find(filter).sort({ updatedAt: -1 }).skip(p.skip).limit(p.limit).lean(),
     Vehicle.countDocuments(filter),
   ]);
-  res.json(paginatedResponse(items.map(forOwner), total, p));
+  res.json({
+    ...paginatedResponse(items.map(forOwner), total, p),
+    promotion: { days: env.PROMOTION_DAYS, maxActive: env.PROMOTION_MAX_ACTIVE },
+  });
 });
 
 /**
@@ -258,16 +270,30 @@ const listVehicles = asyncHandler(async (req, res) => {
   const q = str(req.query.q, 100);
   if (q) filter.$text = { $search: q };
 
-  const [items, total] = await Promise.all([
-    Vehicle.find(filter)
-      .sort(sort)
-      .skip(p.skip)
-      .limit(p.limit)
-      .populate('seller', 'name role verificationStatus')
-      .lean(),
-    Vehicle.countDocuments(filter),
+  // Promoted cars lead the default (newest) results when nobody is text-searching.
+  const showPromoted = !q && str(req.query.sort, 20) !== 'price-asc' && str(req.query.sort, 20) !== 'price-desc' && str(req.query.sort, 20) !== 'mileage';
+  const populateSeller = ['seller', 'name role verificationStatus'];
+  let promoted = [];
+  if (showPromoted) {
+    promoted = await Vehicle.find({ ...filter, promotedUntil: { $gt: new Date() } })
+      .sort({ promotedAt: -1 })
+      .limit(promo.PROMOTED_SLOTS)
+      .populate(...populateSeller)
+      .lean();
+  }
+
+  const win = promo.windowFor(p.skip, p.limit, promoted.length);
+  const regularFilter = promoted.length ? { ...filter, _id: { $nin: promoted.map((v) => v._id) } } : filter;
+  const [regular, regularTotal] = await Promise.all([
+    win.regularLimit > 0
+      ? Vehicle.find(regularFilter).sort(sort).skip(win.regularSkip).limit(win.regularLimit)
+        .populate(...populateSeller).lean()
+      : [],
+    Vehicle.countDocuments(regularFilter),
   ]);
-  res.json(paginatedResponse(items.map(toPublic), total, p));
+
+  const lead = promoted.slice(win.promotedFrom, win.promotedTo).map((v) => ({ ...toPublic(v), promoted: true }));
+  res.json(paginatedResponse([...lead, ...regular.map(toPublic)], regularTotal + promoted.length, p));
 });
 
 /**
@@ -544,6 +570,8 @@ const updateVehicle = asyncHandler(async (req, res) => {
     vehicle.status = 'pending';
     vehicle.publishedAt = null;
     vehicle.expiresAt = null;
+    vehicle.promotedUntil = null;
+    vehicle.promotedAt = null;
     sentBackToReview = true;
   }
 
@@ -595,6 +623,58 @@ const renewVehicle = asyncHandler(async (req, res) => {
   }).catch(() => {});
 
   res.json({ data: forOwner(renewed) });
+});
+
+// POST /api/vehicles/:id/promote  (owner or admin)
+// Starts a promotion. One conditional update starts it (so two clicks cannot
+// start it twice); the per-seller limit is checked right after, and the
+// promotion is undone if this one went over the limit.
+const promoteVehicle = asyncHandler(async (req, res) => {
+  const vehicle = await Vehicle.findById(req.params.id).select('seller status promotedUntil');
+  if (!vehicle) throw ApiError.notFound('Vehicle not found');
+  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  const now = new Date();
+  promo.assertCanPromote(vehicle, now);
+
+  const until = promo.endsAt(now, env.PROMOTION_DAYS);
+  const started = await Vehicle.findOneAndUpdate(
+    { _id: vehicle._id, status: 'published', $or: [{ promotedUntil: null }, { promotedUntil: { $lte: now } }] },
+    { $set: { promotedUntil: until, promotedAt: now } },
+    { new: true }
+  );
+  if (!started) throw ApiError.conflict('This listing can no longer be promoted').withCode('ALREADY_PROMOTED');
+
+  const active = await Vehicle.countDocuments({ seller: vehicle.seller, status: 'published', promotedUntil: { $gt: now } });
+  if (active > env.PROMOTION_MAX_ACTIVE) {
+    await Vehicle.updateOne({ _id: vehicle._id, promotedAt: now }, { $set: { promotedUntil: null, promotedAt: null } });
+    throw ApiError.conflict(`You can promote at most ${env.PROMOTION_MAX_ACTIVE} listings at the same time`).withCode('PROMOTION_LIMIT');
+  }
+  res.json({ data: forOwner(started), promotion: { days: env.PROMOTION_DAYS, maxActive: env.PROMOTION_MAX_ACTIVE } });
+});
+
+// DELETE /api/vehicles/:id/promote  (owner or admin)
+// Stops a promotion. When an administrator does it, it is audited and the seller is told.
+const stopPromotion = asyncHandler(async (req, res) => {
+  const vehicle = await Vehicle.findById(req.params.id).select('seller year make model');
+  if (!vehicle) throw ApiError.notFound('Vehicle not found');
+  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+
+  const r = await Vehicle.updateOne(
+    { _id: vehicle._id, promotedUntil: { $ne: null } },
+    { $set: { promotedUntil: null, promotedAt: null } }
+  );
+  const stopped = !!(r && r.modifiedCount);
+  const byAdmin = req.user.role === 'admin' && String(vehicle.seller) !== String(req.userId);
+  if (stopped && byAdmin) {
+    await audit.record(req, { actor: req.userId, action: 'listing.unpromote', targetType: 'vehicle', targetId: vehicle._id, metadata: {} });
+    notify(vehicle.seller, {
+      type: 'listing.renewed',
+      title: 'A promotion was switched off',
+      body: `A moderator ended the promotion of your ${[vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(' ')}.`,
+      link: '/seller/listings',
+    }).catch(() => {});
+  }
+  res.json({ ok: true, stopped });
 });
 
 const deleteVehicle = asyncHandler(async (req, res) => {
@@ -727,6 +807,8 @@ const uploadImages = asyncHandler(async (req, res) => {
       vehicle.status = 'pending';
       vehicle.publishedAt = null;
       vehicle.expiresAt = null;
+      vehicle.promotedUntil = null;
+      vehicle.promotedAt = null;
     }
     await vehicle.save();
   } catch (err) {
@@ -797,6 +879,8 @@ module.exports = {
   getMarketInsight,
   setSaleStatus,
   renewVehicle,
+  promoteVehicle,
+  stopPromotion,
   createVehicle,
   updateVehicle,
   deleteVehicle,

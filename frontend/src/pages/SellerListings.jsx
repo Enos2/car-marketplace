@@ -11,6 +11,8 @@
 //     Submit          draft or rejected listings
 //     Reserve / Back on sale / Mark sold   published or reserved
 //     Renew           published listings (extends the expiry date)
+//     Promote / Stop promoting   published listings: shown first in search for a
+//                     few days, labelled "Promoted" (days and limit come from the server)
 //     Delete
 //   A sold listing cannot be put back on sale (the server enforces
 //   this; the button is simply not shown).
@@ -54,6 +56,7 @@ export default function SellerListings() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [promotion, setPromotion] = useState({ days: 7, maxActive: 2 });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -63,6 +66,7 @@ export default function SellerListings() {
       if (statusFilter) q.status = statusFilter;
       const r = await vehicleApi.mine(q);
       setItems(r.data || []);
+      if (r.promotion) setPromotion(r.promotion);
       setPages((r.pagination && r.pagination.pages) || 1);
     } catch (e) {
       setError(e.message);
@@ -96,6 +100,10 @@ export default function SellerListings() {
     confirm('Mark this vehicle as sold? This cannot be undone, and people who saved it will be told.') &&
     run(id, () => saleApi.set(id, 'sold'), 'Marked as sold.');
   const renew = (id) => run(id, () => saleApi.renew(id), 'Listing renewed.');
+  const promote = (id) =>
+    confirm(`Promote this listing for ${promotion.days} days? It will show first in search with a "Promoted" label. You can promote up to ${promotion.maxActive} listings at a time.`) &&
+    run(id, () => saleApi.promote(id), 'Promoted. It now shows first in search.');
+  const stopPromo = (id) => run(id, () => saleApi.stopPromotion(id), 'Promotion stopped.');
 
   function pickFilter(value) {
     setPage(1);
@@ -169,6 +177,8 @@ export default function SellerListings() {
               {items.map((v) => {
                 const left = v.status === 'published' ? daysLeft(v.expiresAt) : null;
                 const busy = busyId === v._id;
+                const promoLeft = v.status === 'published' ? daysLeft(v.promotedUntil) : null;
+                const promoted = promoLeft !== null && promoLeft > 0;
                 return (
                   <tr key={v._id} className="border-t border-zinc-100">
                     <td className="px-5 py-4">
@@ -177,6 +187,7 @@ export default function SellerListings() {
                         {v.images?.length || 0} photo{(v.images?.length || 0) === 1 ? '' : 's'}
                         {left !== null && ` · expires in ${Math.max(left, 0)} day${left === 1 ? '' : 's'}`}
                       </p>
+                      {promoted && <p className="mt-1 text-xs font-semibold text-graphite-800">Promoted · {promoLeft} day{promoLeft === 1 ? '' : 's'} left</p>}
                       {v.status === 'rejected' && v.moderation && v.moderation.reason && (
                         <p className="mt-1 text-xs text-red-700">Reason: {v.moderation.reason}</p>
                       )}
@@ -197,6 +208,11 @@ export default function SellerListings() {
                           <>
                             <button onClick={() => reserve(v._id)} disabled={busy} className={`${linkBtn} text-purple-700 hover:text-purple-900`}>Reserve</button>
                             <button onClick={() => renew(v._id)} disabled={busy} className={`${linkBtn} text-blue-700 hover:text-blue-900`}>Renew</button>
+                            {promoted ? (
+                              <button onClick={() => stopPromo(v._id)} disabled={busy} className={`${linkBtn} text-zinc-700 hover:text-zinc-900`}>Stop promoting</button>
+                            ) : (
+                              <button onClick={() => promote(v._id)} disabled={busy} className={`${linkBtn} text-amber-700 hover:text-amber-900`}>Promote</button>
+                            )}
                           </>
                         )}
                         {v.status === 'reserved' && (

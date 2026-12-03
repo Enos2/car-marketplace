@@ -4,7 +4,7 @@
 // =============================================================
 // Purpose:
 //   Vehicle routes. Public reads (list, compare, detail, similar), protected
-//   seller writes, image upload, favorite toggle.
+//   seller writes, image upload, favorite toggle, promotion start/stop.
 // =============================================================
 
 'use strict';
@@ -17,6 +17,8 @@ const {
   listVehicles,
   compareVehicles,
   renewVehicle,
+  promoteVehicle,
+  stopPromotion,
   getPriceHistory,
   getMarketInsight,
   setSaleStatus,
@@ -100,6 +102,24 @@ router.post(
   idRule,
   validate,
   renewVehicle
+);
+
+router.post(
+  '/:id/promote',
+  requireAuth,
+  requireRole('seller', 'admin'),
+  idRule,
+  validate,
+  promoteVehicle
+);
+
+router.delete(
+  '/:id/promote',
+  requireAuth,
+  requireRole('seller', 'admin'),
+  idRule,
+  validate,
+  stopPromotion
 );
 
 router.delete(
