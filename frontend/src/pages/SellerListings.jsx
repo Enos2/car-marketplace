@@ -8,6 +8,7 @@
 //   status filter. Uses GET /api/vehicles/mine.
 //   Actions per listing:
 //     Edit            always
+//     Stats           opens the listing's performance page (views, saves, tips)
 //     Submit          draft or rejected listings
 //     Reserve / Back on sale / Mark sold   published or reserved
 //     Renew           published listings (extends the expiry date)
@@ -201,6 +202,9 @@ export default function SellerListings() {
                     <td className="px-5 py-4 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
                         <Link to={`/seller/listings/${v._id}/edit`} className={`${linkBtn} text-brand-500 hover:text-brand-hover`}>Edit</Link>
+                        {v.status !== 'draft' && (
+                          <Link to={`/seller/listings/${v._id}/performance`} className={`${linkBtn} text-zinc-700 hover:text-zinc-900`}>Stats</Link>
+                        )}
                         {(v.status === 'draft' || v.status === 'rejected') && (
                           <button onClick={() => submit(v._id)} disabled={busy} className={`${linkBtn} text-emerald-600 hover:text-emerald-700`}>Submit</button>
                         )}

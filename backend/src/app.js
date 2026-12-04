@@ -14,7 +14,9 @@
 //     4. Global rate limit (runs before any database lookup)
 //     5. Input sanitiser (strips $ and . keys from bodies/params)
 //     6. "no-store" cache headers on every API response
-//     7. CSRF protection (Origin check + signed double-submit token)
+//     7. The payment provider's result URL (no CSRF token possible; it is
+//        protected by a secret in the URL, see routes/paymentRoutes.js),
+//        then CSRF protection (Origin check + signed double-submit token)
 //     8. attachUser (verifies the access cookie)
 //     9. API routes, 404, and the central error handler
 //
@@ -42,6 +44,7 @@ const rateLimit = require('express-rate-limit');
 const env = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
 const apiRoutes = require('./routes');
+const { webhookRouter: paymentWebhookRouter } = require('./routes/paymentRoutes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const { attachUser } = require('./middleware/auth');
@@ -143,9 +146,10 @@ app.use('/api', (req, res, next) => {
 // ---- 7. CSRF ---------------------------------------------------
 // Applies to POST/PUT/PATCH/DELETE only. Browsers fetch a token from
 // GET /api/auth/csrf and send it back in the X-CSRF-Token header.
-// NOTE: a future payment-provider webhook must be mounted BEFORE this
-// line, because the provider cannot send a CSRF token. Verify its
-// signature instead.
+// The payment provider's result URL is mounted BEFORE this check, because
+// Safaricom cannot send a CSRF token. It is protected by the secret token in
+// its URL, an amount check and a confirmation call (services/paymentService.js).
+app.use('/api/payments/webhook', paymentWebhookRouter);
 app.use('/api', csrfProtection);
 
 // ---- 8. Who is calling? ---------------------------------------
