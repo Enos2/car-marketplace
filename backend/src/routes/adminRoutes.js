@@ -7,7 +7,8 @@
 //   /api/admin. Every route requires a signed-in administrator
 //   (and, when ADMIN_REQUIRE_MFA is on, a session that passed
 //   two-factor verification; see middleware/auth.js). Includes the
-//   promoted-listings overview (GET /promotions).
+//   promoted-listings overview (GET /promotions)
+//   and the security overview (GET /security).
 // =============================================================
 
 'use strict';
@@ -33,6 +34,7 @@ const { moderateReviewRules } = require('../validators/reviewValidators');
 const { analytics } = require('../controllers/adminAnalyticsController');
 const { listOffers, getOffer, cancelOffer } = require('../controllers/adminOfferController');
 const { listPromotions } = require('../controllers/adminPromotionController');
+const { getSecurityOverview } = require('../controllers/adminSecurityController');
 const { body, param } = require('express-validator');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -51,6 +53,7 @@ router.patch('/users/:id/status', userStatusRules, validate, setUserStatus);
 router.get('/reports', listReports);
 router.patch('/reports/:id', resolveReportRules, validate, resolveReport);
 router.get('/audit-logs', listAuditLogs);
+router.get('/security', getSecurityOverview);
 
 // Reviews
 router.get('/reviews', listReviewsForAdmin);

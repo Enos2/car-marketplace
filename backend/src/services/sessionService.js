@@ -17,6 +17,10 @@
 //
 //   Also provides: list sessions, revoke one, revoke all, clear
 //   cookies, and a per-user cap on concurrent sessions.
+//
+//   New-device alert: when a NEW sign-in (not a refresh) comes from a
+//   browser and operating system the account has not used in 90 days, the
+//   owner is told by email and in the app (services/signInAlertService.js).
 // =============================================================
 
 'use strict';
@@ -32,6 +36,9 @@ const logger = require('../utils/logger');
 const { randomToken, sha256Hex } = require('../utils/crypto');
 const { signAccessToken } = require('./tokenService');
 const { issueCsrfToken, clearCsrfCookie } = require('../middleware/csrf');
+const signInAlert = require('./signInAlertService');
+const { buttonEmail } = require('./emailService');
+const { notify } = require('./notificationService');
 
 const ACCESS_COOKIE = 'rm_access';
 const REFRESH_COOKIE = 'rm_refresh';
@@ -77,22 +84,7 @@ function toObjectId(id) {
 
 /** Coarse, human-readable device label from a User-Agent string. */
 function describeDevice(userAgent = '') {
-  const ua = String(userAgent);
-  let browser = 'Browser';
-  if (/Edg\//.test(ua)) browser = 'Edge';
-  else if (/OPR\/|Opera/.test(ua)) browser = 'Opera';
-  else if (/Firefox\//.test(ua)) browser = 'Firefox';
-  else if (/Chrome\//.test(ua)) browser = 'Chrome';
-  else if (/Safari\//.test(ua)) browser = 'Safari';
-
-  let os = 'unknown device';
-  if (/Windows/.test(ua)) os = 'Windows';
-  else if (/Android/.test(ua)) os = 'Android';
-  else if (/iPhone|iPad|iOS/.test(ua)) os = 'iOS';
-  else if (/Mac OS X|Macintosh/.test(ua)) os = 'macOS';
-  else if (/Linux/.test(ua)) os = 'Linux';
-
-  return `${browser} on ${os}`;
+  return signInAlert.deviceLabel(userAgent);
 }
 
 async function createRefreshRecord({ user, family, mfa, req, sessionStartedAt }) {
@@ -134,10 +126,17 @@ async function enforceSessionLimit(userId, keepFamily) {
 // ---------- issue ---------------------------------------------
 /**
  * Start a new session (or re-issue cookies for an existing family).
- * @returns {{ family: string, csrfToken: string }}
+ * @returns {{ family: string, csrfToken: string, newDevice: boolean }}
  */
 async function issueSession({ req, res, user, mfa = false, family }) {
   const fam = family || crypto.randomUUID();
+  const userAgent = (req.get('user-agent') || '').slice(0, 300);
+
+  // Look at the history BEFORE this session is stored, or it would match itself.
+  const newDevice = family
+    ? false
+    : await signInAlert.detectNewDevice({ RefreshToken, userId: user._id, userAgent });
+
   const { raw } = await createRefreshRecord({ user, family: fam, mfa, req });
 
   setRefreshCookie(res, raw);
@@ -145,7 +144,10 @@ async function issueSession({ req, res, user, mfa = false, family }) {
   const csrfToken = issueCsrfToken(res);
 
   if (!family) await enforceSessionLimit(user._id, fam);
-  return { family: fam, csrfToken };
+  if (newDevice) {
+    signInAlert.sendAlert({ user, userAgent, ip: req.ip || '', sendEmail: buttonEmail, notify, appName: env.APP_NAME });
+  }
+  return { family: fam, csrfToken, newDevice };
 }
 
 /** Re-sign the access cookie for the current session (for example after enabling 2FA). */
