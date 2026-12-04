@@ -4,7 +4,8 @@
 // =============================================================
 // Purpose:
 //   Vehicle routes. Public reads (list, compare, detail, similar), protected
-//   seller writes, image upload, favorite toggle, promotion start/stop.
+//   seller writes, image upload, favorite toggle, promotion start/stop,
+//   and a seller's own listing performance (GET /mine/:id/performance).
 // =============================================================
 
 'use strict';
@@ -41,6 +42,7 @@ const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { uploadLimiter, importLimiter } = require('../middleware/rateLimiters');
 const { importVehicles } = require('../controllers/vehicleImportController');
+const { getPerformance } = require('../controllers/listingPerformanceController');
 const { uploadVehicleImages } = require('../middleware/upload');
 
 const router = express.Router();
@@ -51,6 +53,7 @@ router.get('/', listVehicles);
 router.get('/compare', compareVehicles);
 router.get('/mine', requireAuth, requireRole('seller', 'admin'), listMyVehicles);
 router.get('/mine/:id', requireAuth, requireRole('seller', 'admin'), getMyVehicle);
+router.get('/mine/:id/performance', requireAuth, requireRole('seller', 'admin'), getPerformance);
 router.get('/:id/similar', idRule, validate, getSimilarVehicles);
 router.get('/:id/price-history', idRule, validate, getPriceHistory);
 router.get('/:id/market', idRule, validate, getMarketInsight);

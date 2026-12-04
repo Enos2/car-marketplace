@@ -21,7 +21,8 @@
 //   Public pages include /dealers/:slug, /sellers/:id and /compare.
 //   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews,
-//   /admin/offers, /admin/promotions and /admin/analytics.
+//   /admin/offers, /admin/promotions, /admin/security and /admin/analytics.
+//   Sellers can open /seller/listings/:id/performance for one listing's numbers.
 //
 //   All pages except Home are lazy-loaded (code splitting); the
 //   Suspense placeholder and the error boundary live in Layout.jsx.
@@ -88,6 +89,8 @@ const AdminVerifications = lazy(() => import('./pages/AdminVerifications'));
 const AdminReviews = lazy(() => import('./pages/AdminReviews'));
 const AdminOffers = lazy(() => import('./pages/AdminOffers'));
 const AdminPromotions = lazy(() => import('./pages/AdminPromotions'));
+const AdminSecurity = lazy(() => import('./pages/AdminSecurity'));
+const ListingPerformance = lazy(() => import('./pages/ListingPerformance'));
 const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics'));
 
 function NotFound() {
@@ -193,6 +196,7 @@ export default function App() {
         <Route path="/seller/listings" element={<RequireSeller><SellerListings /></RequireSeller>} />
         <Route path="/seller/listings/new" element={<RequireSeller><NewListing /></RequireSeller>} />
         <Route path="/seller/listings/:id/edit" element={<RequireSeller><EditListing /></RequireSeller>} />
+        <Route path="/seller/listings/:id/performance" element={<RequireSeller><ListingPerformance /></RequireSeller>} />
         <Route path="/seller/verification" element={<RequireSeller><SellerVerification /></RequireSeller>} />
         <Route path="/seller/profile" element={<RequireSeller><SellerProfileSettings /></RequireSeller>} />
         <Route path="/seller/import" element={<RequireSeller><SellerImport /></RequireSeller>} />
@@ -213,6 +217,7 @@ export default function App() {
         <Route path="/admin/reviews" element={<RequireAdmin><AdminReviews /></RequireAdmin>} />
         <Route path="/admin/offers" element={<RequireAdmin><AdminOffers /></RequireAdmin>} />
         <Route path="/admin/promotions" element={<RequireAdmin><AdminPromotions /></RequireAdmin>} />
+        <Route path="/admin/security" element={<RequireAdmin><AdminSecurity /></RequireAdmin>} />
         <Route path="/admin/analytics" element={<RequireAdmin><AdminAnalytics /></RequireAdmin>} />
         <Route path="/admin/audit-logs" element={<RequireAdmin><AdminAuditLogs /></RequireAdmin>} />
 

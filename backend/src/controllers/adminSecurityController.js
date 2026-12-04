@@ -1,0 +1,66 @@
+// =============================================================
+// FILE: backend/src/controllers/adminSecurityController.js
+// PROJECT: Rotavo Motors
+// =============================================================
+// Purpose:
+//   Administrator security overview.
+//     GET /api/admin/security
+//   Counts from the append-only audit log and the session records:
+//   failed sign-ins and lockouts (24 hours and 7 days), failed
+//   two-factor codes, accounts locked right now, sessions ended because
+//   an old token was reused, active administrators without two-factor
+//   (names only) and the five addresses with the most failed sign-ins
+//   today. Plain warnings come from services/securityOverview.js.
+//   Read-only: it changes nothing. Emails and passwords are never shown.
+// =============================================================
+
+'use strict';
+
+const AuditLog = require('../models/AuditLog');
+const RefreshToken = require('../models/RefreshToken');
+const User = require('../models/User');
+const rules = require('../services/securityOverview');
+const asyncHandler = require('../utils/asyncHandler');
+
+const HOUR = 3600000;
+
+async function gather(now = new Date()) {
+  const d1 = new Date(now.getTime() - 24 * HOUR);
+  const d7 = new Date(now.getTime() - 7 * 24 * HOUR);
+  const count = (action, since) => AuditLog.countDocuments({ action, createdAt: { $gte: since } });
+
+  const [failed24h, failed7d, locked24h, mfaFailed24h, lockedNow, reuseFamilies, admins, ipRows] = await Promise.all([
+    count('auth.login.failed', d1),
+    count('auth.login.failed', d7),
+    count('auth.login.locked', d1),
+    count('auth.mfa.failed', d1),
+    User.countDocuments({ lockedUntil: { $gt: now } }),
+    RefreshToken.distinct('family', { revokedReason: 'reuse-detected', revokedAt: { $gte: d7 } }),
+    User.find({ role: 'admin', status: 'active', 'mfa.enabled': { $ne: true } }).select('name').limit(20).lean(),
+    AuditLog.aggregate([
+      { $match: { action: 'auth.login.failed', createdAt: { $gte: d1 }, ip: { $ne: '' } } },
+      { $group: { _id: '$ip', count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 5 },
+    ]),
+  ]);
+
+  const data = {
+    failed24h, failed7d, locked24h, mfaFailed24h, lockedNow,
+    reuseFamilies7d: Array.isArray(reuseFamilies) ? reuseFamilies.length : 0,
+    adminsWithoutMfa: admins.map((a) => ({ _id: a._id, name: a.name })),
+    topIps: rules.cleanTopIps(ipRows),
+  };
+  return { ...data, warnings: rules.buildWarnings(data), generatedAt: now };
+}
+
+const getSecurityOverview = asyncHandler(async (req, res) => {
+  res.json({ data: await gather() });
+});
+
+module.exports = { getSecurityOverview, _internal: { gather } };
+
+// =============================================================
+// END OF FILE: backend/src/controllers/adminSecurityController.js
+// PROJECT: Rotavo Motors
+// =============================================================
