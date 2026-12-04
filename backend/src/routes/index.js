@@ -42,6 +42,7 @@ const seoRoutes = require('./seoRoutes');
 const messageRoutes = require('./messageRoutes');
 const reviewRoutes = require('./reviewRoutes');
 const offerRoutes = require('./offerRoutes');
+const paymentRoutes = require('./paymentRoutes');
 
 const { createInquiry } = require('../controllers/inquiryController');
 const { createOffer } = require('../controllers/offerController');
@@ -100,6 +101,7 @@ router.use('/seo', seoRoutes);
 router.use('/messages', messageRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/offers', offerRoutes);
+router.use('/payments', paymentRoutes);
 
 // Seller sub-routes before generic /:id
 router.use('/sellers/me', sellerViewingRoutes);

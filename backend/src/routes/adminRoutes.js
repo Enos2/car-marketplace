@@ -7,7 +7,8 @@
 //   /api/admin. Every route requires a signed-in administrator
 //   (and, when ADMIN_REQUIRE_MFA is on, a session that passed
 //   two-factor verification; see middleware/auth.js). Includes the
-//   promoted-listings overview (GET /promotions)
+//   promoted-listings overview (GET /promotions), the promotion
+//   payments list (GET /payments, PATCH /payments/:id/refunded)
 //   and the security overview (GET /security).
 // =============================================================
 
@@ -35,6 +36,7 @@ const { analytics } = require('../controllers/adminAnalyticsController');
 const { listOffers, getOffer, cancelOffer } = require('../controllers/adminOfferController');
 const { listPromotions } = require('../controllers/adminPromotionController');
 const { getSecurityOverview } = require('../controllers/adminSecurityController');
+const { listPayments, markRefunded } = require('../controllers/adminPaymentController');
 const { body, param } = require('express-validator');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -71,6 +73,10 @@ router.post('/offers/:id/cancel', [param('id').isMongoId(), body('reason').isStr
 
 // Promoted listings (switch one off with DELETE /api/vehicles/:id/promote)
 router.get('/promotions', listPromotions);
+
+// Promotion payments (money taken but promotion not started, mismatches, refunds)
+router.get('/payments', listPayments);
+router.patch('/payments/:id/refunded', [param('id').isMongoId(), body('note').optional().isString().isLength({ max: 300 })], validate, markRefunded);
 
 // Auctions
 router.get('/auctions', listAuctions);

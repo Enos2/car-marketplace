@@ -6,6 +6,10 @@
 //   Vehicle routes. Public reads (list, compare, detail, similar), protected
 //   seller writes, image upload, favorite toggle, promotion start/stop,
 //   and a seller's own listing performance (GET /mine/:id/performance).
+//   When PROMOTION_PRICE_KES is above 0, POST /:id/promote answers 402
+//   for sellers: they pay through POST /api/payments/promotions/:vehicleId
+//   instead, and the promotion starts when the payment is confirmed.
+//   Administrators are not charged.
 // =============================================================
 
 'use strict';
@@ -44,6 +48,16 @@ const { uploadLimiter, importLimiter } = require('../middleware/rateLimiters');
 const { importVehicles } = require('../controllers/vehicleImportController');
 const { getPerformance } = require('../controllers/listingPerformanceController');
 const { uploadVehicleImages } = require('../middleware/upload');
+const env = require('../config/env');
+const ApiError = require('../utils/ApiError');
+
+/** Promotions cost money when PROMOTION_PRICE_KES > 0: sellers must pay first. */
+function promotionIsFree(req, res, next) {
+  if (env.PROMOTION_PRICE_KES > 0 && !(req.user && req.user.role === 'admin')) {
+    return next(new ApiError(402, 'Promoting a listing is a paid feature. Pay with M-Pesa to start it.').withCode('PAYMENT_REQUIRED'));
+  }
+  return next();
+}
 
 const router = express.Router();
 
@@ -111,6 +125,7 @@ router.post(
   '/:id/promote',
   requireAuth,
   requireRole('seller', 'admin'),
+  promotionIsFree,
   idRule,
   validate,
   promoteVehicle

@@ -48,6 +48,9 @@ const OPTIONAL_DEFAULTS = {
   LISTING_MAX_RENEWALS: '6',
   PROMOTION_DAYS: '7',
   PROMOTION_MAX_ACTIVE: '2',
+  PROMOTION_PRICE_KES: '0',
+  PAYMENT_PENDING_MINUTES: '10',
+  MPESA_ENV: 'sandbox',
   VIEWING_SWEEP_ENABLED: 'true',
   VIEWING_SWEEP_INTERVAL_MINUTES: '15',
   VIEWING_TZ_OFFSET_MINUTES: '180', // Kenya (EAT, UTC+3)
@@ -203,6 +206,26 @@ function loadEnv() {
     warnings.push('MFA_ENCRYPTION_KEY is not set; two-factor secrets are encrypted with a key derived from SESSION_SECRET.');
   }
 
+  const paymentProvider = (process.env.PAYMENT_PROVIDER || '').trim().toLowerCase();
+  if (paymentProvider && !['mpesa', 'mock'].includes(paymentProvider)) {
+    throw new Error(`PAYMENT_PROVIDER must be "mpesa", "mock" or empty (got "${paymentProvider}")`);
+  }
+  if (paymentProvider === 'mock' && isProd) {
+    throw new Error('PAYMENT_PROVIDER=mock is for development only and cannot be used in production');
+  }
+  const promotionPrice = parseInt(process.env.PROMOTION_PRICE_KES, 10) || 0;
+  if (promotionPrice > 0 && !paymentProvider) {
+    warnings.push('PROMOTION_PRICE_KES is set but PAYMENT_PROVIDER is empty: promoting will be unavailable until a provider is configured.');
+  }
+  if (paymentProvider === 'mpesa') {
+    const missing = ['MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'MPESA_SHORTCODE', 'MPESA_PASSKEY', 'PAYMENT_CALLBACK_BASE_URL']
+      .filter((k) => !process.env[k]);
+    if (missing.length) warnings.push(`PAYMENT_PROVIDER=mpesa but these are not set: ${missing.join(', ')}`);
+    if (isProd && !process.env.PAYMENT_WEBHOOK_SECRET) {
+      warnings.push('PAYMENT_WEBHOOK_SECRET is not set; the callback signing key is derived from SESSION_SECRET. Set it explicitly in production.');
+    }
+  }
+
   const env = {
     NODE_ENV: process.env.NODE_ENV,
     PORT: parseInt(process.env.PORT, 10),
@@ -285,8 +308,22 @@ function loadEnv() {
     // webhook handling, refunds or reconciliation exist yet, so
     // paid viewings must stay off. Enable only after that work ships.
     PAID_VIEWINGS_ENABLED: false,
-    PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || '',
-    PAYMENT_WEBHOOK_SECRET: process.env.PAYMENT_WEBHOOK_SECRET || '',
+    // Promotions can be paid for. PROMOTION_PRICE_KES is in whole shillings;
+    // 0 keeps promotions free (the old behaviour). PAYMENT_PROVIDER is
+    // '' (none), 'mpesa' (Safaricom Daraja STK push) or 'mock' (development only).
+    PROMOTION_PRICE_KES: Math.max(0, parseInt(process.env.PROMOTION_PRICE_KES, 10) || 0),
+    PAYMENT_PROVIDER: paymentProvider,
+    PAYMENT_PENDING_MINUTES: Math.max(2, parseInt(process.env.PAYMENT_PENDING_MINUTES, 10) || 10),
+    // Signs the secret part of each callback URL. Falls back to a key derived from SESSION_SECRET.
+    PAYMENT_WEBHOOK_SECRET:
+      process.env.PAYMENT_WEBHOOK_SECRET || deriveKey(process.env.SESSION_SECRET, 'rotavo:payment-webhook:v1').toString('hex'),
+    // Public https address of THIS API, where Safaricom sends the result (no trailing slash).
+    PAYMENT_CALLBACK_BASE_URL: (process.env.PAYMENT_CALLBACK_BASE_URL || '').replace(/\/+$/, ''),
+    MPESA_ENV: process.env.MPESA_ENV === 'production' ? 'production' : 'sandbox',
+    MPESA_CONSUMER_KEY: process.env.MPESA_CONSUMER_KEY || '',
+    MPESA_CONSUMER_SECRET: process.env.MPESA_CONSUMER_SECRET || '',
+    MPESA_SHORTCODE: process.env.MPESA_SHORTCODE || '',
+    MPESA_PASSKEY: process.env.MPESA_PASSKEY || '',
 
     // ---- Receipt signed URLs ------------------------------------
     RECEIPT_SIGNED_URL_SECRET:
