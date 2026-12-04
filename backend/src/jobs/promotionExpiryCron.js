@@ -4,10 +4,12 @@
 // =============================================================
 // Purpose:
 //   Every 15 minutes, clears promotions that have run out and tells the
-//   seller (services/promotionSweep.js). Runs together with listing
-//   expiry: switch both off with LISTING_EXPIRY_ENABLED=false. With
-//   several API instances a database lock (services/jobLockService.js)
-//   makes sure only one runs each sweep.
+//   seller (services/promotionSweep.js), and settles promotion payments
+//   whose result never arrived (services/paymentService.js sweepPayments:
+//   asks M-Pesa, then starts the promotion or expires the payment).
+//   Runs together with listing expiry: switch both off with
+//   LISTING_EXPIRY_ENABLED=false. With several API instances a database
+//   lock (services/jobLockService.js) makes sure only one runs each sweep.
 // =============================================================
 
 'use strict';
@@ -17,6 +19,10 @@ const env = require('../config/env');
 const logger = require('../utils/logger');
 const Vehicle = require('../models/Vehicle');
 const { notify } = require('../services/notificationService');
+const Payment = require('../models/Payment');
+const audit = require('../services/auditService');
+const { getProvider } = require('../services/paymentProviders');
+const { sweepPayments } = require('../services/paymentService');
 const { sweepPromotions } = require('../services/promotionSweep');
 const { withLock } = require('../services/jobLockService');
 
@@ -34,9 +40,22 @@ function start() {
     if (running) return;
     running = true;
     try {
-      const out = await withLock('promotion-expiry', LOCK_TTL_MS, () => sweepPromotions({ Vehicle, notify }));
+      const out = await withLock('promotion-expiry', LOCK_TTL_MS, async () => {
+        const promotions = await sweepPromotions({ Vehicle, notify });
+        const provider = getProvider();
+        const payments = provider
+          ? await sweepPayments({
+            Payment, Vehicle, provider, notify, audit,
+            cfg: {
+              priceKes: env.PROMOTION_PRICE_KES, days: env.PROMOTION_DAYS, maxActive: env.PROMOTION_MAX_ACTIVE,
+              pendingMinutes: env.PAYMENT_PENDING_MINUTES, secret: env.PAYMENT_WEBHOOK_SECRET, callbackBase: env.PAYMENT_CALLBACK_BASE_URL,
+            },
+          })
+          : null;
+        return { ...promotions, payments };
+      });
       if (out.ran) {
-        if (out.result.cleared) logger.info('Promotion expiry sweep completed', out.result);
+        if (out.result.cleared || (out.result.payments && out.result.payments.examined)) logger.info('Promotion expiry sweep completed', out.result);
       } else {
         logger.info('Promotion expiry sweep skipped: another instance is running it');
       }

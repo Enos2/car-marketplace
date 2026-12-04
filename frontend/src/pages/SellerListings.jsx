@@ -13,7 +13,8 @@
 //     Reserve / Back on sale / Mark sold   published or reserved
 //     Renew           published listings (extends the expiry date)
 //     Promote / Stop promoting   published listings: shown first in search for a
-//                     few days, labelled "Promoted" (days and limit come from the server)
+//                     few days, labelled "Promoted". Promote opens the promote page,
+//                     which asks for an M-Pesa payment when promoting costs money.
 //     Delete
 //   A sold listing cannot be put back on sale (the server enforces
 //   this; the button is simply not shown).
@@ -57,7 +58,6 @@ export default function SellerListings() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState(null);
-  const [promotion, setPromotion] = useState({ days: 7, maxActive: 2 });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -67,7 +67,6 @@ export default function SellerListings() {
       if (statusFilter) q.status = statusFilter;
       const r = await vehicleApi.mine(q);
       setItems(r.data || []);
-      if (r.promotion) setPromotion(r.promotion);
       setPages((r.pagination && r.pagination.pages) || 1);
     } catch (e) {
       setError(e.message);
@@ -101,9 +100,6 @@ export default function SellerListings() {
     confirm('Mark this vehicle as sold? This cannot be undone, and people who saved it will be told.') &&
     run(id, () => saleApi.set(id, 'sold'), 'Marked as sold.');
   const renew = (id) => run(id, () => saleApi.renew(id), 'Listing renewed.');
-  const promote = (id) =>
-    confirm(`Promote this listing for ${promotion.days} days? It will show first in search with a "Promoted" label. You can promote up to ${promotion.maxActive} listings at a time.`) &&
-    run(id, () => saleApi.promote(id), 'Promoted. It now shows first in search.');
   const stopPromo = (id) => run(id, () => saleApi.stopPromotion(id), 'Promotion stopped.');
 
   function pickFilter(value) {
@@ -215,7 +211,7 @@ export default function SellerListings() {
                             {promoted ? (
                               <button onClick={() => stopPromo(v._id)} disabled={busy} className={`${linkBtn} text-zinc-700 hover:text-zinc-900`}>Stop promoting</button>
                             ) : (
-                              <button onClick={() => promote(v._id)} disabled={busy} className={`${linkBtn} text-amber-700 hover:text-amber-900`}>Promote</button>
+                              <Link to={`/seller/listings/${v._id}/promote`} className={`${linkBtn} text-amber-700 hover:text-amber-900`}>Promote</Link>
                             )}
                           </>
                         )}
