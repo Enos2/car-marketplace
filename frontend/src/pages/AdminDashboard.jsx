@@ -4,7 +4,7 @@
 // =============================================================
 // Purpose:
 //   Admin overview. Stats + links to queues (listings, users, reports,
-//   verification, reviews, offers, promotions, security, analytics, audit log).
+//   verification, reviews, offers, promotions, payments, security, analytics, audit log).
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -65,6 +65,7 @@ export default function AdminDashboard() {
             <Tile to="/admin/reviews" title="Reviews" desc="Hide or restore seller reviews" />
             <Tile to="/admin/offers" title="Offers" desc="Resolve stuck or disputed offers" />
             <Tile to="/admin/promotions" title="Promotions" desc="See and switch off promoted listings" />
+            <Tile to="/admin/payments" title="Payments" desc="Promotion payments and refunds to do" />
             <Tile to="/admin/analytics" title="Analytics" desc="Signups, listings, response times" />
             <Tile to="/admin/security" title="Security" desc="Failed sign-ins, lockouts, warnings" />
             <Tile to="/admin/audit-logs" title="Audit log" desc="Every privileged action" />

@@ -373,8 +373,18 @@ export const adminApi = {
   offers: (params = {}) => api.get('/admin/offers', { params }).then((r) => r.data),
   promotions: (params = {}) => api.get('/admin/promotions', { params }).then((r) => r.data),
   security: () => api.get('/admin/security').then((r) => r.data),
+  payments: (params = {}) => api.get('/admin/payments', { params }).then((r) => r.data),
+  markRefunded: (id, note) => api.patch(`/admin/payments/${encodeURIComponent(id)}/refunded`, { note }).then((r) => r.data),
   cancelOffer: (id, reason) =>
     api.post(`/admin/offers/${encodeURIComponent(id)}/cancel`, { reason }).then((r) => r.data),
+};
+
+export const paymentApi = {
+  config: () => api.get('/payments/config').then((r) => r.data),
+  startPromotion: (vehicleId, phone) =>
+    api.post(`/payments/promotions/${encodeURIComponent(vehicleId)}`, { phone }).then((r) => r.data),
+  get: (id) => api.get(`/payments/${encodeURIComponent(id)}`).then((r) => r.data),
+  mine: () => api.get('/payments/mine').then((r) => r.data),
 };
 
 export const exchangeApi = {
