@@ -6,10 +6,10 @@
 //   Every 15 minutes, clears promotions that have run out and tells the
 //   seller (services/promotionSweep.js), and settles promotion payments
 //   whose result never arrived (services/paymentService.js sweepPayments:
-//   asks M-Pesa, then starts the promotion or expires the payment). Runs together with listing
-//   expiry: switch both off with LISTING_EXPIRY_ENABLED=false. With
-//   several API instances a database lock (services/jobLockService.js)
-//   makes sure only one runs each sweep.
+//   asks M-Pesa, then starts the promotion or expires the payment).
+//   Runs together with listing expiry: switch both off with
+//   LISTING_EXPIRY_ENABLED=false. With several API instances a database
+//   lock (services/jobLockService.js) makes sure only one runs each sweep.
 // =============================================================
 
 'use strict';

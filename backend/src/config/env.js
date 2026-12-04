@@ -16,6 +16,9 @@
 //       SESSION_SECRET unless explicit keys are provided.
 //     - Paid viewings are hard-disabled until a verified payment
 //       provider integration exists.
+//     - Paid promotions: PROMOTION_PRICE_KES (0 = free), PAYMENT_PROVIDER
+//       ('mpesa' or development-only 'mock'), the M-Pesa credentials and
+//       the callback address. The mock provider is refused in production.
 // =============================================================
 
 'use strict';
@@ -62,7 +65,7 @@ const OPTIONAL_DEFAULTS = {
   AUCTION_EXTENSION_SECONDS: '120',
   AUCTION_MAX_EXTENSIONS: '10',
 
-  // Payment (reserved; paid viewings are disabled in code)
+  // Payments (paid promotions; paid viewings are disabled in code)
   PAYMENT_PROVIDER: '',
   PAYMENT_WEBHOOK_SECRET: '',
 
@@ -208,10 +211,10 @@ function loadEnv() {
 
   const paymentProvider = (process.env.PAYMENT_PROVIDER || '').trim().toLowerCase();
   if (paymentProvider && !['mpesa', 'mock'].includes(paymentProvider)) {
-    throw new Error(`PAYMENT_PROVIDER must be "mpesa", "mock" or empty (got "${paymentProvider}")`);
+    fatal(`PAYMENT_PROVIDER must be "mpesa", "mock" or empty (got "${paymentProvider}")`);
   }
   if (paymentProvider === 'mock' && isProd) {
-    throw new Error('PAYMENT_PROVIDER=mock is for development only and cannot be used in production');
+    fatal('PAYMENT_PROVIDER=mock is for development only and cannot be used in production');
   }
   const promotionPrice = parseInt(process.env.PROMOTION_PRICE_KES, 10) || 0;
   if (promotionPrice > 0 && !paymentProvider) {
