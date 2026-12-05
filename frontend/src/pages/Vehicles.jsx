@@ -1,14 +1,25 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
 // FILE: frontend/src/pages/Vehicles.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Searchable, filterable vehicle list. Light theme inputs.
+//   Browse vehicles for Rotavo Motors: search, filters, sort and
+//   pagination.
+//
+//   - Filters are seeded from the URL, so links such as
+//     /vehicles?bodyType=suv and the Home page search box work, and
+//     a filtered page can be shared. (The page is re-created when
+//     the query string changes, so footer links always apply.)
+//   - Active filters are shown as removable chips.
+//   - Skeleton cards while loading, a helpful empty state, and
+//     a sticky filter rail on large screens.
 // =============================================================
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { vehicleApi } from '../services/api';
-import VehicleCard from '../components/VehicleCard';
+import VehicleCard, { VehicleCardSkeleton } from '../components/VehicleCard';
 import Pagination from '../components/Pagination';
 import FilterSidebar from '../components/FilterSidebar';
 import useDebounce from '../hooks/useDebounce';
@@ -16,11 +27,59 @@ import Reveal from '../components/Reveal';
 
 const EMPTY_FILTERS = {};
 
+const FILTER_KEYS = [
+  'make',
+  'bodyType',
+  'fuelType',
+  'transmission',
+  'condition',
+  'county',
+  'minYear',
+  'maxYear',
+  'minPriceMajor',
+  'maxPriceMajor',
+];
+
+const FILTER_LABELS = {
+  make: 'Make',
+  bodyType: 'Body',
+  fuelType: 'Fuel',
+  transmission: 'Gearbox',
+  condition: 'Condition',
+  county: 'County',
+  minYear: 'From year',
+  maxYear: 'To year',
+  minPriceMajor: 'Min KES',
+  maxPriceMajor: 'Max KES',
+};
+
+const SORTS = ['newest', 'best', 'price-asc', 'price-desc', 'mileage'];
+
+function filtersFromUrl(params) {
+  const out = {};
+  for (const key of FILTER_KEYS) {
+    const value = params.get(key);
+    if (value && value.length <= 60) out[key] = value;
+  }
+  return out;
+}
+
+/** Re-create the page when the query string changes (for example a footer link). */
 export default function Vehicles() {
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [searchInput, setSearchInput] = useState('');
+  const { search } = useLocation();
+  return <VehiclesInner key={search} />;
+}
+
+function VehiclesInner() {
+  const [searchParams] = useSearchParams();
+
+  const [filters, setFilters] = useState(() => filtersFromUrl(searchParams));
+  const [searchInput, setSearchInput] = useState(() => (searchParams.get('q') || '').slice(0, 100));
   const [page, setPage] = useState(1);
-  const [sort, setSort] = useState('newest');
+  const [sort, setSort] = useState(() => {
+    const s = searchParams.get('sort');
+    return SORTS.includes(s) ? s : 'newest';
+  });
 
   const [items, setItems] = useState([]);
   const [pages, setPages] = useState(1);
@@ -72,55 +131,117 @@ export default function Vehicles() {
     setSort('newest');
   }, []);
 
+  const removeFilter = useCallback((key) => {
+    setFilters((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
+
+  const activeChips = FILTER_KEYS.filter((k) => filters[k]).map((k) => ({
+    key: k,
+    label: `${FILTER_LABELS[k]}: ${String(filters[k]).charAt(0).toUpperCase()}${String(filters[k]).slice(1)}`,
+  }));
+  const hasAnyFilter = activeChips.length > 0 || !!searchInput;
+
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
       <Reveal>
-        <div className="mb-8">
-          <h1 className="text-4xl font-extrabold text-zinc-900">Browse vehicles</h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            {loading ? 'Loading…' : `${total} listings`}
-          </p>
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow eyebrow-dark">Showroom</p>
+            <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold text-graphite-900">Browse vehicles</h1>
+            <p className="mt-1 text-sm text-slate" aria-live="polite">
+              {loading ? 'Loading…' : `${total} ${total === 1 ? 'vehicle' : 'vehicles'}`}
+            </p>
+          </div>
         </div>
       </Reveal>
 
       <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-8">
-        <FilterSidebar filters={filters} onChange={handleFilterChange} onReset={handleReset} />
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <FilterSidebar filters={filters} onChange={handleFilterChange} onReset={handleReset} />
+        </div>
 
         <div>
-          <div className="flex flex-col sm:flex-row gap-3 mb-6">
+          <div className="flex flex-col sm:flex-row gap-3 mb-4">
+            <label className="sr-only" htmlFor="vehicle-search">Search vehicles</label>
             <input
+              id="vehicle-search"
               type="search"
               value={searchInput}
+              maxLength={100}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search make, model, keyword…"
-              className="flex-1 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-brand-500"
+              className="field flex-1"
             />
+            <label className="sr-only" htmlFor="vehicle-sort">Sort by</label>
             <select
+              id="vehicle-sort"
               value={sort}
               onChange={(e) => setSort(e.target.value)}
-              className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 focus:outline-none focus:border-brand-500"
+              className="field sm:w-56"
             >
               <option value="newest">Newest</option>
+              <option value="best">Best match</option>
               <option value="price-asc">Price: low to high</option>
               <option value="price-desc">Price: high to low</option>
               <option value="mileage">Mileage: low</option>
             </select>
           </div>
 
+          {activeChips.length > 0 && (
+            <ul className="mb-5 flex flex-wrap gap-2" aria-label="Active filters">
+              {activeChips.map((chip) => (
+                <li key={chip.key}>
+                  <button
+                    type="button"
+                    onClick={() => removeFilter(chip.key)}
+                    className="inline-flex items-center gap-2 rounded-full bg-graphite-900 text-white text-xs font-medium pl-3 pr-2 py-1.5 hover:bg-graphite-700"
+                    aria-label={`Remove filter ${chip.label}`}
+                  >
+                    {chip.label}
+                    <span aria-hidden="true" className="text-base leading-none">×</span>
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button type="button" onClick={handleReset} className="text-xs font-semibold text-brand-500 hover:text-brand-700 px-2 py-1.5">
+                  Clear all
+                </button>
+              </li>
+            </ul>
+          )}
+
           {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-              Failed to load vehicles: {error}
+            <div className="notice notice-error" role="alert">
+              We could not load vehicles: {error}
+            </div>
+          )}
+
+          {loading && items.length === 0 && !error && (
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => <VehicleCardSkeleton key={i} />)}
             </div>
           )}
 
           {!error && !loading && items.length === 0 && (
-            <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
-              No vehicles match your filters.
+            <div className="card p-10 text-center">
+              <h2 className="text-lg font-bold text-graphite-900">No vehicles match your search</h2>
+              <p className="mt-2 text-sm text-slate">
+                Try removing a filter or widening your price range.
+              </p>
+              {hasAnyFilter && (
+                <button type="button" onClick={handleReset} className="btn btn-dark mt-5">
+                  Clear all filters
+                </button>
+              )}
             </div>
           )}
 
           {!error && items.length > 0 && (
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={`grid gap-6 sm:grid-cols-2 xl:grid-cols-3 transition-opacity ${loading ? 'opacity-60' : ''}`}>
               {items.map((v, i) => (
                 <Reveal key={v._id} delay={(i % 3) * 40}>
                   <VehicleCard vehicle={v} />
@@ -138,4 +259,5 @@ export default function Vehicles() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/Vehicles.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

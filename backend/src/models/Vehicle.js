@@ -9,7 +9,8 @@
 //   a flags block that moderators can see (duplicate photos plus an
 //   advisory risk score and the reasons behind it). Also a VIN or
 //   chassis number (see services/vinService.js) and a promotion window
-//   (promotedUntil, see services/promotionRules.js).
+//   (promotedUntil, see services/promotionRules.js) and a stored "Best match"
+//   score (rankScore, see services/rankingRules.js).
 // =============================================================
 
 'use strict';
@@ -155,6 +156,9 @@ const vehicleSchema = new Schema(
     promotedAt: { type: Date, default: null },
     // When the "your promotion ends soon" notice was sent (once per promotion run).
     promoReminderSentAt: { type: Date, default: null },
+    // "Best match" ranking (services/rankingRules.js), refreshed every 15 minutes.
+    rankScore: { type: Number, default: 0, min: 0, max: 100 },
+    rankUpdatedAt: { type: Date, default: null },
     renewalCount: { type: Number, default: 0, min: 0 },
     deletedAt: { type: Date, default: null },
   },
@@ -174,6 +178,8 @@ vehicleSchema.index({
 vehicleSchema.index({ 'images.phash': 1 });
 vehicleSchema.index({ vin: 1 }, { partialFilterExpression: { vin: { $gt: '' } } });
 vehicleSchema.index({ status: 1, promotedUntil: 1 });
+vehicleSchema.index({ status: 1, rankScore: -1, _id: -1 });
+vehicleSchema.index({ status: 1, rankUpdatedAt: 1 });
 vehicleSchema.index({ status: 1, publishedAt: -1 });
 vehicleSchema.index({ status: 1, expiresAt: 1 });
 vehicleSchema.index({ status: 1, featured: 1, publishedAt: -1 });

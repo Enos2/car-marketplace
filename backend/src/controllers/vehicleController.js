@@ -18,6 +18,10 @@
 //   live listings ranked by how alike they are (make, model, body
 //   type, price, year, fuel, county), same currency only.
 //
+//   Sorting: ?sort=newest (default), best, price-asc, price-desc, mileage.
+//   "best" uses the stored rankScore (services/rankingRules.js); promoted
+//   listings still lead page 1 of newest and best.
+//
 //   Own listing: GET /api/vehicles/mine/:id returns the seller's own
 //   listing in any status (drafts too) with the full VIN, for the edit page.
 //
@@ -184,6 +188,7 @@ function buildSort(query) {
     'price-asc': { priceAmount: 1 },
     'price-desc': { priceAmount: -1 },
     mileage: { mileage: 1 },
+    best: { rankScore: -1, _id: -1 },
   };
   return map[str(query.sort, 20)] || map.newest;
 }
@@ -455,6 +460,7 @@ const getVehicleById = asyncHandler(async (req, res) => {
     .catch(() => {});
   res.json({ data: toPublic(vehicle) });
 });
+
 
 // POST /api/vehicles/:id/sale   { action: "reserve" | "unreserve" | "sold" }
 // The seller marks a car reserved for a buyer, back on sale, or sold.
@@ -897,4 +903,5 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/controllers/vehicleController.js
+// PROJECT: Rotavo Motors
 // =============================================================
