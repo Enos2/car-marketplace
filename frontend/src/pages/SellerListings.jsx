@@ -119,6 +119,7 @@ export default function SellerListings() {
             </Link>
             <h1 className="mt-2 text-3xl font-extrabold text-zinc-900">My listings</h1>
           </div>
+          <Link to="/seller/payments" className="text-sm font-semibold text-zinc-700 underline hover:text-zinc-900">Payments</Link>
           <Link
             to="/seller/listings/new"
             className="rounded-full bg-brand-500 text-white px-6 py-3 text-sm font-semibold hover:bg-brand-hover transition-colors"

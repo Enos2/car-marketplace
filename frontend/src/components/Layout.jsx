@@ -341,6 +341,7 @@ export default function Layout() {
               <ul className="space-y-3 text-sm">
                 <li><Link to="/vehicles" className="hover:text-white">All vehicles</Link></li>
                 <li><Link to="/auctions" className="hover:text-white">Live auctions</Link></li>
+                <li><Link to="/finance" className="hover:text-white">Finance calculator</Link></li>
                 <li><Link to="/vehicles?bodyType=suv" className="hover:text-white">SUVs</Link></li>
                 <li><Link to="/vehicles?bodyType=sedan" className="hover:text-white">Sedans</Link></li>
                 <li><Link to="/vehicles?bodyType=pickup" className="hover:text-white">Pickups</Link></li>

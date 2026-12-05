@@ -20,6 +20,10 @@
 //                           status page and the sweep).
 //   sweepPayments           the safety net: settles or expires every
 //                           payment that stayed pending.
+//   toSeller                what a seller sees in their payment history.
+//   An optional sendReceipt(payment, vehicle, days) is called once when a
+//   promotion starts (services/paymentReceipt.js); it must never throw and
+//   its failure never affects the payment.
 //
 //   Money safety rules:
 //     - A payment is claimed with one conditional update, so a callback
@@ -70,6 +74,17 @@ function toClient(p) {
     failureReason: p.status === 'failed' ? p.failureReason || 'The payment was not completed.' : '',
     createdAt: p.createdAt,
     paidAt: p.paidAt || null,
+  };
+}
+
+/** One row of a seller's payment history (the vehicle may be populated). */
+function toSeller(p) {
+  const car = p.vehicle && typeof p.vehicle === 'object' && p.vehicle.make ? p.vehicle : null;
+  return {
+    ...toClient({ ...p, vehicle: car ? car._id : p.vehicle }),
+    vehicleLabel: car ? [car.year, car.make, car.model].filter(Boolean).join(' ') : '',
+    refunded: !!p.refundedAt,
+    reference: `RM-${String(p._id).slice(-8).toUpperCase()}`,
   };
 }
 
@@ -144,7 +159,7 @@ async function startPromotionPayment({ Payment, Vehicle, provider, userId, vehic
  * @param {'callback'|'query'} source
  * @returns {Promise<{result:'activated'|'not_applied'|'failed'|'review'|'already'}>}
  */
-async function settle({ Payment, Vehicle, notify, audit, payment, outcome, source, cfg, now = new Date() }) {
+async function settle({ Payment, Vehicle, notify, audit, sendReceipt, payment, outcome, source, cfg, now = new Date() }) {
   const id = payment._id;
 
   if (outcome.review) {
@@ -195,6 +210,13 @@ async function settle({ Payment, Vehicle, notify, audit, payment, outcome, sourc
       body: `Payment received. ${label(vehicle)} now shows first in search for ${cfg.days} days.`,
       link: '/seller/listings',
     }).catch(() => {});
+    if (typeof sendReceipt === 'function') {
+      try {
+        Promise.resolve(sendReceipt(typeof claimed.toObject === 'function' ? claimed.toObject() : claimed, vehicle, cfg.days)).catch(() => {});
+      } catch (err) {
+        logger.warn('Receipt could not be started', { reason: err.message });
+      }
+    }
     return { result: 'activated' };
   }
 
@@ -210,7 +232,7 @@ async function settle({ Payment, Vehicle, notify, audit, payment, outcome, sourc
 }
 
 // ---------- callback ------------------------------------------------
-async function handleCallback({ Payment, Vehicle, provider, notify, audit, paymentId, token, body, cfg, now = new Date() }) {
+async function handleCallback({ Payment, Vehicle, provider, notify, audit, sendReceipt, paymentId, token, body, cfg, now = new Date() }) {
   if (!rules.verifyCallbackToken(paymentId, token, cfg.secret)) {
     throw ApiError.forbidden('Forbidden');
   }
@@ -224,12 +246,12 @@ async function handleCallback({ Payment, Vehicle, provider, notify, audit, payme
   if (decision.action === 'ignore') return { accepted: true, result: 'ignored' };
 
   if (decision.action === 'review') {
-    const r = await settle({ Payment, Vehicle, notify, audit, payment, outcome: { review: decision.reason }, source: 'callback', cfg, now });
+    const r = await settle({ Payment, Vehicle, notify, audit, sendReceipt, payment, outcome: { review: decision.reason }, source: 'callback', cfg, now });
     return { accepted: true, result: r.result };
   }
 
   if (decision.action === 'fail') {
-    const r = await settle({ Payment, Vehicle, notify, audit, payment, outcome: { success: false, desc: decision.reason }, source: 'callback', cfg, now });
+    const r = await settle({ Payment, Vehicle, notify, audit, sendReceipt, payment, outcome: { success: false, desc: decision.reason }, source: 'callback', cfg, now });
     return { accepted: true, result: r.result };
   }
 
@@ -247,12 +269,12 @@ async function handleCallback({ Payment, Vehicle, provider, notify, audit, payme
       return { accepted: true, result: 'unconfirmed' };
     }
   }
-  const r = await settle({ Payment, Vehicle, notify, audit, payment, outcome: { success: true, receipt: parsed.receipt }, source: 'callback', cfg, now });
+  const r = await settle({ Payment, Vehicle, notify, audit, sendReceipt, payment, outcome: { success: true, receipt: parsed.receipt }, source: 'callback', cfg, now });
   return { accepted: true, result: r.result };
 }
 
 // ---------- reconcile one payment -----------------------------------
-async function refreshPayment({ Payment, Vehicle, provider, notify, audit, payment, cfg, now = new Date(), minGapMs = 5000 }) {
+async function refreshPayment({ Payment, Vehicle, provider, notify, audit, sendReceipt, payment, cfg, now = new Date(), minGapMs = 5000 }) {
   if (!payment || payment.status !== 'pending' || !payment.providerRef || !provider) return payment;
   if (payment.lastCheckedAt && now.getTime() - new Date(payment.lastCheckedAt).getTime() < minGapMs) return payment;
 
@@ -265,9 +287,9 @@ async function refreshPayment({ Payment, Vehicle, provider, notify, audit, payme
   }
 
   if (answer.state === 'success') {
-    await settle({ Payment, Vehicle, notify, audit, payment, outcome: { success: true, receipt: '' }, source: 'query', cfg, now });
+    await settle({ Payment, Vehicle, notify, audit, sendReceipt, payment, outcome: { success: true, receipt: '' }, source: 'query', cfg, now });
   } else if (answer.state === 'failed') {
-    await settle({ Payment, Vehicle, notify, audit, payment, outcome: { success: false, desc: answer.desc }, source: 'query', cfg, now });
+    await settle({ Payment, Vehicle, notify, audit, sendReceipt, payment, outcome: { success: false, desc: answer.desc }, source: 'query', cfg, now });
   } else if (rules.isStale(payment, now, cfg.pendingMinutes)) {
     await Payment.updateOne({ _id: payment._id, status: 'pending' }, { $set: { status: 'expired', failureReason: 'No answer from the phone.' } });
   }
@@ -276,12 +298,12 @@ async function refreshPayment({ Payment, Vehicle, provider, notify, audit, payme
 }
 
 // ---------- sweep ---------------------------------------------------
-async function sweepPayments({ Payment, Vehicle, provider, notify, audit, cfg, now = new Date(), limit = 100 }) {
+async function sweepPayments({ Payment, Vehicle, provider, notify, audit, sendReceipt, cfg, now = new Date(), limit = 100 }) {
   const cutoff = new Date(now.getTime() - 60000);
   const rows = await Payment.find({ status: 'pending', createdAt: { $lte: cutoff } }).limit(limit);
   const out = { examined: rows.length, paid: 0, failed: 0, expired: 0 };
   for (const p of rows) {
-    const after = await refreshPayment({ Payment, Vehicle, provider, notify, audit, payment: p, cfg, now, minGapMs: 0 });
+    const after = await refreshPayment({ Payment, Vehicle, provider, notify, audit, sendReceipt, payment: p, cfg, now, minGapMs: 0 });
     if (after && after.status === 'paid') out.paid += 1;
     else if (after && after.status === 'failed') out.failed += 1;
     else if (after && after.status === 'expired') out.expired += 1;
@@ -290,7 +312,7 @@ async function sweepPayments({ Payment, Vehicle, provider, notify, audit, cfg, n
 }
 
 module.exports = {
-  activatePromotion, startPromotionPayment, handleCallback, refreshPayment, sweepPayments, settle, toClient,
+  activatePromotion, startPromotionPayment, handleCallback, refreshPayment, sweepPayments, settle, toClient, toSeller,
 };
 
 // =============================================================

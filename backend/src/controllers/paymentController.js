@@ -8,7 +8,7 @@
 //
 //     GET  /api/payments/config                 price, days, limit, whether paying is available
 //     POST /api/payments/promotions/:vehicleId  { phone } start an M-Pesa payment
-//     GET  /api/payments/mine                   my recent payments
+//     GET  /api/payments/mine                   my payment history (with the car and a reference)
 //     GET  /api/payments/:id                    one of my payments; while it is pending this
 //                                               also asks the provider (so a lost callback
 //                                               does not leave the seller waiting)
@@ -31,6 +31,9 @@ const audit = require('../services/auditService');
 const { notify } = require('../services/notificationService');
 const { getProvider } = require('../services/paymentProviders');
 const service = require('../services/paymentService');
+const User = require('../models/User');
+const emailService = require('../services/emailService');
+const { makeReceiptSender } = require('../services/paymentReceipt');
 
 function cfg() {
   return {
@@ -43,8 +46,10 @@ function cfg() {
   };
 }
 
+const receiptSender = makeReceiptSender({ User, buttonEmail: emailService.buttonEmail, appUrl: env.APP_URL });
+
 function deps() {
-  return { Payment, Vehicle, provider: getProvider(), notify, audit, cfg: cfg() };
+  return { Payment, Vehicle, provider: getProvider(), notify, audit, sendReceipt: receiptSender, cfg: cfg() };
 }
 
 // GET /api/payments/config
@@ -74,8 +79,12 @@ const startPromotion = asyncHandler(async (req, res) => {
 
 // GET /api/payments/mine
 const listMine = asyncHandler(async (req, res) => {
-  const rows = await Payment.find({ user: req.userId }).sort({ createdAt: -1 }).limit(20).lean();
-  res.json({ data: rows.map(service.toClient) });
+  const rows = await Payment.find({ user: req.userId })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .populate('vehicle', 'year make model')
+    .lean();
+  res.json({ data: rows.map(service.toSeller) });
 });
 
 // GET /api/payments/:id

@@ -20,11 +20,16 @@ const logger = require('../utils/logger');
 const Vehicle = require('../models/Vehicle');
 const { notify } = require('../services/notificationService');
 const Payment = require('../models/Payment');
+const User = require('../models/User');
+const emailService = require('../services/emailService');
+const { makeReceiptSender } = require('../services/paymentReceipt');
 const audit = require('../services/auditService');
 const { getProvider } = require('../services/paymentProviders');
 const { sweepPayments } = require('../services/paymentService');
 const { sweepPromotions } = require('../services/promotionSweep');
 const { withLock } = require('../services/jobLockService');
+
+const sendReceipt = makeReceiptSender({ User, buttonEmail: emailService.buttonEmail, appUrl: env.APP_URL });
 
 const LOCK_TTL_MS = 10 * 60 * 1000;
 
@@ -45,7 +50,7 @@ function start() {
         const provider = getProvider();
         const payments = provider
           ? await sweepPayments({
-            Payment, Vehicle, provider, notify, audit,
+            Payment, Vehicle, provider, notify, audit, sendReceipt,
             cfg: {
               priceKes: env.PROMOTION_PRICE_KES, days: env.PROMOTION_DAYS, maxActive: env.PROMOTION_MAX_ACTIVE,
               pendingMinutes: env.PAYMENT_PENDING_MINUTES, secret: env.PAYMENT_WEBHOOK_SECRET, callbackBase: env.PAYMENT_CALLBACK_BASE_URL,

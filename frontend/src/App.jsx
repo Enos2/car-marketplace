@@ -93,6 +93,8 @@ const AdminPromotions = lazy(() => import('./pages/AdminPromotions'));
 const AdminSecurity = lazy(() => import('./pages/AdminSecurity'));
 const AdminPayments = lazy(() => import('./pages/AdminPayments'));
 const PromoteListing = lazy(() => import('./pages/PromoteListing'));
+const SellerPayments = lazy(() => import('./pages/SellerPayments'));
+const FinanceCalculator = lazy(() => import('./pages/FinanceCalculator'));
 const ListingPerformance = lazy(() => import('./pages/ListingPerformance'));
 const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics'));
 
@@ -200,6 +202,8 @@ export default function App() {
         <Route path="/seller/listings/new" element={<RequireSeller><NewListing /></RequireSeller>} />
         <Route path="/seller/listings/:id/edit" element={<RequireSeller><EditListing /></RequireSeller>} />
         <Route path="/seller/listings/:id/performance" element={<RequireSeller><ListingPerformance /></RequireSeller>} />
+        <Route path="/finance" element={<FinanceCalculator />} />
+        <Route path="/seller/payments" element={<RequireSeller><SellerPayments /></RequireSeller>} />
         <Route path="/seller/listings/:id/promote" element={<RequireSeller><PromoteListing /></RequireSeller>} />
         <Route path="/seller/verification" element={<RequireSeller><SellerVerification /></RequireSeller>} />
         <Route path="/seller/profile" element={<RequireSeller><SellerProfileSettings /></RequireSeller>} />
