@@ -375,6 +375,7 @@ export const adminApi = {
   promotions: (params = {}) => api.get('/admin/promotions', { params }).then((r) => r.data),
   security: () => api.get('/admin/security').then((r) => r.data),
   payments: (params = {}) => api.get('/admin/payments', { params }).then((r) => r.data),
+  revenue: (days = 30) => api.get('/admin/revenue', { params: { days } }).then((r) => r.data),
   markRefunded: (id, note) => api.patch(`/admin/payments/${encodeURIComponent(id)}/refunded`, { note }).then((r) => r.data),
   cancelOffer: (id, reason) =>
     api.post(`/admin/offers/${encodeURIComponent(id)}/cancel`, { reason }).then((r) => r.data),
