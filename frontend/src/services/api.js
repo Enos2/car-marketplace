@@ -319,6 +319,7 @@ export const sellerApi = {
   setSlug: (slug) => api.put('/sellers/me/slug', { slug }).then((r) => r.data),
   bySlug: (slug) => api.get(`/sellers/by-slug/${encodeURIComponent(slug)}`).then((r) => r.data),
   vehicles: (id, params = {}) => api.get(`/sellers/${encodeURIComponent(id)}/vehicles`, { params }).then((r) => r.data),
+  summary: () => api.get('/sellers/me/summary').then((r) => r.data),
 };
 
 export const reviewApi = {

@@ -1,0 +1,32 @@
+// =============================================================
+// FILE: backend/src/controllers/sellerSummaryController.js
+// PROJECT: Rotavo Motors
+// =============================================================
+// Purpose:
+//   GET /api/sellers/me/summary   the seller dashboard summary: what needs
+//   attention, the last 7 days, running promotions and promotion spend.
+//   Only the signed-in seller's own numbers; counts only, no buyer data.
+//   The rules are in services/sellerSummaryRules.js and
+//   services/sellerSummaryService.js.
+// =============================================================
+
+'use strict';
+
+const Vehicle = require('../models/Vehicle');
+const Inquiry = require('../models/Inquiry');
+const Offer = require('../models/Offer');
+const Payment = require('../models/Payment');
+const asyncHandler = require('../utils/asyncHandler');
+const { buildSummary } = require('../services/sellerSummaryService');
+
+const getMySummary = asyncHandler(async (req, res) => {
+  const data = await buildSummary({ Vehicle, Inquiry, Offer, Payment, sellerId: req.userId });
+  res.json({ data });
+});
+
+module.exports = { getMySummary };
+
+// =============================================================
+// END OF FILE: backend/src/controllers/sellerSummaryController.js
+// PROJECT: Rotavo Motors
+// =============================================================
