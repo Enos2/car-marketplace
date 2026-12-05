@@ -92,4 +92,5 @@ module.exports = router;
 
 // =============================================================
 // END OF FILE: backend/src/routes/adminRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
