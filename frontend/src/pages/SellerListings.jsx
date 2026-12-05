@@ -5,7 +5,8 @@
 // =============================================================
 // Purpose:
 //   Table of the seller's own vehicles (all of them, paged), with a
-//   status filter. Uses GET /api/vehicles/mine.
+//   status filter. Uses GET /api/vehicles/mine. A "Payments" link at the
+//   top opens the seller's promotion payment history (/seller/payments).
 //   Actions per listing:
 //     Edit            always
 //     Stats           opens the listing's performance page (views, saves, tips)
@@ -119,12 +120,15 @@ export default function SellerListings() {
             </Link>
             <h1 className="mt-2 text-3xl font-extrabold text-zinc-900">My listings</h1>
           </div>
-          <Link
-            to="/seller/listings/new"
-            className="rounded-full bg-brand-500 text-white px-6 py-3 text-sm font-semibold hover:bg-brand-hover transition-colors"
-          >
-            + New listing
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link to="/seller/payments" className="text-sm font-semibold text-zinc-700 underline hover:text-zinc-900">Payments</Link>
+            <Link
+              to="/seller/listings/new"
+              className="rounded-full bg-brand-500 text-white px-6 py-3 text-sm font-semibold hover:bg-brand-hover transition-colors"
+            >
+              + New listing
+            </Link>
+          </div>
         </div>
       </Reveal>
 

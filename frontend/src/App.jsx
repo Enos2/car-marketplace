@@ -16,9 +16,10 @@
 //   Account routes: /account, /account/security, /notifications,
 //   /messages, /forgot-password, /reset-password, /verify-email.
 //   Seller routes also include /seller/verification, /seller/profile,
-//   /seller/import and /seller/reviews.
+//   /seller/import, /seller/reviews and /seller/payments (payment history).
 //   Offers: /offers (buyer) and /seller/offers (seller).
-//   Public pages include /dealers/:slug, /sellers/:id and /compare.
+//   Public pages include /dealers/:slug, /sellers/:id, /compare and
+//   /finance (the finance calculator).
 //   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews,
 //   /admin/offers, /admin/promotions, /admin/payments, /admin/security and /admin/analytics.
@@ -93,6 +94,8 @@ const AdminPromotions = lazy(() => import('./pages/AdminPromotions'));
 const AdminSecurity = lazy(() => import('./pages/AdminSecurity'));
 const AdminPayments = lazy(() => import('./pages/AdminPayments'));
 const PromoteListing = lazy(() => import('./pages/PromoteListing'));
+const SellerPayments = lazy(() => import('./pages/SellerPayments'));
+const FinanceCalculator = lazy(() => import('./pages/FinanceCalculator'));
 const ListingPerformance = lazy(() => import('./pages/ListingPerformance'));
 const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics'));
 
@@ -167,6 +170,7 @@ export default function App() {
         <Route path="/dealers/:slug" element={<DealerStorefront />} />
         <Route path="/sellers/:id" element={<DealerStorefront />} />
         <Route path="/compare" element={<Compare />} />
+        <Route path="/finance" element={<FinanceCalculator />} />
 
         <Route path="/auctions" element={<Auctions />} />
         <Route path="/auctions/:id" element={<AuctionDetail />} />
@@ -201,6 +205,7 @@ export default function App() {
         <Route path="/seller/listings/:id/edit" element={<RequireSeller><EditListing /></RequireSeller>} />
         <Route path="/seller/listings/:id/performance" element={<RequireSeller><ListingPerformance /></RequireSeller>} />
         <Route path="/seller/listings/:id/promote" element={<RequireSeller><PromoteListing /></RequireSeller>} />
+        <Route path="/seller/payments" element={<RequireSeller><SellerPayments /></RequireSeller>} />
         <Route path="/seller/verification" element={<RequireSeller><SellerVerification /></RequireSeller>} />
         <Route path="/seller/profile" element={<RequireSeller><SellerProfileSettings /></RequireSeller>} />
         <Route path="/seller/import" element={<RequireSeller><SellerImport /></RequireSeller>} />
@@ -236,4 +241,5 @@ export default function App() {
 
 // =============================================================
 // END OF FILE: frontend/src/App.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -387,10 +387,17 @@ export const paymentApi = {
   mine: () => api.get('/payments/mine').then((r) => r.data),
 };
 
+export const financeApi = {
+  estimate: (p) => api.get('/finance/estimate', { params: Object.fromEntries(
+    Object.entries({ price: p.price, deposit: p.deposit, months: p.months, rate: p.rate, income: p.income, vehicleId: p.vehicleId })
+      .filter(([, v]) => v !== undefined && v !== '')) }).then((r) => r.data),
+};
+
 export const exchangeApi = {
   rate: () => api.get('/exchange/rate').then((r) => r.data),
 };
 
 // =============================================================
 // END OF FILE: frontend/src/services/api.js
+// PROJECT: Rotavo Motors
 // =============================================================

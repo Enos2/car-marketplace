@@ -16,7 +16,8 @@
 //     - Banner asking new users to verify their email
 //     - Banner warning administrators who must set up two-factor
 //       authentication
-//     - Graphite footer. Contact details are read from environment
+//     - Graphite footer (including a link to the finance calculator).
+//       Contact details are read from environment
 //       variables (VITE_CONTACT_EMAIL, VITE_CONTACT_PHONE,
 //       VITE_CONTACT_ADDRESS) and only shown when set, so no
 //       placeholder phone number or address is ever published.
@@ -341,6 +342,7 @@ export default function Layout() {
               <ul className="space-y-3 text-sm">
                 <li><Link to="/vehicles" className="hover:text-white">All vehicles</Link></li>
                 <li><Link to="/auctions" className="hover:text-white">Live auctions</Link></li>
+                <li><Link to="/finance" className="hover:text-white">Finance calculator</Link></li>
                 <li><Link to="/vehicles?bodyType=suv" className="hover:text-white">SUVs</Link></li>
                 <li><Link to="/vehicles?bodyType=sedan" className="hover:text-white">Sedans</Link></li>
                 <li><Link to="/vehicles?bodyType=pickup" className="hover:text-white">Pickups</Link></li>
@@ -380,4 +382,5 @@ export default function Layout() {
 
 // =============================================================
 // END OF FILE: frontend/src/components/Layout.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
