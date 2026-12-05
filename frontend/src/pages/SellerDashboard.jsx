@@ -4,18 +4,22 @@
 // =============================================================
 // Purpose:
 //   Seller overview with quick stats and links to listings,
-//   inquiries, offers, viewings, and availability.
+//   inquiries, offers, viewings, and availability. At the top is a
+//   "Needs your attention" list (offers waiting, refunds, due follow-ups,
+//   expiring listings...), the last 7 days and promotion spending, from
+//   GET /api/sellers/me/summary. If that call fails the rest still works.
 // =============================================================
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../services/api';
+import api, { sellerApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Reveal from '../components/Reveal';
 
 export default function SellerDashboard() {
   const { user } = useAuth();
   const [stats, setStats] = useState(null);
+  const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -26,6 +30,8 @@ export default function SellerDashboard() {
       .then((r) => { if (!cancelled) setStats(r.data.data); })
       .catch((e) => { if (!cancelled) setError(e.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
+    // The summary is an extra: a failure here must never hide the dashboard.
+    sellerApi.summary().then((r) => { if (!cancelled) setSummary(r.data); }).catch(() => {});
     return () => { cancelled = true; };
   }, []);
 
@@ -58,6 +64,38 @@ export default function SellerDashboard() {
 
       {stats && (
         <>
+          {summary && (
+            <section className="mt-8" aria-label="Needs your attention">
+              <h2 className="text-xl font-bold text-zinc-900">Needs your attention</h2>
+              {summary.attention.length === 0 ? (
+                <p className="mt-3 rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-600">Nothing needs you right now.</p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {summary.attention.map((i) => (
+                    <li key={i.code}>
+                      <Link
+                        to={i.link}
+                        className={`flex items-center justify-between gap-4 rounded-lg border bg-white p-4 text-sm hover:border-zinc-500 ${
+                          i.severity === 'high' ? 'border-brand-500' : 'border-zinc-200'
+                        }`}
+                      >
+                        <span className="text-zinc-900">{i.text}</span>
+                        <span className="shrink-0 font-semibold text-brand-500">Open →</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-4 text-sm text-zinc-600">
+                Last 7 days: {summary.week.enquiries} enquir{summary.week.enquiries === 1 ? 'y' : 'ies'}, {summary.week.offers} offer{summary.week.offers === 1 ? '' : 's'}, {summary.week.sold} sold.
+                {' '}Promotions running: {summary.promotions.running}
+                {summary.promotions.soonestEndsInDays !== null && ` (next ends in ${summary.promotions.soonestEndsInDays} day${summary.promotions.soonestEndsInDays === 1 ? '' : 's'})`}.
+                {' '}Promotion spend: KES {summary.spend.last30DaysKes.toLocaleString('en-KE')} in 30 days,{' '}
+                <Link to="/seller/payments" className="underline font-semibold">KES {summary.spend.totalKes.toLocaleString('en-KE')} in total</Link>.
+              </p>
+            </section>
+          )}
+
           {/* Stat cards */}
           <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
             <Stat label="Total listings" value={stats.listings.total} href="/seller/listings" />
@@ -138,4 +176,5 @@ function Tile({ to, title, desc }) {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/SellerDashboard.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -1,0 +1,69 @@
+// =============================================================
+// FILE: backend/src/services/sellerSummaryRules.js
+// PROJECT: Rotavo Motors
+// =============================================================
+// Purpose:
+//   Pure rules for the seller dashboard "needs your attention" list
+//   (no database here, fully tested).
+//
+//   buildAttention(counts) turns plain counts into an ordered list of
+//   items { code, severity, count, text, link }, most urgent first:
+//     high    money or deadlines (a payment to refund, offers waiting,
+//             follow-ups that are due)
+//     medium  things that cost sales if ignored (new enquiries, listings
+//             about to expire, a rejected listing)
+//     low     nice to do (drafts not submitted, a promotion ending soon)
+//   Items with a zero count are left out, so a tidy seller sees an empty
+//   list. Text is plain language and uses the right singular or plural.
+// =============================================================
+
+'use strict';
+
+const ORDER = { high: 0, medium: 1, low: 2 };
+
+function plural(n, one, many) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/**
+ * @param {{ refundsDue?:number, pendingOffers?:number, dueFollowUps?:number, newEnquiries?:number,
+ *           expiringListings?:number, rejectedListings?:number, draftListings?:number,
+ *           endingPromotions?:number }} c
+ * @returns {Array<{code:string, severity:'high'|'medium'|'low', count:number, text:string, link:string}>}
+ */
+function buildAttention(c = {}) {
+  const n = (k) => Math.max(0, Math.floor(Number(c[k]) || 0));
+  const items = [];
+  const add = (code, severity, count, text, link) => {
+    if (count > 0) items.push({ code, severity, count, text, link });
+  };
+
+  const refunds = n('refundsDue');
+  add('refund_due', 'high', refunds,
+    `${plural(refunds, 'payment is', 'payments are')} being refunded because the promotion could not start`, '/seller/payments');
+  const offers = n('pendingOffers');
+  add('offers_waiting', 'high', offers, `${plural(offers, 'offer is', 'offers are')} waiting for your answer`, '/seller/offers');
+  const due = n('dueFollowUps');
+  add('followups_due', 'high', due, `${plural(due, 'follow-up is', 'follow-ups are')} due`, '/seller/inquiries');
+
+  const enq = n('newEnquiries');
+  add('new_enquiries', 'medium', enq, `${plural(enq, 'new enquiry has', 'new enquiries have')} not been answered`, '/seller/inquiries');
+  const exp = n('expiringListings');
+  add('expiring', 'medium', exp, `${plural(exp, 'listing expires', 'listings expire')} within 7 days. Renew to keep ${exp === 1 ? 'it' : 'them'} online`, '/seller/listings?status=published');
+  const rej = n('rejectedListings');
+  add('rejected', 'medium', rej, `${plural(rej, 'listing was', 'listings were')} rejected. Fix and submit again`, '/seller/listings?status=rejected');
+
+  const drafts = n('draftListings');
+  add('drafts', 'low', drafts, `${plural(drafts, 'draft is', 'drafts are')} not submitted yet`, '/seller/listings?status=draft');
+  const promo = n('endingPromotions');
+  add('promo_ending', 'low', promo, `${plural(promo, 'promotion ends', 'promotions end')} within 3 days`, '/seller/listings?status=published');
+
+  return items.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+}
+
+module.exports = { buildAttention };
+
+// =============================================================
+// END OF FILE: backend/src/services/sellerSummaryRules.js
+// PROJECT: Rotavo Motors
+// =============================================================

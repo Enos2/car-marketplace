@@ -19,6 +19,7 @@ const {
 const { getMyVerification, submitMyVerification } = require('../controllers/sellerVerificationController');
 const { submitVerificationRules } = require('../validators/verificationValidators');
 const { getMySlug, setMySlug, getSellerBySlug } = require('../controllers/storefrontController');
+const { getMySummary } = require('../controllers/sellerSummaryController');
 const validate = require('../middleware/validate');
 const { accountLimiter } = require('../middleware/rateLimiters');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -34,6 +35,7 @@ router.get('/me/slug', requireAuth, requireRole('seller'), getMySlug);
 router.put('/me/slug', requireAuth, requireRole('seller'), accountLimiter, setMySlug);
 router.get('/by-slug/:slug', getSellerBySlug);
 router.get('/me/stats', requireAuth, requireRole('seller', 'admin'), getMyStats);
+router.get('/me/summary', requireAuth, requireRole('seller', 'admin'), getMySummary);
 
 // ----- Public profile ----------------------------------------
 router.get('/:id', getPublicSeller);
