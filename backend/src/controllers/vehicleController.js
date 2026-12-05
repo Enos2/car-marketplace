@@ -184,6 +184,7 @@ function buildSort(query) {
     'price-asc': { priceAmount: 1 },
     'price-desc': { priceAmount: -1 },
     mileage: { mileage: 1 },
+    best: { rankScore: -1, _id: -1 },
   };
   return map[str(query.sort, 20)] || map.newest;
 }

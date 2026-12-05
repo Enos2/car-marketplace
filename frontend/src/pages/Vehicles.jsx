@@ -53,7 +53,7 @@ const FILTER_LABELS = {
   maxPriceMajor: 'Max KES',
 };
 
-const SORTS = ['newest', 'price-asc', 'price-desc', 'mileage'];
+const SORTS = ['newest', 'best', 'price-asc', 'price-desc', 'mileage'];
 
 function filtersFromUrl(params) {
   const out = {};
@@ -184,6 +184,7 @@ function VehiclesInner() {
               className="field sm:w-56"
             >
               <option value="newest">Newest</option>
+              <option value="best">Best match</option>
               <option value="price-asc">Price: low to high</option>
               <option value="price-desc">Price: high to low</option>
               <option value="mileage">Mileage: low</option>

@@ -5,7 +5,8 @@
 // Purpose:
 //   Every 15 minutes, clears promotions that have run out and tells the
 //   seller (services/promotionSweep.js), warns sellers a day before a
-//   promotion ends (once per promotion), and settles promotion payments
+//   promotion ends (once per promotion), refreshes the "Best match" score
+//   of listings (services/rankingSweep.js), and settles promotion payments
 //   whose result never arrived (services/paymentService.js sweepPayments:
 //   asks M-Pesa, then starts the promotion or expires the payment).
 //   Runs together with listing expiry: switch both off with
@@ -28,6 +29,7 @@ const audit = require('../services/auditService');
 const { getProvider } = require('../services/paymentProviders');
 const { sweepPayments } = require('../services/paymentService');
 const { sweepPromotions, remindEndingPromotions } = require('../services/promotionSweep');
+const { recomputeRanks } = require('../services/rankingSweep');
 const { withLock } = require('../services/jobLockService');
 
 const sendReceipt = makeReceiptSender({ User, buttonEmail: emailService.buttonEmail, appUrl: env.APP_URL });
@@ -49,6 +51,7 @@ function start() {
       const out = await withLock('promotion-expiry', LOCK_TTL_MS, async () => {
         const promotions = await sweepPromotions({ Vehicle, notify });
         const reminders = await remindEndingPromotions({ Vehicle, notify });
+        const ranks = await recomputeRanks({ Vehicle, User });
         const provider = getProvider();
         const payments = provider
           ? await sweepPayments({
@@ -59,7 +62,7 @@ function start() {
             },
           })
           : null;
-        return { ...promotions, reminded: reminders.reminded, payments };
+        return { ...promotions, reminded: reminders.reminded, ranked: ranks.updated, payments };
       });
       if (out.ran) {
         if (out.result.cleared || out.result.reminded || (out.result.payments && out.result.payments.examined)) logger.info('Promotion expiry sweep completed', out.result);
