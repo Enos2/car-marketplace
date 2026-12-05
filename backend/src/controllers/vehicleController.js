@@ -18,6 +18,10 @@
 //   live listings ranked by how alike they are (make, model, body
 //   type, price, year, fuel, county), same currency only.
 //
+//   Sorting: ?sort=newest (default), best, price-asc, price-desc, mileage.
+//   "best" uses the stored rankScore (services/rankingRules.js); promoted
+//   listings still lead page 1 of newest and best.
+//
 //   Own listing: GET /api/vehicles/mine/:id returns the seller's own
 //   listing in any status (drafts too) with the full VIN, for the edit page.
 //
@@ -898,4 +902,5 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/controllers/vehicleController.js
+// PROJECT: Rotavo Motors
 // =============================================================
