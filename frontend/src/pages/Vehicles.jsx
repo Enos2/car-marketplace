@@ -259,4 +259,5 @@ function VehiclesInner() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/Vehicles.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
