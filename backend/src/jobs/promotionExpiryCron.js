@@ -4,10 +4,10 @@
 // =============================================================
 // Purpose:
 //   Every 15 minutes, clears promotions that have run out and tells the
-//   seller (services/promotionSweep.js), and settles promotion payments
+//   seller (services/promotionSweep.js), warns sellers a day before a
+//   promotion ends (once per promotion), and settles promotion payments
 //   whose result never arrived (services/paymentService.js sweepPayments:
-//   asks M-Pesa, then starts the promotion or expires the payment, and
-//   emails the receipt when a promotion starts).
+//   asks M-Pesa, then starts the promotion or expires the payment).
 //   Runs together with listing expiry: switch both off with
 //   LISTING_EXPIRY_ENABLED=false. With several API instances a database
 //   lock (services/jobLockService.js) makes sure only one runs each sweep.
@@ -27,7 +27,7 @@ const { makeReceiptSender } = require('../services/paymentReceipt');
 const audit = require('../services/auditService');
 const { getProvider } = require('../services/paymentProviders');
 const { sweepPayments } = require('../services/paymentService');
-const { sweepPromotions } = require('../services/promotionSweep');
+const { sweepPromotions, remindEndingPromotions } = require('../services/promotionSweep');
 const { withLock } = require('../services/jobLockService');
 
 const sendReceipt = makeReceiptSender({ User, buttonEmail: emailService.buttonEmail, appUrl: env.APP_URL });
@@ -48,6 +48,7 @@ function start() {
     try {
       const out = await withLock('promotion-expiry', LOCK_TTL_MS, async () => {
         const promotions = await sweepPromotions({ Vehicle, notify });
+        const reminders = await remindEndingPromotions({ Vehicle, notify });
         const provider = getProvider();
         const payments = provider
           ? await sweepPayments({
@@ -58,10 +59,10 @@ function start() {
             },
           })
           : null;
-        return { ...promotions, payments };
+        return { ...promotions, reminded: reminders.reminded, payments };
       });
       if (out.ran) {
-        if (out.result.cleared || (out.result.payments && out.result.payments.examined)) logger.info('Promotion expiry sweep completed', out.result);
+        if (out.result.cleared || out.result.reminded || (out.result.payments && out.result.payments.examined)) logger.info('Promotion expiry sweep completed', out.result);
       } else {
         logger.info('Promotion expiry sweep skipped: another instance is running it');
       }

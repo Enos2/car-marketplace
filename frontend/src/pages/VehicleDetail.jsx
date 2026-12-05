@@ -8,7 +8,8 @@
 //   card with a shadow. Red primary CTA, black outline
 //   secondary. Price in black. Also shows a price-versus-market
 //   badge, a reserved/sold banner, a "Make an offer" box, the masked
-//   VIN (the full one is only shown to the seller) and similar vehicles.
+//   VIN (the full one is only shown to the seller), similar vehicles and
+//   a link to the finance calculator (/finance?vehicleId=...).
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -210,6 +211,13 @@ export default function VehicleDetail() {
                   {market.verdict === 'below_market' && `${Math.abs(market.diffPercent)}% below similar listings`}
                   {market.verdict === 'above_market' && `${market.diffPercent}% above similar listings`}
                   {market.verdict === 'fair' && 'Fair price for similar listings'}
+                </p>
+              )}
+              {vehicle.status !== 'sold' && (
+                <p className="mt-2 text-sm">
+                  <Link to={`/finance?vehicleId=${vehicle._id}`} className="font-semibold text-zinc-700 underline hover:text-zinc-900">
+                    Estimate monthly payments
+                  </Link>
                 </p>
               )}
               {vehicle.negotiable && (

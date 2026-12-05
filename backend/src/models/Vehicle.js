@@ -153,6 +153,8 @@ const vehicleSchema = new Schema(
     // Promoted listing: shown first in search until promotedUntil (see services/promotionRules.js).
     promotedUntil: { type: Date, default: null },
     promotedAt: { type: Date, default: null },
+    // When the "your promotion ends soon" notice was sent (once per promotion run).
+    promoReminderSentAt: { type: Date, default: null },
     renewalCount: { type: Number, default: 0, min: 0 },
     deletedAt: { type: Date, default: null },
   },
@@ -196,4 +198,5 @@ module.exports = Vehicle;
 
 // =============================================================
 // END OF FILE: backend/src/models/Vehicle.js
+// PROJECT: Rotavo Motors
 // =============================================================
