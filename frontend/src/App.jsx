@@ -22,7 +22,7 @@
 //   /finance (the finance calculator).
 //   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews,
-//   /admin/offers, /admin/promotions, /admin/payments, /admin/security and /admin/analytics.
+//   /admin/offers, /admin/promotions, /admin/payments, /admin/revenue, /admin/security and /admin/analytics.
 //   Sellers can open /seller/listings/:id/performance for one listing's numbers
 //   and /seller/listings/:id/promote to promote it (paying with M-Pesa when it costs money).
 //
@@ -93,6 +93,7 @@ const AdminOffers = lazy(() => import('./pages/AdminOffers'));
 const AdminPromotions = lazy(() => import('./pages/AdminPromotions'));
 const AdminSecurity = lazy(() => import('./pages/AdminSecurity'));
 const AdminPayments = lazy(() => import('./pages/AdminPayments'));
+const AdminRevenue = lazy(() => import('./pages/AdminRevenue'));
 const PromoteListing = lazy(() => import('./pages/PromoteListing'));
 const SellerPayments = lazy(() => import('./pages/SellerPayments'));
 const FinanceCalculator = lazy(() => import('./pages/FinanceCalculator'));
@@ -227,6 +228,7 @@ export default function App() {
         <Route path="/admin/offers" element={<RequireAdmin><AdminOffers /></RequireAdmin>} />
         <Route path="/admin/promotions" element={<RequireAdmin><AdminPromotions /></RequireAdmin>} />
         <Route path="/admin/payments" element={<RequireAdmin><AdminPayments /></RequireAdmin>} />
+        <Route path="/admin/revenue" element={<RequireAdmin><AdminRevenue /></RequireAdmin>} />
         <Route path="/admin/security" element={<RequireAdmin><AdminSecurity /></RequireAdmin>} />
         <Route path="/admin/analytics" element={<RequireAdmin><AdminAnalytics /></RequireAdmin>} />
         <Route path="/admin/audit-logs" element={<RequireAdmin><AdminAuditLogs /></RequireAdmin>} />
