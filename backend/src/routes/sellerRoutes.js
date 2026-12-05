@@ -45,4 +45,5 @@ module.exports = router;
 
 // =============================================================
 // END OF FILE: backend/src/routes/sellerRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================
