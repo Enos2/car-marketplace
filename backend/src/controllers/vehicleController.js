@@ -18,6 +18,9 @@
 //   live listings ranked by how alike they are (make, model, body
 //   type, price, year, fuel, county), same currency only.
 //
+//   Price drops: ?priceDrop=true lists only cars whose price was lowered in
+//   the last 14 days (priceDroppedAt, set on save, see services/priceDrop.js).
+//
 //   Sorting: ?sort=newest (default), best, price-asc, price-desc, mileage.
 //   "best" uses the stored rankScore (services/rankingRules.js); promoted
 //   listings still lead page 1 of newest and best.
@@ -77,6 +80,7 @@ const { assessAndStore } = require('../services/listingRiskService');
 const vinService = require('../services/vinService');
 const promo = require('../services/promotionRules');
 const audit = require('../services/auditService');
+const { BADGE_DAYS } = require('../services/priceDrop');
 
 const COMPARE_MIN = 2;
 const COMPARE_MAX = 4;
@@ -164,6 +168,11 @@ function buildPublicFilter(query) {
 
   // Only listings an administrator has curated as featured (Home page rail).
   if (str(query.featured, 5) === 'true') filter.featured = true;
+
+  // Only listings whose price was lowered in the last 14 days ("Price drops").
+  if (str(query.priceDrop, 5) === 'true') {
+    filter.priceDroppedAt = { $gte: new Date(Date.now() - BADGE_DAYS * 24 * 60 * 60 * 1000) };
+  }
 
   const ranges = [
     ['year', 'minYear', 'maxYear'],
@@ -436,6 +445,7 @@ const getSimilarVehicles = asyncHandler(async (req, res) => {
 
   res.json({ data: ranked });
 });
+
 
 const getVehicleById = asyncHandler(async (req, res) => {
   const { id } = req.params;

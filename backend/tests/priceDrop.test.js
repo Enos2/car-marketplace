@@ -7,10 +7,13 @@
 
 'use strict';
 
+require('./helpers/testEnv');
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { computeDrop, isRecentDrop } = require('../src/services/priceDrop');
 const Vehicle = require('../src/models/Vehicle');
+const ctl = require('../src/controllers/vehicleController');
 
 const at = (d) => new Date(Date.UTC(2026, 11, d));
 
@@ -75,6 +78,15 @@ test('Vehicle save hook sets and clears the drop fields', () => {
     assert.equal(d.priceDropPercent, 0);
     assert.equal(d.priceDroppedAt, null);
   });
+});
+
+test('buildPublicFilter: priceDrop=true limits to the last 14 days', () => {
+  const before = Date.now();
+  const f = ctl._internal.buildPublicFilter({ priceDrop: 'true' });
+  const cutoff = f.priceDroppedAt.$gte.getTime();
+  assert.ok(Math.abs(before - 14 * 86400000 - cutoff) < 5000);
+  assert.equal(ctl._internal.buildPublicFilter({}).priceDroppedAt, undefined);
+  assert.equal(ctl._internal.buildPublicFilter({ priceDrop: 'yes' }).priceDroppedAt, undefined);
 });
 
 // =============================================================

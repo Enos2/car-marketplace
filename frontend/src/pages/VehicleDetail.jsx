@@ -1,307 +1,272 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 // =============================================================
-// FILE: frontend/src/pages/VehicleDetail.jsx
+// FILE: frontend/src/pages/Vehicles.jsx
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Full vehicle page. Light theme. Right column is a white
-//   card with a shadow. Red primary CTA, black outline
-//   secondary. Price in black. Also shows a price-versus-market
-//   badge, a reserved/sold banner, a "Make an offer" box, the masked
-//   VIN (the full one is only shown to the seller), similar vehicles and
-//   a link to the finance calculator (/finance?vehicleId=...). Opening a car
-//   adds it to this browser's "Recently viewed" list (utils/recentlyViewed.js).
+//   Browse vehicles for Rotavo Motors: search, filters, sort and
+//   pagination.
+//
+//   - Filters are seeded from the URL, so links such as
+//     /vehicles?bodyType=suv and the Home page search box work, and
+//     a filtered page can be shared. (The page is re-created when
+//     the query string changes, so footer links always apply.)
+//   - Active filters are shown as removable chips.
+//   - Skeleton cards while loading, a helpful empty state, and
+//     a sticky filter rail on large screens.
+//   - A "Recently viewed" strip under the results (this browser only).
 // =============================================================
 
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { vehicleApi } from '../services/api';
-import { formatPrice } from '../utils/formatPrice';
+import VehicleCard, { VehicleCardSkeleton } from '../components/VehicleCard';
+import Pagination from '../components/Pagination';
+import FilterSidebar from '../components/FilterSidebar';
+import useDebounce from '../hooks/useDebounce';
 import Reveal from '../components/Reveal';
-import VehicleCard from '../components/VehicleCard';
-import OfferPanel from '../components/OfferPanel';
-import { recordViewed } from '../utils/recentlyViewed';
+import RecentlyViewed from '../components/RecentlyViewed';
 
-export default function VehicleDetail() {
-  const { id } = useParams();
-  const [vehicle, setVehicle] = useState(null);
+const EMPTY_FILTERS = {};
+
+const FILTER_KEYS = [
+  'make',
+  'bodyType',
+  'fuelType',
+  'transmission',
+  'condition',
+  'county',
+  'minYear',
+  'maxYear',
+  'minPriceMajor',
+  'maxPriceMajor',
+  'priceDrop',
+];
+
+const FILTER_LABELS = {
+  make: 'Make',
+  bodyType: 'Body',
+  fuelType: 'Fuel',
+  transmission: 'Gearbox',
+  condition: 'Condition',
+  county: 'County',
+  minYear: 'From year',
+  maxYear: 'To year',
+  minPriceMajor: 'Min KES',
+  maxPriceMajor: 'Max KES',
+  priceDrop: 'Price drops',
+};
+
+const SORTS = ['newest', 'best', 'price-asc', 'price-desc', 'mileage'];
+
+function filtersFromUrl(params) {
+  const out = {};
+  for (const key of FILTER_KEYS) {
+    const value = params.get(key);
+    if (value && value.length <= 60) out[key] = value;
+  }
+  return out;
+}
+
+/** Re-create the page when the query string changes (for example a footer link). */
+export default function Vehicles() {
+  const { search } = useLocation();
+  return <VehiclesInner key={search} />;
+}
+
+function VehiclesInner() {
+  const [searchParams] = useSearchParams();
+
+  const [filters, setFilters] = useState(() => filtersFromUrl(searchParams));
+  const [searchInput, setSearchInput] = useState(() => (searchParams.get('q') || '').slice(0, 100));
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState(() => {
+    const s = searchParams.get('sort');
+    return SORTS.includes(s) ? s : 'newest';
+  });
+
+  const [items, setItems] = useState([]);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeImage, setActiveImage] = useState(0);
-  const [market, setMarket] = useState(null);
-  const [similar, setSimilar] = useState([]);
+
+  const debouncedSearch = useDebounce(searchInput, 450);
+
+  const query = useMemo(() => {
+    const q = { page, limit: 12, sort };
+    if (debouncedSearch) q.q = debouncedSearch;
+    if (filters.make) q.make = filters.make;
+    if (filters.bodyType) q.bodyType = filters.bodyType;
+    if (filters.fuelType) q.fuelType = filters.fuelType;
+    if (filters.transmission) q.transmission = filters.transmission;
+    if (filters.condition) q.condition = filters.condition;
+    if (filters.county) q.county = filters.county;
+    if (filters.priceDrop === 'true') q.priceDrop = 'true';
+    if (filters.minYear) q.minYear = filters.minYear;
+    if (filters.maxYear) q.maxYear = filters.maxYear;
+    if (filters.minPriceMajor) q.minPrice = Math.round(Number(filters.minPriceMajor) * 100);
+    if (filters.maxPriceMajor) q.maxPrice = Math.round(Number(filters.maxPriceMajor) * 100);
+    return q;
+  }, [page, sort, debouncedSearch, filters]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
     vehicleApi
-      .get(id)
+      .list(query)
       .then((res) => {
         if (cancelled) return;
-        setVehicle(res.data);
-        setActiveImage(0);
-        recordViewed(id);
+        setItems(res.data || []);
+        setPages(res.pagination?.pages || 1);
+        setTotal(res.pagination?.total || 0);
       })
       .catch((e) => { if (!cancelled) setError(e.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
-    // Extras are optional: a failure here must never break the page.
-    vehicleApi.market(id).then((r) => { if (!cancelled) setMarket(r.data); }).catch(() => { if (!cancelled) setMarket(null); });
-    vehicleApi.similar(id).then((r) => { if (!cancelled) setSimilar(r.data || []); }).catch(() => { if (!cancelled) setSimilar([]); });
     return () => { cancelled = true; };
-  }, [id]);
+  }, [query]);
 
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-7xl px-6 py-12 text-sm text-zinc-500">
-        Loading vehicle…
-      </div>
-    );
-  }
+  useEffect(() => { setPage(1); }, [debouncedSearch, filters, sort]);
 
-  if (error || !vehicle) {
-    return (
-      <div className="mx-auto max-w-7xl px-6 py-12">
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          {error || 'Vehicle not found'}
-        </div>
-        <Link
-          to="/vehicles"
-          className="mt-6 inline-block text-sm font-semibold text-zinc-600 hover:text-zinc-900"
-        >
-          ← Back to vehicles
-        </Link>
-      </div>
-    );
-  }
+  const handleFilterChange = useCallback((next) => setFilters(next), []);
+  const handleReset = useCallback(() => {
+    setFilters(EMPTY_FILTERS);
+    setSearchInput('');
+    setSort('newest');
+  }, []);
 
-  const images = vehicle.images || [];
-  const primary = images[activeImage] || null;
+  const removeFilter = useCallback((key) => {
+    setFilters((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
+
+  const activeChips = FILTER_KEYS.filter((k) => filters[k]).map((k) => ({
+    key: k,
+    label: k === 'priceDrop'
+      ? 'Price drops (last 14 days)'
+      : `${FILTER_LABELS[k]}: ${String(filters[k]).charAt(0).toUpperCase()}${String(filters[k]).slice(1)}`,
+  }));
+  const hasAnyFilter = activeChips.length > 0 || !!searchInput;
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10">
-      <Link
-        to="/vehicles"
-        className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 uppercase tracking-wider"
-      >
-        ← Back to vehicles
-      </Link>
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
+      <Reveal>
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow eyebrow-dark">Showroom</p>
+            <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold text-graphite-900">Browse vehicles</h1>
+            <p className="mt-1 text-sm text-slate" aria-live="polite">
+              {loading ? 'Loading…' : `${total} ${total === 1 ? 'vehicle' : 'vehicles'}`}
+            </p>
+          </div>
+        </div>
+      </Reveal>
 
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-10">
-        {/* ---------- Left ---------- */}
+      <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-8">
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <FilterSidebar filters={filters} onChange={handleFilterChange} onReset={handleReset} />
+        </div>
+
         <div>
-          <Reveal>
-            <div className="aspect-4/3 rounded-2xl border border-zinc-200 bg-zinc-100 overflow-hidden">
-              {primary ? (
-                <img
-                  src={primary.url}
-                  alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-zinc-400">
-                  <span className="text-3xl font-extrabold text-zinc-400">
-                    {vehicle.make}
-                  </span>
-                  <span className="mt-1 text-sm text-zinc-500">
-                    {vehicle.model}
-                  </span>
-                  <span className="mt-6 text-[10px] uppercase tracking-widest text-zinc-400">
-                    Photos coming soon
-                  </span>
-                </div>
+          <div className="flex flex-col sm:flex-row gap-3 mb-4">
+            <label className="sr-only" htmlFor="vehicle-search">Search vehicles</label>
+            <input
+              id="vehicle-search"
+              type="search"
+              value={searchInput}
+              maxLength={100}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search make, model, keyword…"
+              className="field flex-1"
+            />
+            <label className="sr-only" htmlFor="vehicle-sort">Sort by</label>
+            <select
+              id="vehicle-sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="field sm:w-56"
+            >
+              <option value="newest">Newest</option>
+              <option value="best">Best match</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+              <option value="mileage">Mileage: low</option>
+            </select>
+          </div>
+
+          {activeChips.length > 0 && (
+            <ul className="mb-5 flex flex-wrap gap-2" aria-label="Active filters">
+              {activeChips.map((chip) => (
+                <li key={chip.key}>
+                  <button
+                    type="button"
+                    onClick={() => removeFilter(chip.key)}
+                    className="inline-flex items-center gap-2 rounded-full bg-graphite-900 text-white text-xs font-medium pl-3 pr-2 py-1.5 hover:bg-graphite-700"
+                    aria-label={`Remove filter ${chip.label}`}
+                  >
+                    {chip.label}
+                    <span aria-hidden="true" className="text-base leading-none">×</span>
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button type="button" onClick={handleReset} className="text-xs font-semibold text-brand-500 hover:text-brand-700 px-2 py-1.5">
+                  Clear all
+                </button>
+              </li>
+            </ul>
+          )}
+
+          {error && (
+            <div className="notice notice-error" role="alert">
+              We could not load vehicles: {error}
+            </div>
+          )}
+
+          {loading && items.length === 0 && !error && (
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => <VehicleCardSkeleton key={i} />)}
+            </div>
+          )}
+
+          {!error && !loading && items.length === 0 && (
+            <div className="card p-10 text-center">
+              <h2 className="text-lg font-bold text-graphite-900">No vehicles match your search</h2>
+              <p className="mt-2 text-sm text-slate">
+                Try removing a filter or widening your price range.
+              </p>
+              {hasAnyFilter && (
+                <button type="button" onClick={handleReset} className="btn btn-dark mt-5">
+                  Clear all filters
+                </button>
               )}
             </div>
-          </Reveal>
+          )}
 
-          {images.length > 1 && (
-            <div className="mt-3 grid grid-cols-5 gap-2">
-              {images.map((img, i) => (
-                <button
-                  key={img._id || i}
-                  type="button"
-                  onClick={() => setActiveImage(i)}
-                  className={`aspect-square rounded-lg border-2 overflow-hidden transition-colors ${
-                    i === activeImage
-                      ? 'border-brand-500'
-                      : 'border-zinc-200 hover:border-zinc-400'
-                  }`}
-                >
-                  <img src={img.url} alt="" className="w-full h-full object-cover" />
-                </button>
+          {!error && items.length > 0 && (
+            <div className={`grid gap-6 sm:grid-cols-2 xl:grid-cols-3 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+              {items.map((v, i) => (
+                <Reveal key={v._id} delay={(i % 3) * 40}>
+                  <VehicleCard vehicle={v} />
+                </Reveal>
               ))}
             </div>
           )}
 
-          <section className="mt-12">
-            <h2 className="text-2xl font-extrabold text-zinc-900">Description</h2>
-            <p className="mt-4 text-base text-zinc-700 whitespace-pre-line leading-relaxed">
-              {vehicle.description || 'No description provided.'}
-            </p>
-          </section>
+          <Pagination page={page} pages={pages} onChange={setPage} />
 
-          {vehicle.features?.length > 0 && (
-            <section className="mt-12">
-              <h2 className="text-2xl font-extrabold text-zinc-900">Features</h2>
-              <ul className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm text-zinc-700">
-                {vehicle.features.map((f, i) => (
-                  <li
-                    key={i}
-                    className="border border-zinc-200 rounded-lg px-3 py-2 bg-white"
-                  >
-                    {f}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <section className="mt-12">
-            <h2 className="text-2xl font-extrabold text-zinc-900">
-              Specifications
-            </h2>
-            <dl className="mt-4 grid grid-cols-2 gap-y-5 gap-x-6 text-sm">
-              <Spec label="Make" value={vehicle.make} />
-              <Spec label="Model" value={vehicle.model} />
-              {vehicle.trim && <Spec label="Trim" value={vehicle.trim} />}
-              {vehicle.vinMasked && <Spec label="VIN / chassis" value={vehicle.vinMasked} />}
-              <Spec label="Year" value={vehicle.year} />
-              <Spec
-                label="Mileage"
-                value={`${vehicle.mileage?.toLocaleString('en-KE')} ${vehicle.mileageUnit}`}
-              />
-              <Spec label="Condition" value={cap(vehicle.condition)} />
-              <Spec label="Body type" value={cap(vehicle.bodyType)} />
-              <Spec label="Fuel" value={cap(vehicle.fuelType)} />
-              <Spec label="Transmission" value={cap(vehicle.transmission)} />
-              <Spec
-                label="Location"
-                value={[vehicle.location?.city, vehicle.location?.county]
-                  .filter(Boolean)
-                  .join(', ')}
-              />
-            </dl>
-          </section>
+          <RecentlyViewed />
         </div>
-
-        {/* ---------- Right: price + actions ---------- */}
-        <aside className="lg:sticky lg:top-24 self-start">
-          <Reveal delay={80}>
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_8px_28px_-12px_rgba(0,0,0,0.15)]">
-              <h1 className="text-2xl font-extrabold text-zinc-900 leading-tight">
-                {vehicle.year} {vehicle.make} {vehicle.model}
-                {vehicle.trim ? ` ${vehicle.trim}` : ''}
-              </h1>
-              <p className="mt-2 text-sm text-zinc-500">
-                {vehicle.location?.city}
-                {vehicle.location?.county ? `, ${vehicle.location.county}` : ''}
-              </p>
-
-              <p className="mt-6 text-3xl font-extrabold text-zinc-900 tracking-tight">
-                {formatPrice(vehicle.priceAmount, vehicle.priceCurrency)}
-              </p>
-              {market && market.available && (
-                <p
-                  className={`mt-3 inline-block rounded px-2 py-1 text-xs font-semibold ${
-                    market.verdict === 'below_market'
-                      ? 'bg-emerald-50 text-emerald-800'
-                      : market.verdict === 'above_market'
-                        ? 'bg-amber-50 text-amber-800'
-                        : 'bg-zinc-100 text-zinc-700'
-                  }`}
-                  title={`Based on ${market.comparables} similar listings. A guide, not a valuation.`}
-                >
-                  {market.verdict === 'below_market' && `${Math.abs(market.diffPercent)}% below similar listings`}
-                  {market.verdict === 'above_market' && `${market.diffPercent}% above similar listings`}
-                  {market.verdict === 'fair' && 'Fair price for similar listings'}
-                </p>
-              )}
-              {vehicle.status !== 'sold' && (
-                <p className="mt-2 text-sm">
-                  <Link to={`/finance?vehicleId=${vehicle._id}`} className="font-semibold text-zinc-700 underline hover:text-zinc-900">
-                    Estimate monthly payments
-                  </Link>
-                </p>
-              )}
-              {vehicle.negotiable && (
-                <p className="mt-1 text-xs font-semibold text-brand-500 uppercase tracking-wider">
-                  Negotiable
-                </p>
-              )}
-
-              {(vehicle.status === 'reserved' || vehicle.status === 'sold') && (
-                <p className="mt-4 rounded-lg bg-zinc-900 px-3 py-2 text-center text-sm font-semibold text-white" role="status">
-                  {vehicle.status === 'sold' ? 'This vehicle has been sold' : 'This vehicle is reserved'}
-                </p>
-              )}
-
-              <div className={`mt-6 space-y-2 ${vehicle.status === 'sold' || vehicle.status === 'reserved' ? 'hidden' : ''}`}>
-                <Link
-                  to={`/vehicles/${vehicle._id}/book`}
-                  className="block text-center rounded-full bg-brand-500 text-white py-3 text-sm font-semibold hover:bg-brand-hover transition-colors"
-                >
-                  Book a viewing
-                </Link>
-                <Link
-                  to={`/vehicles/${vehicle._id}/contact`}
-                  className="block text-center rounded-full border-2 border-zinc-900 text-zinc-900 py-3 text-sm font-semibold hover:bg-zinc-900 hover:text-white transition-colors"
-                >
-                  Contact seller
-                </Link>
-              </div>
-
-              <OfferPanel vehicle={vehicle} />
-
-              {vehicle.seller && (
-                <div className="mt-6 pt-6 border-t border-zinc-200">
-                  <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-                    Seller
-                  </p>
-                  <p className="mt-2 text-base font-medium text-zinc-900">
-                    {vehicle.seller.name}
-                  </p>
-                  {vehicle.seller.verificationStatus === 'verified' && (
-                    <p className="mt-1 text-xs font-semibold text-emerald-700 uppercase tracking-wider">
-                      ✓ Verified seller
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          </Reveal>
-        </aside>
       </div>
-
-      {similar.length > 0 && (
-        <section className="mt-16" aria-label="Similar vehicles">
-          <h2 className="text-2xl font-extrabold text-zinc-900">Similar vehicles</h2>
-          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {similar.slice(0, 3).map((v) => (
-              <VehicleCard key={v._id} vehicle={v} />
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
-}
-
-function Spec({ label, value }) {
-  return (
-    <div>
-      <dt className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-        {label}
-      </dt>
-      <dd className="text-zinc-900 mt-1 text-base">{value || '—'}</dd>
-    </div>
-  );
-}
-
-function cap(s) {
-  return s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '—';
 }
 
 // =============================================================
-// END OF FILE: frontend/src/pages/VehicleDetail.jsx
+// END OF FILE: frontend/src/pages/Vehicles.jsx
 // PROJECT: Rotavo Motors
 // =============================================================
