@@ -6,8 +6,10 @@
 //   Admin report at /admin/revenue: promotion money for the last 7, 30
 //   or 90 days. Shows received, refunded, net, number of payments, the
 //   average payment, money still owed back (with a link to the payments
-//   list) and a bar for each day. Days are Kenyan days. Uses
-//   GET /api/admin/revenue?days=. The report holds no personal data.
+//   list) and a bar for each day. Days are Kenyan days. A "Download CSV"
+//   button saves the same report as a spreadsheet file. Uses
+//   GET /api/admin/revenue?days= and /revenue.csv?days=. The report holds
+//   no personal data.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -21,6 +23,7 @@ export default function AdminRevenue() {
   const [days, setDays] = useState(30);
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,6 +32,23 @@ export default function AdminRevenue() {
       .catch((e) => { if (!cancelled) setError(e.message); });
     return () => { cancelled = true; };
   }, [days]);
+
+  const download = () => {
+    setDownloading(true);
+    adminApi.revenueCsv(days)
+      .then((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rotavo-revenue-${days}d.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setDownloading(false));
+  };
 
   const max = report ? Math.max(1, ...report.byDay.map((d) => d.amountKes)) : 1;
 
@@ -51,6 +71,9 @@ export default function AdminRevenue() {
             Last {r} days
           </button>
         ))}
+        <button type="button" onClick={download} disabled={downloading} className="ml-auto btn btn-outline">
+          {downloading ? 'Preparing…' : 'Download CSV'}
+        </button>
       </div>
 
       {error && <p className="notice notice-error mt-6" role="alert">{error}</p>}
@@ -113,5 +136,6 @@ function Card({ label, value, strong }) {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/AdminRevenue.jsx
+// PROJECT: Rotavo Motors
 // PROJECT: Rotavo Motors
 // =============================================================

@@ -89,8 +89,9 @@ test('controller: reads only paid payments in the window and reports the cap', a
     return { select() { return this; }, sort() { return this; }, limit() { return this; }, lean: async () => [{ amountMinor: 30000, paidAt: new Date() }] };
   };
   try {
-    let out;
-    await getRevenue({ query: { days: '7' } }, { json: (b) => { out = b; } }, (e) => { throw e; });
+    const out = await new Promise((resolve, reject) => {
+      getRevenue({ query: { days: '7' } }, { json: resolve }, reject);
+    });
     assert.equal(seen.status, 'paid');
     assert.ok(seen.paidAt.$gte instanceof Date);
     assert.equal(out.currency, 'KES');

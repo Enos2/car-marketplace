@@ -5,7 +5,8 @@
 // Purpose:
 //   Vehicle routes. Public reads (list, compare, detail, similar), protected
 //   seller writes, image upload, favorite toggle, promotion start/stop,
-//   and a seller's own listing performance (GET /mine/:id/performance).
+//   a seller's own listing performance (GET /mine/:id/performance) and the
+//   visitor's recently viewed cars (GET /recent?ids=).
 //   When PROMOTION_PRICE_KES is above 0, POST /:id/promote answers 402
 //   for sellers: they pay through POST /api/payments/promotions/:vehicleId
 //   instead, and the promotion starts when the payment is confirmed.
@@ -47,6 +48,7 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const { uploadLimiter, importLimiter } = require('../middleware/rateLimiters');
 const { importVehicles } = require('../controllers/vehicleImportController');
 const { getPerformance } = require('../controllers/listingPerformanceController');
+const { listRecent } = require('../controllers/recentVehiclesController');
 const { uploadVehicleImages } = require('../middleware/upload');
 const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
@@ -65,6 +67,7 @@ const router = express.Router();
 router.get('/', listVehicles);
 // Must be registered before '/:id', or "compare" and "mine" would be read as ids.
 router.get('/compare', compareVehicles);
+router.get('/recent', listRecent);
 router.get('/mine', requireAuth, requireRole('seller', 'admin'), listMyVehicles);
 router.get('/mine/:id', requireAuth, requireRole('seller', 'admin'), getMyVehicle);
 router.get('/mine/:id/performance', requireAuth, requireRole('seller', 'admin'), getPerformance);

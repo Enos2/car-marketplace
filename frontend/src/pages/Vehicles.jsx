@@ -14,6 +14,7 @@
 //   - Active filters are shown as removable chips.
 //   - Skeleton cards while loading, a helpful empty state, and
 //     a sticky filter rail on large screens.
+//   - A "Recently viewed" strip under the results (this browser only).
 // =============================================================
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -24,6 +25,7 @@ import Pagination from '../components/Pagination';
 import FilterSidebar from '../components/FilterSidebar';
 import useDebounce from '../hooks/useDebounce';
 import Reveal from '../components/Reveal';
+import RecentlyViewed from '../components/RecentlyViewed';
 
 const EMPTY_FILTERS = {};
 
@@ -251,6 +253,8 @@ function VehiclesInner() {
           )}
 
           <Pagination page={page} pages={pages} onChange={setPage} />
+
+          <RecentlyViewed />
         </div>
       </div>
     </div>

@@ -304,6 +304,7 @@ export const vehicleApi = {
   mine: (params = {}) => api.get('/vehicles/mine', { params }).then((r) => r.data),
   getMine: (id) => api.get(`/vehicles/mine/${id}`).then((r) => r.data),
   performance: (id) => api.get(`/vehicles/mine/${id}/performance`).then((r) => r.data),
+  recent: (ids) => api.get('/vehicles/recent', { params: { ids: ids.join(',') } }).then((r) => r.data),
   compare: (idsCsv) => api.get('/vehicles/compare', { params: { ids: idsCsv } }).then((r) => r.data),
   importCsv: (csv, dryRun) => api.post('/vehicles/import', { csv, dryRun: !!dryRun }).then((r) => r.data),
   similar: (id) => api.get(`/vehicles/${id}/similar`).then((r) => r.data),
@@ -376,6 +377,7 @@ export const adminApi = {
   security: () => api.get('/admin/security').then((r) => r.data),
   payments: (params = {}) => api.get('/admin/payments', { params }).then((r) => r.data),
   revenue: (days = 30) => api.get('/admin/revenue', { params: { days } }).then((r) => r.data),
+  revenueCsv: (days = 30) => api.get('/admin/revenue.csv', { params: { days }, responseType: 'blob' }).then((r) => r.data),
   markRefunded: (id, note) => api.patch(`/admin/payments/${encodeURIComponent(id)}/refunded`, { note }).then((r) => r.data),
   cancelOffer: (id, reason) =>
     api.post(`/admin/offers/${encodeURIComponent(id)}/cancel`, { reason }).then((r) => r.data),
