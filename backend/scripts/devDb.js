@@ -21,6 +21,7 @@
 'use strict';
 
 const fs = require('fs');
+const net = require('net');
 const path = require('path');
 
 if (process.env.NODE_ENV === 'production') {
@@ -49,6 +50,23 @@ async function main() {
   });
   console.log(`[devdb] MongoDB is running at ${server.getUri()}`);
   console.log('[devdb] Leave this window open. Press Ctrl+C to stop. Data is kept in backend/.devdb');
+
+  // Keep this program alive: when it exits, the database it started stops too.
+  setInterval(() => {}, 60 * 60 * 1000);
+
+  // Say clearly if the database ever becomes unreachable.
+  let up = true;
+  setInterval(() => {
+    const sock = net.connect({ host: '127.0.0.1', port: PORT });
+    const done = (ok) => {
+      sock.destroy();
+      if (ok !== up) console.log(ok ? '[devdb] Database is reachable again.' : '[devdb] WARNING: the database is not answering on port ' + PORT + '.');
+      up = ok;
+    };
+    sock.setTimeout(2000, () => done(false));
+    sock.on('connect', () => done(true));
+    sock.on('error', () => done(false));
+  }, 10000);
 
   const stop = async () => {
     await server.stop();
