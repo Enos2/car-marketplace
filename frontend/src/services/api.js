@@ -378,6 +378,8 @@ export const adminApi = {
   payments: (params = {}) => api.get('/admin/payments', { params }).then((r) => r.data),
   revenue: (days = 30) => api.get('/admin/revenue', { params: { days } }).then((r) => r.data),
   revenueCsv: (days = 30) => api.get('/admin/revenue.csv', { params: { days }, responseType: 'blob' }).then((r) => r.data),
+  ranking: () => api.get('/admin/ranking').then((r) => r.data),
+  listingRanking: (id) => api.get(`/admin/ranking/${encodeURIComponent(id)}`).then((r) => r.data),
   markRefunded: (id, note) => api.patch(`/admin/payments/${encodeURIComponent(id)}/refunded`, { note }).then((r) => r.data),
   cancelOffer: (id, reason) =>
     api.post(`/admin/offers/${encodeURIComponent(id)}/cancel`, { reason }).then((r) => r.data),
