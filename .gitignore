@@ -57,3 +57,8 @@ login.json
 # Local throwaway database (npm run dev:db)
 backend/.devdb/
 .devdb/
+
+# Old env backups
+.env.old
+.env.*.old
+.env.bak
