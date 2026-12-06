@@ -334,4 +334,5 @@ export default function Home() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/Home.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

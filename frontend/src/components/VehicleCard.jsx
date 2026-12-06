@@ -226,4 +226,5 @@ function cap(s) {
 
 // =============================================================
 // END OF FILE: frontend/src/components/VehicleCard.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
