@@ -10,9 +10,9 @@
 //   numbers or other personal data.
 //   GET /api/admin/revenue.csv?days=30   the same report as a CSV download
 //   (services/revenueCsv.js); each download is written to the audit log.
-//   The maths is in
-//   services/revenueRules.js. Reading is limited to 5000 payments in the
-//   window (a safety cap), and the answer says if the cap was reached.
+//   The maths is in services/revenueRules.js. Reading is limited to 5000
+//   payments in the window (a safety cap), and the answer says if the cap
+//   was reached.
 // =============================================================
 
 'use strict';
