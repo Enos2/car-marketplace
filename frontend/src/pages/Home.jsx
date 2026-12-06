@@ -265,9 +265,14 @@ export default function Home() {
                 <p className="eyebrow eyebrow-dark">Just listed</p>
                 <h2 className="mt-1 text-3xl font-extrabold text-graphite-900 section-title">Latest listings</h2>
               </div>
-              <Link to="/vehicles" className="text-sm font-semibold text-brand-500 hover:text-brand-700 whitespace-nowrap">
-                View all →
-              </Link>
+              <div className="flex items-center gap-5 whitespace-nowrap">
+                <Link to="/vehicles?priceDrop=true" className="text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+                  Price drops
+                </Link>
+                <Link to="/vehicles" className="text-sm font-semibold text-brand-500 hover:text-brand-700">
+                  View all →
+                </Link>
+              </div>
             </div>
           </Reveal>
 

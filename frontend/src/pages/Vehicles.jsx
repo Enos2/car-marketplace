@@ -40,6 +40,7 @@ const FILTER_KEYS = [
   'maxYear',
   'minPriceMajor',
   'maxPriceMajor',
+  'priceDrop',
 ];
 
 const FILTER_LABELS = {
@@ -53,6 +54,7 @@ const FILTER_LABELS = {
   maxYear: 'To year',
   minPriceMajor: 'Min KES',
   maxPriceMajor: 'Max KES',
+  priceDrop: 'Price drops',
 };
 
 const SORTS = ['newest', 'best', 'price-asc', 'price-desc', 'mileage'];
@@ -100,6 +102,7 @@ function VehiclesInner() {
     if (filters.transmission) q.transmission = filters.transmission;
     if (filters.condition) q.condition = filters.condition;
     if (filters.county) q.county = filters.county;
+    if (filters.priceDrop === 'true') q.priceDrop = 'true';
     if (filters.minYear) q.minYear = filters.minYear;
     if (filters.maxYear) q.maxYear = filters.maxYear;
     if (filters.minPriceMajor) q.minPrice = Math.round(Number(filters.minPriceMajor) * 100);
@@ -143,7 +146,9 @@ function VehiclesInner() {
 
   const activeChips = FILTER_KEYS.filter((k) => filters[k]).map((k) => ({
     key: k,
-    label: `${FILTER_LABELS[k]}: ${String(filters[k]).charAt(0).toUpperCase()}${String(filters[k]).slice(1)}`,
+    label: k === 'priceDrop'
+      ? 'Price drops (last 14 days)'
+      : `${FILTER_LABELS[k]}: ${String(filters[k]).charAt(0).toUpperCase()}${String(filters[k]).slice(1)}`,
   }));
   const hasAnyFilter = activeChips.length > 0 || !!searchInput;
 
