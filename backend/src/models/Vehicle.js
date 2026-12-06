@@ -11,11 +11,13 @@
 //   chassis number (see services/vinService.js) and a promotion window
 //   (promotedUntil, see services/promotionRules.js) and a stored "Best match"
 //   score (rankScore, see services/rankingRules.js).
+//   Price-drop badge fields are set on save (services/priceDrop.js).
 // =============================================================
 
 'use strict';
 
 const mongoose = require('mongoose');
+const { computeDrop } = require('../services/priceDrop');
 
 const { Schema } = mongoose;
 
@@ -159,6 +161,9 @@ const vehicleSchema = new Schema(
     // "Best match" ranking (services/rankingRules.js), refreshed every 15 minutes.
     rankScore: { type: Number, default: 0, min: 0, max: 100 },
     rankUpdatedAt: { type: Date, default: null },
+    // Last price drop (services/priceDrop.js); the card shows a badge for 14 days.
+    priceDroppedAt: { type: Date, default: null },
+    priceDropPercent: { type: Number, default: 0, min: 0, max: 100 },
     renewalCount: { type: Number, default: 0, min: 0 },
     deletedAt: { type: Date, default: null },
   },
@@ -186,6 +191,16 @@ vehicleSchema.index({ status: 1, featured: 1, publishedAt: -1 });
 vehicleSchema.index({ status: 1, make: 1, model: 1 });
 vehicleSchema.index({ status: 1, 'location.county': 1 });
 vehicleSchema.index({ status: 1, priceAmount: 1 });
+
+// Keep the price-drop fields in step with the price history.
+vehicleSchema.pre('save', function priceDropHook(next) {
+  if (this.isModified('priceHistory')) {
+    const drop = computeDrop(this.priceHistory);
+    this.priceDroppedAt = drop ? drop.at : null;
+    this.priceDropPercent = drop ? drop.percent : 0;
+  }
+  next();
+});
 
 vehicleSchema.pre(/^find/, function excludeDeleted() {
   if (!this.getOptions().includeDeleted) {

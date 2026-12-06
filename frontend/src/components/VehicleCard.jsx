@@ -13,6 +13,8 @@
 //                       buyers can tell it from an ordinary result)
 //       Featured        admin-curated listing
 //       New / Used      vehicle condition
+//       Price drop      shown for 14 days after the seller lowered the price
+//                       (priceDroppedAt / priceDropPercent, set by the server)
 //       Verified seller seller verificationStatus === 'verified'
 //                       (set by an administrator, never by the seller)
 //   - Price is the strongest text on the card (display font).
@@ -25,6 +27,15 @@ import { Link } from 'react-router-dom';
 import { formatPrice } from '../utils/formatPrice';
 import useCompare from '../hooks/useCompare';
 
+const DROP_DAYS = 14;
+
+function recentDrop(vehicle) {
+  if (!vehicle.priceDroppedAt || !(vehicle.priceDropPercent > 0)) return null;
+  const age = Date.now() - new Date(vehicle.priceDroppedAt).getTime();
+  if (!(age >= 0) || age > DROP_DAYS * 24 * 60 * 60 * 1000) return null;
+  return Math.round(vehicle.priceDropPercent);
+}
+
 export default function VehicleCard({ vehicle }) {
   const images = vehicle.images || [];
   const primary = images.find((img) => img.isPrimary) || images[0] || null;
@@ -35,6 +46,7 @@ export default function VehicleCard({ vehicle }) {
   const comparing = compare.has(String(vehicle._id));
   const isNew = vehicle.condition === 'new';
   const verifiedSeller = vehicle.seller?.verificationStatus === 'verified';
+  const drop = recentDrop(vehicle);
   const place = [vehicle.location?.city, vehicle.location?.county].filter(Boolean).join(', ');
 
   return (
@@ -91,6 +103,11 @@ export default function VehicleCard({ vehicle }) {
         <p className="mt-2 font-display text-[1.35rem] font-bold text-graphite-900 tracking-tight">
           {formatPrice(vehicle.priceAmount, vehicle.priceCurrency)}
         </p>
+        {drop !== null && (
+          <p className="mt-1 text-xs font-semibold text-emerald-700">
+            Price dropped {drop}%
+          </p>
+        )}
         {vehicle.negotiable && <p className="mt-0.5 text-xs text-slate">Negotiable</p>}
 
         <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-graphite-600 border-t border-ivory-200 pt-3">
@@ -209,4 +226,5 @@ function cap(s) {
 
 // =============================================================
 // END OF FILE: frontend/src/components/VehicleCard.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
