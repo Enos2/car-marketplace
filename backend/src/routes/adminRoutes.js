@@ -9,8 +9,9 @@
 //   two-factor verification; see middleware/auth.js). Includes the
 //   promoted-listings overview (GET /promotions), the promotion
 //   payments list (GET /payments, PATCH /payments/:id/refunded),
-//   the promotion revenue report (GET /revenue?days=) and the
-//   security overview (GET /security).
+//   the promotion revenue report (GET /revenue?days=, and
+//   /revenue.csv?days= to download it) and the security overview
+//   (GET /security).
 // =============================================================
 
 'use strict';
@@ -38,7 +39,7 @@ const { listOffers, getOffer, cancelOffer } = require('../controllers/adminOffer
 const { listPromotions } = require('../controllers/adminPromotionController');
 const { getSecurityOverview } = require('../controllers/adminSecurityController');
 const { listPayments, markRefunded } = require('../controllers/adminPaymentController');
-const { getRevenue } = require('../controllers/adminRevenueController');
+const { getRevenue, exportRevenueCsv } = require('../controllers/adminRevenueController');
 const { body, param } = require('express-validator');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -79,6 +80,7 @@ router.get('/promotions', listPromotions);
 // Promotion payments (money taken but promotion not started, mismatches, refunds)
 router.get('/payments', listPayments);
 router.get('/revenue', getRevenue);
+router.get('/revenue.csv', exportRevenueCsv);
 router.patch('/payments/:id/refunded', [param('id').isMongoId(), body('note').optional().isString().isLength({ max: 300 })], validate, markRefunded);
 
 // Auctions

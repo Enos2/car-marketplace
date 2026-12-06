@@ -9,7 +9,8 @@
 //   secondary. Price in black. Also shows a price-versus-market
 //   badge, a reserved/sold banner, a "Make an offer" box, the masked
 //   VIN (the full one is only shown to the seller), similar vehicles and
-//   a link to the finance calculator (/finance?vehicleId=...).
+//   a link to the finance calculator (/finance?vehicleId=...). Opening a car
+//   adds it to this browser's "Recently viewed" list (utils/recentlyViewed.js).
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -19,6 +20,7 @@ import { formatPrice } from '../utils/formatPrice';
 import Reveal from '../components/Reveal';
 import VehicleCard from '../components/VehicleCard';
 import OfferPanel from '../components/OfferPanel';
+import { recordViewed } from '../utils/recentlyViewed';
 
 export default function VehicleDetail() {
   const { id } = useParams();
@@ -39,6 +41,7 @@ export default function VehicleDetail() {
         if (cancelled) return;
         setVehicle(res.data);
         setActiveImage(0);
+        recordViewed(id);
       })
       .catch((e) => { if (!cancelled) setError(e.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
