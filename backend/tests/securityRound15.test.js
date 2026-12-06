@@ -183,18 +183,23 @@ test('performance: a sold car gets no sales tips and a zero-view car has zero ra
 });
 
 test('performance endpoint: owner only, counts only', async () => {
-  const origV = Vehicle.findById; const o = { f: Favorite.countDocuments, i: Inquiry.countDocuments, of: Offer.countDocuments };
+  const origV = Vehicle.findById; const origCount = Vehicle.countDocuments; const origUser = User.findById; const o = { f: Favorite.countDocuments, i: Inquiry.countDocuments, of: Offer.countDocuments };
   Vehicle.findById = () => ({ select() { return this; }, lean: async () => ({ _id: 'v1', seller: 's1', year: 2018, make: 'Toyota', model: 'Prado', ...goodCar() }) });
+  User.findById = () => ({ select() { return this; }, lean: async () => ({ verificationStatus: 'verified' }) });
+  Vehicle.countDocuments = async () => 3;
   Favorite.countDocuments = async () => 4; Inquiry.countDocuments = async () => 2; Offer.countDocuments = async () => 1;
   const call = (req) => new Promise((resolve, reject) => perfCtl.getPerformance(req, { json: resolve }, reject));
   try {
     const out = await call({ params: { id: '64b000000000000000000001' }, userId: 's1', user: { role: 'seller' } });
     assert.equal(out.data.vehicle.label, '2018 Toyota Prado');
     assert.equal(out.data.metrics.favorites, 4);
+    assert.equal(out.data.ranking.position, 4);
+    assert.equal(out.data.ranking.verified, true);
+    assert.ok(!/risk/i.test(JSON.stringify(out.data.ranking)));
     await assert.rejects(() => call({ params: { id: '64b000000000000000000001' }, userId: 'other', user: { role: 'seller' } }), { status: 403 });
     assert.ok(await call({ params: { id: '64b000000000000000000001' }, userId: 'a', user: { role: 'admin' } }));
     await assert.rejects(() => call({ params: { id: 'nope' }, userId: 's1', user: { role: 'seller' } }), { status: 400 });
-  } finally { Vehicle.findById = origV; Favorite.countDocuments = o.f; Inquiry.countDocuments = o.i; Offer.countDocuments = o.of; }
+  } finally { Vehicle.findById = origV; Vehicle.countDocuments = origCount; User.findById = origUser; Favorite.countDocuments = o.f; Inquiry.countDocuments = o.i; Offer.countDocuments = o.of; }
 });
 
 test('new routes need a sign-in', async () => {
