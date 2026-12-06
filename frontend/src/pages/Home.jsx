@@ -11,9 +11,11 @@
 //     2. Trust strip: only things the platform really does.
 //     3. Featured vehicles: only listings an administrator has
 //        featured (shown only when there are some).
-//     4. Browse by body type shortcuts.
-//     5. Latest listings with loading skeletons.
-//     6. Seller call to action and safe-buying guidance.
+//     4. Top picks: the best-ranked listings (Best match, see
+//        services/rankingRules.js), shown only when there are some.
+//     5. Browse by body type shortcuts.
+//     6. Latest listings with loading skeletons.
+//     7. Seller call to action and safe-buying guidance.
 //
 //   Wording rule: we do not claim every seller or car is verified.
 //   Badges and claims appear only where the system really holds
@@ -70,6 +72,7 @@ export default function Home() {
   const navigate = useNavigate();
 
   const [featured, setFeatured] = useState([]);
+  const [top, setTop] = useState([]);
   const [latest, setLatest] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -83,10 +86,12 @@ export default function Home() {
     Promise.all([
       vehicleApi.list({ limit: 3, featured: 'true', sort: 'newest' }),
       vehicleApi.list({ limit: 6, sort: 'newest' }),
+      vehicleApi.list({ limit: 6, sort: 'best' }),
     ])
-      .then(([f, l]) => {
+      .then(([f, l, t]) => {
         if (cancelled) return;
         setFeatured(f.data || []);
+        setTop(t.data || []);
         setLatest(l.data || []);
       })
       .catch((e) => { if (!cancelled) setError(e.message); })
@@ -199,6 +204,28 @@ export default function Home() {
             </Reveal>
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {featured.map((v, i) => (
+                <Reveal key={v._id} delay={i * 60}>
+                  <VehicleCard vehicle={v} />
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------- Top picks (Best match) ---------- */}
+      {!error && top.length > 0 && (
+        <section>
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-14 pb-6">
+            <Reveal>
+              <p className="eyebrow eyebrow-dark">Best match</p>
+              <h2 className="mt-1 text-3xl font-extrabold text-graphite-900 section-title">Top picks</h2>
+              <p className="mt-2 text-sm text-slate max-w-xl">
+                Complete, fresh listings from trusted sellers that buyers are looking at.
+              </p>
+            </Reveal>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {top.map((v, i) => (
                 <Reveal key={v._id} delay={i * 60}>
                   <VehicleCard vehicle={v} />
                 </Reveal>
