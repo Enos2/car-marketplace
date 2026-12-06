@@ -4,13 +4,15 @@
 // =============================================================
 // Purpose:
 //   Create a new vehicle listing (including an optional VIN or chassis
-//   number, checked by the server). On success, redirect to the
-//   edit page where photos can be uploaded.
+//   number, checked by the server). Shows a price guide (similar live
+//   listings and a suggested range) once make, model and year are filled in.
+//   On success, redirect to the edit page where photos can be uploaded.
 // =============================================================
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import PriceGuide from '../components/PriceGuide';
 
 const initialForm = {
   make: '',
@@ -116,6 +118,14 @@ export default function NewListing() {
           </div>
         </div>
 
+        <PriceGuide
+          make={form.make}
+          model={form.model}
+          year={form.year}
+          currency={form.priceCurrency}
+          onUse={(major) => setForm((f) => ({ ...f, priceAmountMajor: String(major) }))}
+        />
+
         <div className="grid grid-cols-2 gap-4">
           <Field label="Mileage" type="number" value={form.mileage} onChange={update('mileage')} required />
           <SelectField label="Unit" value={form.mileageUnit} onChange={update('mileageUnit')} options={['km', 'mi']} />
@@ -220,4 +230,5 @@ function SelectField({ label, value, onChange, options }) {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/NewListing.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

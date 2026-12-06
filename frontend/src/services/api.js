@@ -304,6 +304,7 @@ export const vehicleApi = {
   mine: (params = {}) => api.get('/vehicles/mine', { params }).then((r) => r.data),
   getMine: (id) => api.get(`/vehicles/mine/${id}`).then((r) => r.data),
   performance: (id) => api.get(`/vehicles/mine/${id}/performance`).then((r) => r.data),
+  priceGuide: (params) => api.get('/vehicles/price-guide', { params }).then((r) => r.data),
   recent: (ids) => api.get('/vehicles/recent', { params: { ids: ids.join(',') } }).then((r) => r.data),
   compare: (idsCsv) => api.get('/vehicles/compare', { params: { ids: idsCsv } }).then((r) => r.data),
   importCsv: (csv, dryRun) => api.post('/vehicles/import', { csv, dryRun: !!dryRun }).then((r) => r.data),
