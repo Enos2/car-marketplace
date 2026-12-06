@@ -10,7 +10,7 @@
 //   promoted-listings overview (GET /promotions), the promotion
 //   payments list (GET /payments, PATCH /payments/:id/refunded),
 //   the promotion revenue report (GET /revenue?days=, and
-//   /revenue.csv?days= to download it) and the security overview
+//   /revenue.csv?days= to download it), the security overview
 //   (GET /security) and the Best match inspector (GET /ranking,
 //   GET /ranking/:id).
 // =============================================================

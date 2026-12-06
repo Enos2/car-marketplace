@@ -22,7 +22,8 @@
 //   /finance (the finance calculator).
 //   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews,
-//   /admin/offers, /admin/promotions, /admin/payments, /admin/revenue, /admin/ranking, /admin/security and /admin/analytics.
+//   /admin/offers, /admin/promotions, /admin/payments, /admin/revenue,
+//   /admin/ranking, /admin/security and /admin/analytics.
 //   Sellers can open /seller/listings/:id/performance for one listing's numbers
 //   and /seller/listings/:id/promote to promote it (paying with M-Pesa when it costs money).
 //
