@@ -53,3 +53,7 @@ desktop.ini
 # Local temp files
 login.json
 *.local.json
+
+# Local throwaway database (npm run dev:db)
+backend/.devdb/
+.devdb/
