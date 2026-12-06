@@ -8,8 +8,9 @@
 //   enquiries, offers, rates and plain tips (rules in
 //   services/listingPerformance.js), plus its "Best match" standing: score,
 //   position among live listings, breakdown and the fixes that would lift
-//   it most (services/rankingInsight.js; never the fraud-risk score). Only the owner (or an admin) can open
-//   it. Counts only: no buyer names or contact details are returned.
+//   it most (services/rankingInsight.js; never the fraud-risk score).
+//   Only the owner (or an admin) can open it. Counts only: no buyer names
+//   or contact details are returned.
 // =============================================================
 
 'use strict';
