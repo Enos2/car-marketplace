@@ -23,6 +23,8 @@ import Reveal from '../components/Reveal';
 import VehicleCard from '../components/VehicleCard';
 import OfferPanel from '../components/OfferPanel';
 import PriceCheck from '../components/PriceCheck';
+import SellerContact from '../components/SellerContact';
+import ShareListing from '../components/ShareListing';
 import { recordViewed } from '../utils/recentlyViewed';
 import useI18n from '../i18n/useI18n';
 import { enumLabel } from '../i18n/labels';
@@ -258,6 +260,8 @@ export default function VehicleDetail() {
                 </Link>
               </div>
 
+              <SellerContact vehicle={vehicle} />
+
               <OfferPanel vehicle={vehicle} />
 
               {vehicle.seller && (
@@ -275,6 +279,8 @@ export default function VehicleDetail() {
                   )}
                 </div>
               )}
+
+              <ShareListing vehicle={vehicle} />
             </div>
           </Reveal>
         </aside>

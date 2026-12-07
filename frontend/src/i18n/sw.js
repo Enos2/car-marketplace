@@ -357,6 +357,22 @@ const sw = {
   'book.booking': 'Inahifadhi…',
   'book.confirm': 'Thibitisha ratiba',
   'book.free': 'Kutazama bila malipo kunathibitishwa mara moja.',
+
+  // ----- seller contact and sharing -----
+  'contact.signInToCall': 'ili upige simu au umtumie muuzaji ujumbe wa WhatsApp.',
+  'contact.showPhone': 'Onyesha namba ya simu ya muuzaji',
+  'contact.phoneError': 'Imeshindwa kupakia namba ya simu. Jaribu tena.',
+  'contact.noPhone': 'Muuzaji huyu anapendelea ujumbe. Tumia "Wasiliana na muuzaji" au "Toa ofa".',
+  'contact.call': 'Piga simu',
+  'contact.whatsapp': 'WhatsApp',
+  'contact.waMessage': 'Habari, nina nia ya {car} kwenye Rotavo Motors: {url}',
+  'contact.safety': 'Kutana mahali pa watu wengi na usilipe amana kabla ya kuliona gari na kukagua nyaraka zake.',
+  'share.title': 'Shiriki gari hili',
+  'share.text': 'Tazama gari hili, {car}, kwenye Rotavo Motors.',
+  'share.more': 'Shiriki…',
+  'share.copy': 'Nakili kiungo',
+  'share.copied': 'Kiungo kimenakiliwa.',
+  'share.copyFailed': 'Imeshindwa kunakili. Nakili anwani kutoka kwenye kivinjari chako.',
 };
 
 export default sw;

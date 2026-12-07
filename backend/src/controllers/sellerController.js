@@ -81,8 +81,14 @@ const getPublicSellerVehicles = asyncHandler(async (req, res) => {
 // -------- own profile ----------------------------------------
 
 const getMyProfile = asyncHandler(async (req, res) => {
-  const profile = await SellerProfile.findOne({ user: req.userId }).lean();
-  res.json({ data: profile || null });
+  const [profile, user] = await Promise.all([
+    SellerProfile.findOne({ user: req.userId }).lean(),
+    User.findById(req.userId).select('contactPreferences').lean(),
+  ]);
+  // The seller's own sharing choices travel with the profile so the settings
+  // page can show them (showPhone, showEmail, whatsappEnabled, ...).
+  const contactPreferences = (user && user.contactPreferences) || {};
+  res.json({ data: profile ? { ...profile, contactPreferences } : { contactPreferences } });
 });
 
 const updateMyProfile = asyncHandler(async (req, res) => {

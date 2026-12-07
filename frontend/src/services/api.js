@@ -310,6 +310,7 @@ export const vehicleApi = {
   importCsv: (csv, dryRun) => api.post('/vehicles/import', { csv, dryRun: !!dryRun }).then((r) => r.data),
   similar: (id) => api.get(`/vehicles/${id}/similar`).then((r) => r.data),
   market: (id) => api.get(`/vehicles/${id}/market`).then((r) => r.data),
+  sellerContact: (id) => api.get(`/vehicles/${id}/seller-contact`).then((r) => r.data),
   priceHistory: (id) => api.get(`/vehicles/${id}/price-history`).then((r) => r.data),
 };
 

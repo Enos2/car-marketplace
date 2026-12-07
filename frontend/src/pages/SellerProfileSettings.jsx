@@ -19,9 +19,11 @@ import { Link } from 'react-router-dom';
 import { sellerApi } from '../services/api';
 
 const EMPTY = { sellerType: 'private', businessName: '', county: '', city: '', about: '', publicEmail: '', publicPhone: '' };
+const EMPTY_SHARING = { showPhone: false, showEmail: false, whatsappEnabled: false };
 
 export default function SellerProfileSettings() {
   const [form, setForm] = useState(EMPTY);
+  const [sharing, setSharing] = useState(EMPTY_SHARING);
   const [slug, setSlug] = useState('');
   const [suggestion, setSuggestion] = useState('');
   const [savedSlug, setSavedSlug] = useState('');
@@ -47,6 +49,8 @@ export default function SellerProfileSettings() {
           publicEmail: d.publicEmail || '',
           publicPhone: d.publicPhone || '',
         });
+        const cp = d.contactPreferences || {};
+        setSharing({ showPhone: !!cp.showPhone, showEmail: !!cp.showEmail, whatsappEnabled: !!cp.whatsappEnabled });
         const sd = s.data || {};
         setSlug(sd.slug || '');
         setSavedSlug(sd.slug || '');
@@ -56,6 +60,14 @@ export default function SellerProfileSettings() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
+
+  function toggle(k) {
+    return (e) => setSharing((s) => {
+      const next = { ...s, [k]: e.target.checked };
+      if (k === 'showPhone' && !e.target.checked) next.whatsappEnabled = false;
+      return next;
+    });
+  }
 
   function set(k) {
     return (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -73,6 +85,7 @@ export default function SellerProfileSettings() {
         about: form.about.trim(),
         publicEmail: form.publicEmail.trim(),
         publicPhone: form.publicPhone.trim(),
+        contactPreferences: sharing,
       });
       setProfileMsg({ kind: 'success', text: 'Profile saved.' });
     } catch (err) {
@@ -150,7 +163,24 @@ export default function SellerProfileSettings() {
             <input id="publicPhone" type="tel" className="field" value={form.publicPhone} onChange={set('publicPhone')} autoComplete="off" />
           </div>
         </div>
-        <p className="field-hint">Email and phone appear on your page only when you have allowed them in your contact preferences.</p>
+        <fieldset className="rounded-lg border border-ivory-200 p-4">
+          <legend className="label px-1">What buyers can see</legend>
+          <div className="space-y-3 text-sm text-graphite-800">
+            <label className="flex items-start gap-3">
+              <input type="checkbox" className="mt-1 h-4 w-4" checked={sharing.showPhone} onChange={toggle('showPhone')} />
+              <span>Show my phone number to signed-in buyers (a Call button on my cars and my dealer page).</span>
+            </label>
+            <label className="flex items-start gap-3">
+              <input type="checkbox" className="mt-1 h-4 w-4" checked={sharing.whatsappEnabled} onChange={toggle('whatsappEnabled')} disabled={!sharing.showPhone} />
+              <span>Let buyers message me on WhatsApp using that number.</span>
+            </label>
+            <label className="flex items-start gap-3">
+              <input type="checkbox" className="mt-1 h-4 w-4" checked={sharing.showEmail} onChange={toggle('showEmail')} />
+              <span>Show my public email on my dealer page.</span>
+            </label>
+          </div>
+          <p className="field-hint mt-3">Use a Kenyan mobile number such as 0712 345 678. Your number is never shown to people who are not signed in. Nothing is shared unless you tick it.</p>
+        </fieldset>
         {profileMsg && <p className={`notice notice-${profileMsg.kind}`} role={profileMsg.kind === 'error' ? 'alert' : 'status'}>{profileMsg.text}</p>}
         <button type="submit" className="btn btn-primary" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button>
       </form>

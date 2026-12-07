@@ -7,7 +7,8 @@
 //   seller writes, image upload, favorite toggle, promotion start/stop,
 //   a seller's own listing performance (GET /mine/:id/performance) and the
 //   visitor's recently viewed cars (GET /recent?ids=) and a seller price guide
-//   (GET /price-guide, signed-in sellers and admins).
+//   (GET /price-guide, signed-in sellers and admins) and the seller's phone
+//   for signed-in buyers when the seller shares it (GET /:id/seller-contact).
 //   When PROMOTION_PRICE_KES is above 0, POST /:id/promote answers 402
 //   for sellers: they pay through POST /api/payments/promotions/:vehicleId
 //   instead, and the promotion starts when the payment is confirmed.
@@ -46,11 +47,12 @@ const {
 } = require('../validators/vehicleValidators');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { uploadLimiter, importLimiter } = require('../middleware/rateLimiters');
+const { uploadLimiter, importLimiter, contactRevealLimiter } = require('../middleware/rateLimiters');
 const { importVehicles } = require('../controllers/vehicleImportController');
 const { getPerformance } = require('../controllers/listingPerformanceController');
 const { listRecent } = require('../controllers/recentVehiclesController');
 const { getPriceGuide } = require('../controllers/priceGuideController');
+const { getSellerContact } = require('../controllers/sellerContactController');
 const { uploadVehicleImages } = require('../middleware/upload');
 const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
@@ -74,6 +76,7 @@ router.get('/price-guide', requireAuth, requireRole('seller', 'admin'), getPrice
 router.get('/mine', requireAuth, requireRole('seller', 'admin'), listMyVehicles);
 router.get('/mine/:id', requireAuth, requireRole('seller', 'admin'), getMyVehicle);
 router.get('/mine/:id/performance', requireAuth, requireRole('seller', 'admin'), getPerformance);
+router.get('/:id/seller-contact', requireAuth, contactRevealLimiter, idRule, validate, getSellerContact);
 router.get('/:id/similar', idRule, validate, getSimilarVehicles);
 router.get('/:id/price-history', idRule, validate, getPriceHistory);
 router.get('/:id/market', idRule, validate, getMarketInsight);

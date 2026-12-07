@@ -14,6 +14,7 @@
 //     accountLimiter        data export and account deletion (5/hour)
 //
 //     importLimiter         bulk CSV import (10/hour)
+//     contactRevealLimiter  seller phone lookups (30/hour)
 //     offerLimiter          price offers and replies (30/hour)
 //
 //   Counters live in this server's memory unless REDIS_URL is set, in
@@ -122,6 +123,14 @@ const offerLimiter = limiter('offer', {
   ...base,
 });
 
+// Phone numbers are shown to signed-in buyers only, a few at a time.
+const contactRevealLimiter = limiter('contactReveal', {
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  message: { error: 'Too many contact requests. Try again later.' },
+  ...base,
+});
+
 const importLimiter = limiter('import', {
   windowMs: 60 * 60 * 1000,
   max: 10,
@@ -137,6 +146,7 @@ const accountLimiter = limiter('account', {
 });
 
 module.exports = {
+  contactRevealLimiter,
   accountLimiter,
   importLimiter,
   offerLimiter,

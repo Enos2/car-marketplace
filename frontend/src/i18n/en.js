@@ -355,6 +355,22 @@ const en = {
   'book.booking': 'Booking…',
   'book.confirm': 'Confirm booking',
   'book.free': 'Free viewings confirm immediately.',
+
+  // ----- seller contact and sharing -----
+  'contact.signInToCall': 'to call or WhatsApp the seller.',
+  'contact.showPhone': 'Show seller phone number',
+  'contact.phoneError': 'Could not load the phone number. Try again.',
+  'contact.noPhone': 'This seller prefers messages. Use Contact seller or Make an offer.',
+  'contact.call': 'Call',
+  'contact.whatsapp': 'WhatsApp',
+  'contact.waMessage': 'Hello, I am interested in the {car} on Rotavo Motors: {url}',
+  'contact.safety': 'Meet in a public place and never pay a deposit before you have seen the car and the paperwork.',
+  'share.title': 'Share this car',
+  'share.text': 'Have a look at this {car} on Rotavo Motors.',
+  'share.more': 'Share…',
+  'share.copy': 'Copy link',
+  'share.copied': 'Link copied.',
+  'share.copyFailed': 'Could not copy. Copy the address from your browser instead.',
 };
 
 export default en;
