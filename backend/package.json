@@ -11,7 +11,9 @@
     "seed:demo": "node src/jobs/seedDemo.js",
     "smoke": "node scripts/smokeTest.js",
     "audit:prod": "npm audit --omit=dev",
-    "dev:db": "node scripts/devDb.js"
+    "dev:db": "node scripts/devDb.js",
+    "backup": "node scripts/backupDb.js",
+    "restore": "node scripts/restoreDb.js"
   },
   "engines": {
     "node": ">=20"

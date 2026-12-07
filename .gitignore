@@ -62,3 +62,7 @@ backend/.devdb/
 .env.old
 .env.*.old
 .env.bak
+
+# Database backups hold private data
+backend/backups/
+backups/
