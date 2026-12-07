@@ -83,10 +83,10 @@ export default function Home() {
       vehicleApi.list({ limit: 6, sort: 'newest' }),
       vehicleApi.list({ limit: 6, sort: 'best' }),
     ])
-      .then(([f, l, t]) => {
+      .then(([f, l, best]) => {
         if (cancelled) return;
         setFeatured(f.data || []);
-        setTop(t.data || []);
+        setTop(best.data || []);
         setLatest(l.data || []);
       })
       .catch((e) => { if (!cancelled) setError(e.message); })
