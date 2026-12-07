@@ -3,8 +3,8 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Kiswahili text for the site chrome (header, footer, banners) and the home
-//   page. Every key must match en.js (run `npm run check:i18n`). {name} marks
+//   Kiswahili text for the site chrome (header, footer, banners), the home
+//   page, Browse (cards, filters, paging). Every key must match en.js (run `npm run check:i18n`). {name} marks
 //   a value filled in at run time and must be kept as written. Missing keys
 //   fall back to English, so a gap is never blank.
 //   Please have a Kiswahili speaker review the wording before launch.
@@ -127,6 +127,87 @@ const sw = {
   'home.safe3': 'Endelea na mazungumzo ndani ya Rotavo Motors ili kuwe na kumbukumbu.',
   'home.safe4': 'Ripoti matangazo yanayoonekana kuwa mazuri kupita kiasi.',
   'home.safeCta': 'Soma mwongozo wa usalama',
+
+  // ----- vehicle attribute values -----
+  'body.wagon': 'Station wagon',
+  'body.convertible': 'Convertible',
+  'body.other': 'Nyingine',
+  'fuel.petrol': 'Petroli',
+  'fuel.diesel': 'Dizeli',
+  'fuel.hybrid': 'Hybrid',
+  'fuel.plug-in-hybrid': 'Hybrid ya kuchaji',
+  'fuel.electric': 'Umeme',
+  'fuel.other': 'Nyingine',
+  'trans.automatic': 'Otomatiki',
+  'trans.manual': 'Gia za mkono',
+  'trans.cvt': 'CVT',
+  'trans.other': 'Nyingine',
+  'cond.new': 'Jipya',
+  'cond.used': 'Lililotumika',
+  'cond.certified': 'Lililothibitishwa',
+
+  // ----- vehicle card -----
+  'card.promoted': 'Limetangazwa',
+  'card.featured': 'Maalum',
+  'card.photosSoon': 'Picha zinakuja hivi karibuni',
+  'card.viewAria': 'Tazama {title}',
+  'card.priceDropped': 'Bei imeshuka {percent}%',
+  'card.negotiable': 'Bei inajadiliwa',
+  'card.seller': 'Muuzaji',
+  'card.verifiedSeller': 'Muuzaji aliyethibitishwa',
+  'card.compare': 'Linganisha',
+  'card.viewDetails': 'Tazama maelezo →',
+  'card.bookViewing': 'Panga kutazama',
+
+  // ----- browse page -----
+  'browse.eyebrow': 'Chumba cha maonyesho',
+  'browse.title': 'Tazama magari',
+  'browse.countOne': 'Gari {count}',
+  'browse.countMany': 'Magari {count}',
+  'browse.searchPlaceholder': 'Tafuta chapa, modeli, neno…',
+  'browse.sortLabel': 'Panga kwa',
+  'browse.sortNewest': 'Mapya zaidi',
+  'browse.sortPriceAsc': 'Bei: ndogo hadi kubwa',
+  'browse.sortPriceDesc': 'Bei: kubwa hadi ndogo',
+  'browse.sortMileage': 'Umbali: mdogo',
+  'browse.activeFilters': 'Vichujio vilivyotumika',
+  'browse.removeFilter': 'Ondoa kichujio {label}',
+  'browse.clearAll': 'Futa vyote',
+  'browse.emptyTitle': 'Hakuna magari yanayolingana na utafutaji wako',
+  'browse.emptyText': 'Jaribu kuondoa kichujio au kupanua wigo wa bei.',
+  'browse.clearFilters': 'Futa vichujio vyote',
+  'browse.priceDropChip': 'Bei zilizopunguzwa (siku 14 zilizopita)',
+  'browse.recent': 'Yaliyotazamwa hivi karibuni',
+  'browse.recentClear': 'Futa',
+
+  // ----- filters -----
+  'filter.make': 'Chapa',
+  'filter.body': 'Aina',
+  'filter.fuel': 'Mafuta',
+  'filter.gearbox': 'Gia',
+  'filter.condition': 'Hali',
+  'filter.county': 'Kaunti',
+  'filter.minYear': 'Kuanzia mwaka',
+  'filter.maxYear': 'Hadi mwaka',
+  'filter.minPrice': 'KES ya chini',
+  'filter.maxPrice': 'KES ya juu',
+  'filter.priceDrop': 'Bei zilizopunguzwa',
+  'filters.title': 'Vichujio',
+  'filters.reset': 'Weka upya',
+  'filters.any': 'Yoyote',
+  'filters.transmission': 'Mfumo wa gia',
+  'filters.yearRange': 'Wigo wa mwaka',
+  'filters.priceRange': 'Bei (KES)',
+  'filters.min': 'Chini',
+  'filters.max': 'Juu',
+  'filters.minOf': '{label}, kiwango cha chini',
+  'filters.maxOf': '{label}, kiwango cha juu',
+
+  // ----- pagination -----
+  'page.previous': '← Iliyotangulia',
+  'page.next': 'Inayofuata →',
+  'page.of': 'Ukurasa {page} kati ya {pages}',
+  'page.label': 'Kurasa',
 };
 
 export default sw;

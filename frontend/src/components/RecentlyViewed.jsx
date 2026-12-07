@@ -15,11 +15,13 @@
 import { useState } from 'react';
 import { vehicleApi } from '../services/api';
 import VehicleCard from './VehicleCard';
+import useI18n from '../i18n/useI18n';
 import { clearViewed, forgetViewed, getRecentlyViewed } from '../utils/recentlyViewed';
 
 const SHOWN = 4;
 
 export default function RecentlyViewed() {
+  const { t } = useI18n();
   const [items, setItems] = useState([]);
   const [started, setStarted] = useState(false);
 
@@ -41,15 +43,15 @@ export default function RecentlyViewed() {
   if (items.length === 0) return null;
 
   return (
-    <section className="mt-12" aria-label="Recently viewed">
+    <section className="mt-12" aria-label={t('browse.recent')}>
       <div className="mb-4 flex items-end justify-between gap-4">
-        <h2 className="text-xl font-extrabold text-graphite-900">Recently viewed</h2>
+        <h2 className="text-xl font-extrabold text-graphite-900">{t('browse.recent')}</h2>
         <button
           type="button"
           onClick={() => { clearViewed(); setItems([]); }}
           className="text-xs font-semibold text-brand-500 hover:text-brand-700"
         >
-          Clear
+          {t('browse.recentClear')}
         </button>
       </div>
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">

@@ -21,11 +21,15 @@
 //   - A Compare checkbox adds the car to the comparison list (max 4).
 //   - One quiet text link and one outlined button, so the card
 //     never shows two competing primary actions.
+//   - All text comes from t() (English / Kiswahili); fuel, gearbox and
+//     condition values are translated for display only.
 // =============================================================
 
 import { Link } from 'react-router-dom';
 import { formatPrice } from '../utils/formatPrice';
 import useCompare from '../hooks/useCompare';
+import useI18n from '../i18n/useI18n';
+import { enumLabel } from '../i18n/labels';
 
 const DROP_DAYS = 14;
 
@@ -37,6 +41,7 @@ function recentDrop(vehicle) {
 }
 
 export default function VehicleCard({ vehicle }) {
+  const { t } = useI18n();
   const images = vehicle.images || [];
   const primary = images.find((img) => img.isPrimary) || images[0] || null;
   const photoCount = images.length;
@@ -52,7 +57,7 @@ export default function VehicleCard({ vehicle }) {
   return (
     <article className="group card overflow-hidden transition-shadow duration-200 hover:shadow-[0_14px_34px_-16px_rgba(21,25,31,0.35)]">
       {/* ---------- Photo ---------- */}
-      <Link to={`/vehicles/${vehicle._id}`} className="block" aria-label={`View ${title}`}>
+      <Link to={`/vehicles/${vehicle._id}`} className="block" aria-label={t('card.viewAria', { title })}>
         <div className="relative aspect-[4/3] bg-ivory-200 overflow-hidden">
           {primary ? (
             <img
@@ -69,16 +74,16 @@ export default function VehicleCard({ vehicle }) {
               </span>
               <span className="text-sm text-zinc-400 mt-1">{vehicle.model}</span>
               <span className="mt-4 text-[10px] uppercase tracking-[0.2em] text-champagne">
-                Photos coming soon
+                {t('card.photosSoon')}
               </span>
             </div>
           )}
 
           <div className="absolute top-3 left-3 flex gap-1.5">
-            {vehicle.promoted && <span className="badge badge-promoted">Promoted</span>}
-            {vehicle.featured && <span className="badge badge-featured">Featured</span>}
+            {vehicle.promoted && <span className="badge badge-promoted">{t('card.promoted')}</span>}
+            {vehicle.featured && <span className="badge badge-featured">{t('card.featured')}</span>}
             <span className={`badge ${isNew ? 'badge-new' : 'badge-used'}`}>
-              {isNew ? 'New' : 'Used'}
+              {isNew ? t('cond.new') : t('cond.used')}
             </span>
           </div>
 
@@ -105,10 +110,10 @@ export default function VehicleCard({ vehicle }) {
         </p>
         {drop !== null && (
           <p className="mt-1 text-xs font-semibold text-emerald-700">
-            Price dropped {drop}%
+            {t('card.priceDropped', { percent: drop })}
           </p>
         )}
-        {vehicle.negotiable && <p className="mt-0.5 text-xs text-slate">Negotiable</p>}
+        {vehicle.negotiable && <p className="mt-0.5 text-xs text-slate">{t('card.negotiable')}</p>}
 
         <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-graphite-600 border-t border-ivory-200 pt-3">
           <SpecItem
@@ -119,14 +124,14 @@ export default function VehicleCard({ vehicle }) {
                 : '—'
             }
           />
-          <SpecItem icon="fuel" text={cap(vehicle.fuelType)} />
-          <SpecItem icon="gear" text={cap(vehicle.transmission)} />
+          <SpecItem icon="fuel" text={enumLabel(t, 'fuel', vehicle.fuelType)} />
+          <SpecItem icon="gear" text={enumLabel(t, 'trans', vehicle.transmission)} />
         </ul>
 
         <div className="mt-4 min-w-0">
           <p className="text-sm font-medium text-graphite-800 truncate flex items-center gap-2">
-            <span className="truncate">{vehicle.seller?.name || 'Seller'}</span>
-            {verifiedSeller && <span className="badge badge-verified shrink-0">Verified seller</span>}
+            <span className="truncate">{vehicle.seller?.name || t('card.seller')}</span>
+            {verifiedSeller && <span className="badge badge-verified shrink-0">{t('card.verifiedSeller')}</span>}
           </p>
           {place && <p className="text-xs text-slate truncate mt-0.5">{place}</p>}
         </div>
@@ -139,7 +144,7 @@ export default function VehicleCard({ vehicle }) {
             disabled={!comparing && compare.ids.length >= compare.max}
             className="h-4 w-4 accent-[var(--color-brand-500)]"
           />
-          Compare
+          {t('card.compare')}
         </label>
 
         <div className="mt-5 flex items-center justify-between gap-3">
@@ -147,10 +152,10 @@ export default function VehicleCard({ vehicle }) {
             to={`/vehicles/${vehicle._id}`}
             className="text-sm font-semibold text-brand-500 hover:text-brand-700"
           >
-            View details →
+            {t('card.viewDetails')}
           </Link>
           <Link to={`/vehicles/${vehicle._id}/book`} className="btn btn-outline !py-2 !px-4">
-            Book viewing
+            {t('card.bookViewing')}
           </Link>
         </div>
       </div>
@@ -218,10 +223,6 @@ function SpecItem({ icon, text }) {
       <span className="truncate">{text}</span>
     </li>
   );
-}
-
-function cap(s) {
-  return s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '—';
 }
 
 // =============================================================

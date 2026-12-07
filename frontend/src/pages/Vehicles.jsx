@@ -15,6 +15,7 @@
 //   - Skeleton cards while loading, a helpful empty state, and
 //     a sticky filter rail on large screens.
 //   - A "Recently viewed" strip under the results (this browser only).
+//   - All text comes from t() (English / Kiswahili).
 // =============================================================
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -26,6 +27,8 @@ import FilterSidebar from '../components/FilterSidebar';
 import useDebounce from '../hooks/useDebounce';
 import Reveal from '../components/Reveal';
 import RecentlyViewed from '../components/RecentlyViewed';
+import useI18n from '../i18n/useI18n';
+import { enumLabel, groupForFilter } from '../i18n/labels';
 
 const EMPTY_FILTERS = {};
 
@@ -43,18 +46,19 @@ const FILTER_KEYS = [
   'priceDrop',
 ];
 
+// Text keys (i18n/) for the name shown on each active-filter chip.
 const FILTER_LABELS = {
-  make: 'Make',
-  bodyType: 'Body',
-  fuelType: 'Fuel',
-  transmission: 'Gearbox',
-  condition: 'Condition',
-  county: 'County',
-  minYear: 'From year',
-  maxYear: 'To year',
-  minPriceMajor: 'Min KES',
-  maxPriceMajor: 'Max KES',
-  priceDrop: 'Price drops',
+  make: 'filter.make',
+  bodyType: 'filter.body',
+  fuelType: 'filter.fuel',
+  transmission: 'filter.gearbox',
+  condition: 'filter.condition',
+  county: 'filter.county',
+  minYear: 'filter.minYear',
+  maxYear: 'filter.maxYear',
+  minPriceMajor: 'filter.minPrice',
+  maxPriceMajor: 'filter.maxPrice',
+  priceDrop: 'filter.priceDrop',
 };
 
 const SORTS = ['newest', 'best', 'price-asc', 'price-desc', 'mileage'];
@@ -68,6 +72,14 @@ function filtersFromUrl(params) {
   return out;
 }
 
+/** Value shown on a filter chip: fixed vehicle values are translated, the rest shown as typed. */
+function chipValue(t, key, value) {
+  const group = groupForFilter(key);
+  if (group) return enumLabel(t, group, value);
+  const s = String(value);
+  return `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+}
+
 /** Re-create the page when the query string changes (for example a footer link). */
 export default function Vehicles() {
   const { search } = useLocation();
@@ -75,6 +87,7 @@ export default function Vehicles() {
 }
 
 function VehiclesInner() {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
 
   const [filters, setFilters] = useState(() => filtersFromUrl(searchParams));
@@ -147,8 +160,8 @@ function VehiclesInner() {
   const activeChips = FILTER_KEYS.filter((k) => filters[k]).map((k) => ({
     key: k,
     label: k === 'priceDrop'
-      ? 'Price drops (last 14 days)'
-      : `${FILTER_LABELS[k]}: ${String(filters[k]).charAt(0).toUpperCase()}${String(filters[k]).slice(1)}`,
+      ? t('browse.priceDropChip')
+      : `${t(FILTER_LABELS[k])}: ${chipValue(t, k, filters[k])}`,
   }));
   const hasAnyFilter = activeChips.length > 0 || !!searchInput;
 
@@ -157,10 +170,10 @@ function VehiclesInner() {
       <Reveal>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow eyebrow-dark">Showroom</p>
-            <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold text-graphite-900">Browse vehicles</h1>
+            <p className="eyebrow eyebrow-dark">{t('browse.eyebrow')}</p>
+            <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold text-graphite-900">{t('browse.title')}</h1>
             <p className="mt-1 text-sm text-slate" aria-live="polite">
-              {loading ? 'Loading…' : `${total} ${total === 1 ? 'vehicle' : 'vehicles'}`}
+              {loading ? t('common.loading') : t(total === 1 ? 'browse.countOne' : 'browse.countMany', { count: total })}
             </p>
           </div>
         </div>
@@ -173,40 +186,40 @@ function VehiclesInner() {
 
         <div>
           <div className="flex flex-col sm:flex-row gap-3 mb-4">
-            <label className="sr-only" htmlFor="vehicle-search">Search vehicles</label>
+            <label className="sr-only" htmlFor="vehicle-search">{t('home.search')}</label>
             <input
               id="vehicle-search"
               type="search"
               value={searchInput}
               maxLength={100}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search make, model, keyword…"
+              placeholder={t('browse.searchPlaceholder')}
               className="field flex-1"
             />
-            <label className="sr-only" htmlFor="vehicle-sort">Sort by</label>
+            <label className="sr-only" htmlFor="vehicle-sort">{t('browse.sortLabel')}</label>
             <select
               id="vehicle-sort"
               value={sort}
               onChange={(e) => setSort(e.target.value)}
               className="field sm:w-56"
             >
-              <option value="newest">Newest</option>
-              <option value="best">Best match</option>
-              <option value="price-asc">Price: low to high</option>
-              <option value="price-desc">Price: high to low</option>
-              <option value="mileage">Mileage: low</option>
+              <option value="newest">{t('browse.sortNewest')}</option>
+              <option value="best">{t('home.bestMatch')}</option>
+              <option value="price-asc">{t('browse.sortPriceAsc')}</option>
+              <option value="price-desc">{t('browse.sortPriceDesc')}</option>
+              <option value="mileage">{t('browse.sortMileage')}</option>
             </select>
           </div>
 
           {activeChips.length > 0 && (
-            <ul className="mb-5 flex flex-wrap gap-2" aria-label="Active filters">
+            <ul className="mb-5 flex flex-wrap gap-2" aria-label={t('browse.activeFilters')}>
               {activeChips.map((chip) => (
                 <li key={chip.key}>
                   <button
                     type="button"
                     onClick={() => removeFilter(chip.key)}
                     className="inline-flex items-center gap-2 rounded-full bg-graphite-900 text-white text-xs font-medium pl-3 pr-2 py-1.5 hover:bg-graphite-700"
-                    aria-label={`Remove filter ${chip.label}`}
+                    aria-label={t('browse.removeFilter', { label: chip.label })}
                   >
                     {chip.label}
                     <span aria-hidden="true" className="text-base leading-none">×</span>
@@ -215,7 +228,7 @@ function VehiclesInner() {
               ))}
               <li>
                 <button type="button" onClick={handleReset} className="text-xs font-semibold text-brand-500 hover:text-brand-700 px-2 py-1.5">
-                  Clear all
+                  {t('browse.clearAll')}
                 </button>
               </li>
             </ul>
@@ -223,7 +236,7 @@ function VehiclesInner() {
 
           {error && (
             <div className="notice notice-error" role="alert">
-              We could not load vehicles: {error}
+              {t('home.loadError', { message: error })}
             </div>
           )}
 
@@ -235,13 +248,13 @@ function VehiclesInner() {
 
           {!error && !loading && items.length === 0 && (
             <div className="card p-10 text-center">
-              <h2 className="text-lg font-bold text-graphite-900">No vehicles match your search</h2>
+              <h2 className="text-lg font-bold text-graphite-900">{t('browse.emptyTitle')}</h2>
               <p className="mt-2 text-sm text-slate">
-                Try removing a filter or widening your price range.
+                {t('browse.emptyText')}
               </p>
               {hasAnyFilter && (
                 <button type="button" onClick={handleReset} className="btn btn-dark mt-5">
-                  Clear all filters
+                  {t('browse.clearFilters')}
                 </button>
               )}
             </div>

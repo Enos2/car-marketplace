@@ -3,7 +3,10 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 
+import useI18n from '../i18n/useI18n';
+
 export default function Pagination({ page, pages, onChange }) {
+  const { t } = useI18n();
   if (!pages || pages <= 1) return null;
 
   const goto = (p) => {
@@ -12,27 +15,27 @@ export default function Pagination({ page, pages, onChange }) {
   };
 
   return (
-    <nav className="mt-10 flex items-center justify-between border-t border-neutral-800 pt-6">
+    <nav className="mt-10 flex items-center justify-between border-t border-ivory-200 pt-6" aria-label={t('page.label')}>
       <button
         type="button"
         onClick={() => goto(page - 1)}
         disabled={page <= 1}
-        className="text-sm text-neutral-400 hover:text-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
+        className="text-sm text-graphite-700 hover:text-graphite-900 font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
       >
-        ← Previous
+        {t('page.previous')}
       </button>
 
-      <span className="text-sm text-neutral-500">
-        Page {page} of {pages}
+      <span className="text-sm text-slate">
+        {t('page.of', { page, pages })}
       </span>
 
       <button
         type="button"
         onClick={() => goto(page + 1)}
         disabled={page >= pages}
-        className="text-sm text-neutral-400 hover:text-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
+        className="text-sm text-graphite-700 hover:text-graphite-900 font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
       >
-        Next →
+        {t('page.next')}
       </button>
     </nav>
   );

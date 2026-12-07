@@ -3,8 +3,8 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   English text for the site chrome (header, footer, banners) and the home
-//   page. English is the source: every key here must also exist in sw.js
+//   English text for the site chrome (header, footer, banners), the home
+//   page, Browse (cards, filters, paging). English is the source: every key here must also exist in sw.js
 //   (run `npm run check:i18n`). {name} marks a value filled in at run time.
 // =============================================================
 
@@ -125,6 +125,87 @@ const en = {
   'home.safe3': 'Keep the conversation on Rotavo Motors so there is a record.',
   'home.safe4': 'Report listings that look too good to be true.',
   'home.safeCta': 'Read the safety guide',
+
+  // ----- vehicle attribute values -----
+  'body.wagon': 'Wagon',
+  'body.convertible': 'Convertible',
+  'body.other': 'Other',
+  'fuel.petrol': 'Petrol',
+  'fuel.diesel': 'Diesel',
+  'fuel.hybrid': 'Hybrid',
+  'fuel.plug-in-hybrid': 'Plug-in hybrid',
+  'fuel.electric': 'Electric',
+  'fuel.other': 'Other',
+  'trans.automatic': 'Automatic',
+  'trans.manual': 'Manual',
+  'trans.cvt': 'CVT',
+  'trans.other': 'Other',
+  'cond.new': 'New',
+  'cond.used': 'Used',
+  'cond.certified': 'Certified',
+
+  // ----- vehicle card -----
+  'card.promoted': 'Promoted',
+  'card.featured': 'Featured',
+  'card.photosSoon': 'Photos coming soon',
+  'card.viewAria': 'View {title}',
+  'card.priceDropped': 'Price dropped {percent}%',
+  'card.negotiable': 'Negotiable',
+  'card.seller': 'Seller',
+  'card.verifiedSeller': 'Verified seller',
+  'card.compare': 'Compare',
+  'card.viewDetails': 'View details →',
+  'card.bookViewing': 'Book viewing',
+
+  // ----- browse page -----
+  'browse.eyebrow': 'Showroom',
+  'browse.title': 'Browse vehicles',
+  'browse.countOne': '{count} vehicle',
+  'browse.countMany': '{count} vehicles',
+  'browse.searchPlaceholder': 'Search make, model, keyword…',
+  'browse.sortLabel': 'Sort by',
+  'browse.sortNewest': 'Newest',
+  'browse.sortPriceAsc': 'Price: low to high',
+  'browse.sortPriceDesc': 'Price: high to low',
+  'browse.sortMileage': 'Mileage: low',
+  'browse.activeFilters': 'Active filters',
+  'browse.removeFilter': 'Remove filter {label}',
+  'browse.clearAll': 'Clear all',
+  'browse.emptyTitle': 'No vehicles match your search',
+  'browse.emptyText': 'Try removing a filter or widening your price range.',
+  'browse.clearFilters': 'Clear all filters',
+  'browse.priceDropChip': 'Price drops (last 14 days)',
+  'browse.recent': 'Recently viewed',
+  'browse.recentClear': 'Clear',
+
+  // ----- filters -----
+  'filter.make': 'Make',
+  'filter.body': 'Body',
+  'filter.fuel': 'Fuel',
+  'filter.gearbox': 'Gearbox',
+  'filter.condition': 'Condition',
+  'filter.county': 'County',
+  'filter.minYear': 'From year',
+  'filter.maxYear': 'To year',
+  'filter.minPrice': 'Min KES',
+  'filter.maxPrice': 'Max KES',
+  'filter.priceDrop': 'Price drops',
+  'filters.title': 'Filters',
+  'filters.reset': 'Reset',
+  'filters.any': 'Any',
+  'filters.transmission': 'Transmission',
+  'filters.yearRange': 'Year range',
+  'filters.priceRange': 'Price (KES)',
+  'filters.min': 'Min',
+  'filters.max': 'Max',
+  'filters.minOf': '{label} minimum',
+  'filters.maxOf': '{label} maximum',
+
+  // ----- pagination -----
+  'page.previous': '← Previous',
+  'page.next': 'Next →',
+  'page.of': 'Page {page} of {pages}',
+  'page.label': 'Pagination',
 };
 
 export default en;
