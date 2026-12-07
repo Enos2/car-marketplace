@@ -17,6 +17,16 @@ export function toMinor(text) {
 }
 
 /** Time left like "2 days left", "5 hours left" or "Closing soon". */
+/** Same as timeLeft but in the visitor's language: pass t from useI18n(). */
+export function timeLeftT(t, expiresAt, now = Date.now()) {
+  const ms = new Date(expiresAt).getTime() - now;
+  if (!Number.isFinite(ms) || ms <= 0) return t('offer.closing');
+  const hours = Math.floor(ms / 3600000);
+  if (hours >= 48) return t('offer.daysLeft', { count: Math.floor(hours / 24) });
+  if (hours >= 1) return t(hours === 1 ? 'offer.hoursOne' : 'offer.hoursMany', { count: hours });
+  return t('offer.lessHour');
+}
+
 export function timeLeft(expiresAt, now = Date.now()) {
   const ms = new Date(expiresAt).getTime() - now;
   if (!Number.isFinite(ms) || ms <= 0) return 'Closing soon';

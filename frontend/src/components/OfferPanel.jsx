@@ -18,10 +18,12 @@ import { offerApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatPrice } from '../utils/formatPrice';
 import OfferStatus from './OfferStatus';
-import { toMinor, timeLeft } from '../utils/offerFormat';
+import { toMinor, timeLeftT } from '../utils/offerFormat';
+import useI18n from '../i18n/useI18n';
 
 export default function OfferPanel({ vehicle }) {
   const { user, security } = useAuth();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [offer, setOffer] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -50,7 +52,7 @@ export default function OfferPanel({ vehicle }) {
   if (!user) {
     return (
       <p className="mt-3 text-center text-xs text-zinc-500">
-        <Link to="/signin" state={{ from: `/vehicles/${vehicleId}` }} className="font-semibold text-brand-500">Sign in</Link> to make an offer.
+        <Link to="/signin" state={{ from: `/vehicles/${vehicleId}` }} className="font-semibold text-brand-500">{t('signin.title')}</Link> {t('offer.signInLead')}
       </p>
     );
   }
@@ -62,16 +64,16 @@ export default function OfferPanel({ vehicle }) {
     e.preventDefault();
     setMsg(null);
     const minor = toMinor(amount);
-    if (!minor) return setMsg({ kind: 'error', text: 'Enter your offer as a whole number, for example 4500000.' });
-    if (minor * 2 < vehicle.priceAmount) return setMsg({ kind: 'error', text: 'Offers must be at least half of the asking price.' });
-    if (minor > vehicle.priceAmount) return setMsg({ kind: 'error', text: 'An offer cannot be higher than the asking price.' });
+    if (!minor) return setMsg({ kind: 'error', text: t('offer.errWhole') });
+    if (minor * 2 < vehicle.priceAmount) return setMsg({ kind: 'error', text: t('offer.errMin') });
+    if (minor > vehicle.priceAmount) return setMsg({ kind: 'error', text: t('offer.errMax') });
     setBusy(true);
     try {
       const r = await offerApi.create(vehicleId, { amount: minor, message: message.trim() });
       setOffer(r.data);
       setAmount('');
       setMessage('');
-      setMsg({ kind: 'success', text: 'Offer sent. The seller has 72 hours to reply.' });
+      setMsg({ kind: 'success', text: t('offer.sent') });
     } catch (err) {
       setMsg({ kind: 'error', text: err.message });
     } finally {
@@ -85,7 +87,7 @@ export default function OfferPanel({ vehicle }) {
     try {
       const r = await offerApi.respond(offer._id, { action });
       setOffer(r.data);
-      setMsg({ kind: 'success', text: action === 'accept' ? 'Agreed. The car is now reserved for you; message the seller to arrange payment and handover.' : 'Offer withdrawn.' });
+      setMsg({ kind: 'success', text: action === 'accept' ? t('offer.accepted') : t('offer.withdrawn') });
     } catch (err) {
       setMsg({ kind: 'error', text: err.message });
     } finally {
@@ -95,26 +97,26 @@ export default function OfferPanel({ vehicle }) {
 
   return (
     <div className="mt-4 rounded-xl border border-zinc-200 p-4">
-      {loading && <div className="skeleton h-10 w-full" role="status" aria-label="Loading" />}
+      {loading && <div className="skeleton h-10 w-full" role="status" aria-label={t('offer.loading')} />}
 
       {!loading && isOpenOffer && (
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Your offer</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{t('offer.yours')}</p>
           <p className="mt-1 text-lg font-extrabold text-zinc-900">{formatPrice(offer.amount, offer.currency)}</p>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-            <OfferStatus status={offer.status} /> {timeLeft(offer.expiresAt)}
+            <OfferStatus status={offer.status} /> {timeLeftT(t, offer.expiresAt)}
           </p>
           {offer.status === 'countered' && (
             <div className="notice notice-info mt-3">
-              The seller countered at <strong>{formatPrice(offer.counterAmount, offer.currency)}</strong>.
+              {t('offer.counteredAt')} <strong>{formatPrice(offer.counterAmount, offer.currency)}</strong>.
               {offer.counterMessage ? ` “${offer.counterMessage}”` : ''}
               <div className="mt-2 flex gap-2">
-                <button type="button" className="btn btn-primary !py-2" disabled={busy} onClick={() => act('accept')}>Accept counter</button>
+                <button type="button" className="btn btn-primary !py-2" disabled={busy} onClick={() => act('accept')}>{t('offer.acceptCounter')}</button>
               </div>
             </div>
           )}
           <button type="button" className="mt-3 text-xs font-semibold text-brand-500 underline" disabled={busy} onClick={() => act('withdraw')}>
-            Withdraw my offer
+            {t('offer.withdraw')}
           </button>
         </div>
       )}
@@ -122,15 +124,15 @@ export default function OfferPanel({ vehicle }) {
       {!loading && !isOpenOffer && !open && (
         <>
           {offer && offer.status === 'accepted' && (
-            <p className="notice notice-success mb-3">Your last offer was accepted at {formatPrice(offer.agreedAmount, offer.currency)}.</p>
+            <p className="notice notice-success mb-3">{t('offer.lastAccepted', { amount: formatPrice(offer.agreedAmount, offer.currency) })}</p>
           )}
-          <button type="button" className="btn btn-outline w-full" onClick={() => setOpen(true)}>Make an offer</button>
+          <button type="button" className="btn btn-outline w-full" onClick={() => setOpen(true)}>{t('offer.make')}</button>
         </>
       )}
 
       {!loading && !isOpenOffer && open && (
         <form onSubmit={submit} noValidate>
-          <label className="label" htmlFor="offer-amount">Your offer ({vehicle.priceCurrency || 'KES'})</label>
+          <label className="label" htmlFor="offer-amount">{t('offer.amountLabel', { currency: vehicle.priceCurrency || 'KES' })}</label>
           <input
             id="offer-amount"
             className="field"
@@ -141,16 +143,16 @@ export default function OfferPanel({ vehicle }) {
             onChange={(e) => setAmount(e.target.value)}
           />
           <p className="mt-1 text-xs text-zinc-500">
-            Asking {formatPrice(vehicle.priceAmount, vehicle.priceCurrency)}. Between half and the full price.
+            {t('offer.asking', { price: formatPrice(vehicle.priceAmount, vehicle.priceCurrency) })}
           </p>
-          <label className="label mt-3" htmlFor="offer-message">Message to the seller (optional)</label>
+          <label className="label mt-3" htmlFor="offer-message">{t('offer.messageLabel')}</label>
           <textarea id="offer-message" className="field" rows={2} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} />
-          {!emailVerified && <p className="notice notice-warn mt-3">Verify your email address first. Offers need a verified email.</p>}
+          {!emailVerified && <p className="notice notice-warn mt-3">{t('offer.verifyFirst')}</p>}
           <div className="mt-3 flex gap-2">
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send offer'}</button>
-            <button type="button" className="btn btn-outline" onClick={() => setOpen(false)}>Cancel</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('offer.sending') : t('offer.send')}</button>
+            <button type="button" className="btn btn-outline" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
           </div>
-          <p className="mt-2 text-xs text-zinc-500">Never pay a deposit before you have seen the car and the paperwork.</p>
+          <p className="mt-2 text-xs text-zinc-500">{t('offer.warning')}</p>
         </form>
       )}
 

@@ -15,6 +15,7 @@ import api, { vehicleApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Reveal from '../components/Reveal';
 import { formatPrice } from '../utils/formatPrice';
+import useI18n from '../i18n/useI18n';
 
 function nextNDays(n) {
   const out = [];
@@ -38,6 +39,7 @@ export default function BookViewing() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t, lang } = useI18n();
 
   const [vehicle, setVehicle] = useState(null);
   const [vehicleError, setVehicleError] = useState(null);
@@ -107,7 +109,7 @@ export default function BookViewing() {
       });
       navigate('/viewings', { replace: true });
     } catch (err) {
-      setSubmitError(err.message || 'Could not complete booking.');
+      setSubmitError(err.message || t('book.failed'));
     } finally {
       setSubmitting(false);
     }
@@ -129,11 +131,11 @@ export default function BookViewing() {
         to={`/vehicles/${id}`}
         className="text-sm font-semibold uppercase tracking-wide text-zinc-500 hover:text-zinc-900"
       >
-        ← Back to vehicle
+        {t('book.back')}
       </Link>
 
       <Reveal>
-        <h1 className="mt-4 text-4xl text-zinc-900">Book a viewing</h1>
+        <h1 className="mt-4 text-4xl text-zinc-900">{t('book.title')}</h1>
         {vehicle && (
           <p className="mt-2 text-sm text-zinc-500 uppercase tracking-wide">
             {vehicle.year} {vehicle.make} {vehicle.model} —{' '}
@@ -145,7 +147,7 @@ export default function BookViewing() {
       <div className="mt-10 grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-10">
         {/* ---------- Left: date + slots ---------- */}
         <div>
-          <h2 className="section-title text-xl text-zinc-900">Pick a date</h2>
+          <h2 className="section-title text-xl text-zinc-900">{t('book.pickDate')}</h2>
           <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
             {dates.map((d) => {
               const value = ymd(d);
@@ -161,7 +163,7 @@ export default function BookViewing() {
                       : 'border-zinc-200 text-zinc-700 hover:border-zinc-400'
                   }`}
                 >
-                  {d.toLocaleDateString('en-KE', {
+                  {d.toLocaleDateString(lang === 'sw' ? 'sw-KE' : 'en-KE', {
                     weekday: 'short',
                     day: 'numeric',
                     month: 'short',
@@ -172,11 +174,11 @@ export default function BookViewing() {
           </div>
 
           <h2 className="section-title mt-10 text-xl text-zinc-900">
-            Available times
+            {t('book.times')}
           </h2>
 
           {slotsLoading && (
-            <p className="mt-5 text-sm text-zinc-500">Loading slots…</p>
+            <p className="mt-5 text-sm text-zinc-500">{t('book.loadingSlots')}</p>
           )}
 
           {!slotsLoading && slotsError && (
@@ -188,10 +190,10 @@ export default function BookViewing() {
           {!slotsLoading && !slotsError && slots.length === 0 && (
             <div className="mt-5 rounded-md border border-zinc-200 bg-zinc-50 p-6 text-sm text-zinc-500">
               {slotsReason === 'not-a-working-day'
-                ? 'The seller is not available on this day.'
+                ? t('book.notWorking')
                 : slotsReason === 'seller-has-no-availability'
-                ? 'This seller has not published viewing availability yet.'
-                : 'No slots available on this date.'}
+                ? t('book.noAvailability')
+                : t('book.noSlots')}
             </div>
           )}
 
@@ -224,19 +226,19 @@ export default function BookViewing() {
             onSubmit={handleSubmit}
             className="rounded-lg border border-zinc-200 bg-white p-6 shadow-[0_4px_24px_-12px_rgba(0,0,0,0.12)]"
           >
-            <h2 className="section-title text-xl text-zinc-900">Your details</h2>
+            <h2 className="section-title text-xl text-zinc-900">{t('book.details')}</h2>
 
             <div className="mt-5 space-y-4">
               <Field
                 id="name"
-                label="Name"
+                label={t('book.name')}
                 value={form.name}
                 onChange={update('name')}
                 required
               />
               <Field
                 id="email"
-                label="Email"
+                label={t('form.email')}
                 type="email"
                 value={form.email}
                 onChange={update('email')}
@@ -244,29 +246,29 @@ export default function BookViewing() {
               />
               <Field
                 id="phone"
-                label="Phone (optional)"
+                label={t('signup.phone')}
                 type="tel"
                 value={form.phone}
                 onChange={update('phone')}
               />
               <div>
                 <label className="block text-xs uppercase tracking-widest text-zinc-500 font-semibold mb-1.5">
-                  Preferred contact
+                  {t('form.preferredShort')}
                 </label>
                 <select
                   value={form.preferredContact}
                   onChange={update('preferredContact')}
                   className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
                 >
-                  <option value="any">Any</option>
-                  <option value="email">Email</option>
-                  <option value="phone">Phone</option>
+                  <option value="any">{t('filters.any')}</option>
+                  <option value="email">{t('form.email')}</option>
+                  <option value="phone">{t('form.phone')}</option>
                   <option value="whatsapp">WhatsApp</option>
                 </select>
               </div>
               <div>
                 <label className="block text-xs uppercase tracking-widest text-zinc-500 font-semibold mb-1.5">
-                  Note (optional)
+                  {t('book.note')}
                 </label>
                 <textarea
                   value={form.note}
@@ -279,13 +281,13 @@ export default function BookViewing() {
             </div>
 
             <div className="mt-6 rounded-md bg-zinc-50 border border-zinc-200 p-3 text-sm">
-              <span className="text-zinc-500">Selected: </span>
+              <span className="text-zinc-500">{t('book.selected')} </span>
               {selectedSlot ? (
                 <span className="font-medium text-zinc-900">
                   {selectedDate} · {selectedSlot.start}–{selectedSlot.end}
                 </span>
               ) : (
-                <span className="text-zinc-400">Choose a date and time</span>
+                <span className="text-zinc-400">{t('book.choose')}</span>
               )}
             </div>
 
@@ -300,11 +302,11 @@ export default function BookViewing() {
               disabled={!selectedSlot || submitting}
               className="mt-5 w-full rounded-md bg-brand-500 text-white py-3 text-sm font-semibold uppercase tracking-wide hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              {submitting ? 'Booking…' : 'Confirm booking'}
+              {submitting ? t('book.booking') : t('book.confirm')}
             </button>
 
             <p className="mt-3 text-xs text-zinc-400 text-center">
-              Free viewings confirm immediately.
+              {t('book.free')}
             </p>
           </form>
         </aside>
