@@ -12,6 +12,7 @@
 //   a link to the finance calculator (/finance?vehicleId=...), a Price check
 //   section (market range and price history, components/PriceCheck.jsx). Opening a car
 //   adds it to this browser's "Recently viewed" list (utils/recentlyViewed.js).
+//   All text comes from t() (English / Kiswahili), except the offer box.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -23,9 +24,12 @@ import VehicleCard from '../components/VehicleCard';
 import OfferPanel from '../components/OfferPanel';
 import PriceCheck from '../components/PriceCheck';
 import { recordViewed } from '../utils/recentlyViewed';
+import useI18n from '../i18n/useI18n';
+import { enumLabel } from '../i18n/labels';
 
 export default function VehicleDetail() {
   const { id } = useParams();
+  const { t } = useI18n();
   const [vehicle, setVehicle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -56,7 +60,7 @@ export default function VehicleDetail() {
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl px-6 py-12 text-sm text-zinc-500">
-        Loading vehicle…
+        {t('detail.loading')}
       </div>
     );
   }
@@ -65,13 +69,13 @@ export default function VehicleDetail() {
     return (
       <div className="mx-auto max-w-7xl px-6 py-12">
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          {error || 'Vehicle not found'}
+          {error || t('detail.notFound')}
         </div>
         <Link
           to="/vehicles"
           className="mt-6 inline-block text-sm font-semibold text-zinc-600 hover:text-zinc-900"
         >
-          ← Back to vehicles
+          {t('detail.back')}
         </Link>
       </div>
     );
@@ -86,7 +90,7 @@ export default function VehicleDetail() {
         to="/vehicles"
         className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 uppercase tracking-wider"
       >
-        ← Back to vehicles
+        {t('detail.back')}
       </Link>
 
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-10">
@@ -109,7 +113,7 @@ export default function VehicleDetail() {
                     {vehicle.model}
                   </span>
                   <span className="mt-6 text-[10px] uppercase tracking-widest text-zinc-400">
-                    Photos coming soon
+                    {t('card.photosSoon')}
                   </span>
                 </div>
               )}
@@ -136,15 +140,15 @@ export default function VehicleDetail() {
           )}
 
           <section className="mt-12">
-            <h2 className="text-2xl font-extrabold text-zinc-900">Description</h2>
+            <h2 className="text-2xl font-extrabold text-zinc-900">{t('detail.description')}</h2>
             <p className="mt-4 text-base text-zinc-700 whitespace-pre-line leading-relaxed">
-              {vehicle.description || 'No description provided.'}
+              {vehicle.description || t('detail.noDescription')}
             </p>
           </section>
 
           {vehicle.features?.length > 0 && (
             <section className="mt-12">
-              <h2 className="text-2xl font-extrabold text-zinc-900">Features</h2>
+              <h2 className="text-2xl font-extrabold text-zinc-900">{t('detail.features')}</h2>
               <ul className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm text-zinc-700">
                 {vehicle.features.map((f, i) => (
                   <li
@@ -160,24 +164,24 @@ export default function VehicleDetail() {
 
           <section className="mt-12">
             <h2 className="text-2xl font-extrabold text-zinc-900">
-              Specifications
+              {t('detail.specs')}
             </h2>
             <dl className="mt-4 grid grid-cols-2 gap-y-5 gap-x-6 text-sm">
-              <Spec label="Make" value={vehicle.make} />
-              <Spec label="Model" value={vehicle.model} />
-              {vehicle.trim && <Spec label="Trim" value={vehicle.trim} />}
-              {vehicle.vinMasked && <Spec label="VIN / chassis" value={vehicle.vinMasked} />}
-              <Spec label="Year" value={vehicle.year} />
+              <Spec label={t('filter.make')} value={vehicle.make} />
+              <Spec label={t('detail.model')} value={vehicle.model} />
+              {vehicle.trim && <Spec label={t('detail.trim')} value={vehicle.trim} />}
+              {vehicle.vinMasked && <Spec label={t('detail.vin')} value={vehicle.vinMasked} />}
+              <Spec label={t('detail.year')} value={vehicle.year} />
               <Spec
-                label="Mileage"
+                label={t('detail.mileage')}
                 value={`${vehicle.mileage?.toLocaleString('en-KE')} ${vehicle.mileageUnit}`}
               />
-              <Spec label="Condition" value={cap(vehicle.condition)} />
-              <Spec label="Body type" value={cap(vehicle.bodyType)} />
-              <Spec label="Fuel" value={cap(vehicle.fuelType)} />
-              <Spec label="Transmission" value={cap(vehicle.transmission)} />
+              <Spec label={t('filter.condition')} value={enumLabel(t, 'cond', vehicle.condition)} />
+              <Spec label={t('home.bodyLabel')} value={enumLabel(t, 'body', vehicle.bodyType)} />
+              <Spec label={t('filter.fuel')} value={enumLabel(t, 'fuel', vehicle.fuelType)} />
+              <Spec label={t('filters.transmission')} value={enumLabel(t, 'trans', vehicle.transmission)} />
               <Spec
-                label="Location"
+                label={t('detail.location')}
                 value={[vehicle.location?.city, vehicle.location?.county]
                   .filter(Boolean)
                   .join(', ')}
@@ -213,29 +217,29 @@ export default function VehicleDetail() {
                         ? 'bg-amber-50 text-amber-800'
                         : 'bg-zinc-100 text-zinc-700'
                   }`}
-                  title={`Based on ${market.comparables} similar listings. A guide, not a valuation.`}
+                  title={t('detail.basis', { count: market.comparables })}
                 >
-                  {market.verdict === 'below_market' && `${Math.abs(market.diffPercent)}% below similar listings`}
-                  {market.verdict === 'above_market' && `${market.diffPercent}% above similar listings`}
-                  {market.verdict === 'fair' && 'Fair price for similar listings'}
+                  {market.verdict === 'below_market' && t('detail.below', { percent: Math.abs(market.diffPercent) })}
+                  {market.verdict === 'above_market' && t('detail.above', { percent: market.diffPercent })}
+                  {market.verdict === 'fair' && t('detail.fair')}
                 </p>
               )}
               {vehicle.status !== 'sold' && (
                 <p className="mt-2 text-sm">
                   <Link to={`/finance?vehicleId=${vehicle._id}`} className="font-semibold text-zinc-700 underline hover:text-zinc-900">
-                    Estimate monthly payments
+                    {t('detail.estimate')}
                   </Link>
                 </p>
               )}
               {vehicle.negotiable && (
                 <p className="mt-1 text-xs font-semibold text-brand-500 uppercase tracking-wider">
-                  Negotiable
+                  {t('card.negotiable')}
                 </p>
               )}
 
               {(vehicle.status === 'reserved' || vehicle.status === 'sold') && (
                 <p className="mt-4 rounded-lg bg-zinc-900 px-3 py-2 text-center text-sm font-semibold text-white" role="status">
-                  {vehicle.status === 'sold' ? 'This vehicle has been sold' : 'This vehicle is reserved'}
+                  {vehicle.status === 'sold' ? t('detail.sold') : t('detail.reserved')}
                 </p>
               )}
 
@@ -244,13 +248,13 @@ export default function VehicleDetail() {
                   to={`/vehicles/${vehicle._id}/book`}
                   className="block text-center rounded-full bg-brand-500 text-white py-3 text-sm font-semibold hover:bg-brand-hover transition-colors"
                 >
-                  Book a viewing
+                  {t('detail.book')}
                 </Link>
                 <Link
                   to={`/vehicles/${vehicle._id}/contact`}
                   className="block text-center rounded-full border-2 border-zinc-900 text-zinc-900 py-3 text-sm font-semibold hover:bg-zinc-900 hover:text-white transition-colors"
                 >
-                  Contact seller
+                  {t('detail.contact')}
                 </Link>
               </div>
 
@@ -259,14 +263,14 @@ export default function VehicleDetail() {
               {vehicle.seller && (
                 <div className="mt-6 pt-6 border-t border-zinc-200">
                   <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-                    Seller
+                    {t('card.seller')}
                   </p>
                   <p className="mt-2 text-base font-medium text-zinc-900">
                     {vehicle.seller.name}
                   </p>
                   {vehicle.seller.verificationStatus === 'verified' && (
                     <p className="mt-1 text-xs font-semibold text-emerald-700 uppercase tracking-wider">
-                      ✓ Verified seller
+                      ✓ {t('card.verifiedSeller')}
                     </p>
                   )}
                 </div>
@@ -277,8 +281,8 @@ export default function VehicleDetail() {
       </div>
 
       {similar.length > 0 && (
-        <section className="mt-16" aria-label="Similar vehicles">
-          <h2 className="text-2xl font-extrabold text-zinc-900">Similar vehicles</h2>
+        <section className="mt-16" aria-label={t('detail.similar')}>
+          <h2 className="text-2xl font-extrabold text-zinc-900">{t('detail.similar')}</h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {similar.slice(0, 3).map((v) => (
               <VehicleCard key={v._id} vehicle={v} />
@@ -299,10 +303,6 @@ function Spec({ label, value }) {
       <dd className="text-zinc-900 mt-1 text-base">{value || '—'}</dd>
     </div>
   );
-}
-
-function cap(s) {
-  return s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '—';
 }
 
 // =============================================================

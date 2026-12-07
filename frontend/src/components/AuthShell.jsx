@@ -12,24 +12,22 @@
 
 import { Link } from 'react-router-dom';
 import Logo from './Logo';
+import useI18n from '../i18n/useI18n';
 
-const POINTS = [
-  'Passwords are stored as one-way hashes. We can never read yours.',
-  'Optional two-factor sign-in protects your account even if a password leaks.',
-  'You can see and end every signed-in device from your account.',
-];
+const POINTS = ['shell.p1', 'shell.p2', 'shell.p3'];
 
 export default function AuthShell({ title, subtitle, children, footer }) {
+  const { t } = useI18n();
   return (
     <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] min-h-[calc(100vh-68px)]">
       <aside className="hidden lg:flex hero-bg on-dark text-white flex-col justify-between p-12">
-        <Link to="/" aria-label="Rotavo Motors home">
+        <Link to="/" aria-label={t('nav.homeLabel')}>
           <Logo tone="light" />
         </Link>
         <div>
-          <p className="eyebrow">Buy with confidence</p>
+          <p className="eyebrow">{t('shell.eyebrow')}</p>
           <h2 className="mt-3 text-4xl font-extrabold leading-tight">
-            Your account is protected from day one.
+            {t('shell.title')}
           </h2>
           <ul className="mt-8 space-y-4 text-sm text-zinc-300">
             {POINTS.map((p) => (
@@ -37,7 +35,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
                 <svg className="w-5 h-5 shrink-0 text-champagne mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="m5 12.5 4.5 4.5L19 7.5" />
                 </svg>
-                <span>{p}</span>
+                <span>{t(p)}</span>
               </li>
             ))}
           </ul>

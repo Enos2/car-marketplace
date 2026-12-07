@@ -17,14 +17,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AuthShell from '../components/AuthShell';
 import PasswordField, { isStrongPassword } from '../components/PasswordField';
+import useI18n from '../i18n/useI18n';
 
 const ROLES = [
-  { value: 'buyer', title: 'I want to buy', text: 'Browse, save cars and book viewings.' },
-  { value: 'seller', title: 'I want to sell', text: 'List vehicles and manage enquiries.' },
+  { value: 'buyer', title: 'signup.buyTitle', text: 'signup.buyText' },
+  { value: 'seller', title: 'signup.sellTitle', text: 'signup.sellText' },
 ];
 
 export default function SignUp() {
   const { register } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
@@ -42,7 +44,7 @@ export default function SignUp() {
     setError(null);
 
     if (!isStrongPassword(password)) {
-      setError('Please choose a password that meets every rule below.');
+      setError(t('signup.weak'));
       return;
     }
 
@@ -60,7 +62,7 @@ export default function SignUp() {
       const details = Array.isArray(err.details)
         ? ` (${err.details.map((d) => d.message || d.msg).filter(Boolean).join(', ')})`
         : '';
-      setError((err.message || 'Registration failed') + details);
+      setError((err.message || t('signup.failed')) + details);
     } finally {
       setSubmitting(false);
     }
@@ -68,18 +70,18 @@ export default function SignUp() {
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="Buy, sell and manage vehicles on Rotavo Motors."
+      title={t('signup.title')}
+      subtitle={t('signup.subtitle')}
       footer={
         <>
-          Already have an account?{' '}
-          <Link to="/signin" className="font-semibold text-brand-500 hover:text-brand-700">Sign in</Link>
+          {t('signup.have')}{' '}
+          <Link to="/signin" className="font-semibold text-brand-500 hover:text-brand-700">{t('signin.title')}</Link>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <fieldset>
-          <legend className="label">What would you like to do?</legend>
+          <legend className="label">{t('signup.roleLegend')}</legend>
           <div className="grid grid-cols-2 gap-3">
             {ROLES.map((r) => (
               <label
@@ -96,15 +98,15 @@ export default function SignUp() {
                   onChange={() => setRole(r.value)}
                   className="sr-only"
                 />
-                <span className="block text-sm font-bold text-graphite-900">{r.title}</span>
-                <span className="block mt-1 text-xs text-slate">{r.text}</span>
+                <span className="block text-sm font-bold text-graphite-900">{t(r.title)}</span>
+                <span className="block mt-1 text-xs text-slate">{t(r.text)}</span>
               </label>
             ))}
           </div>
         </fieldset>
 
         <div>
-          <label htmlFor="name" className="label">Full name</label>
+          <label htmlFor="name" className="label">{t('signup.name')}</label>
           <input
             id="name" type="text" required minLength={2} maxLength={120} autoComplete="name"
             value={name} onChange={(e) => setName(e.target.value)} className="field"
@@ -112,7 +114,7 @@ export default function SignUp() {
         </div>
 
         <div>
-          <label htmlFor="email" className="label">Email</label>
+          <label htmlFor="email" className="label">{t('signin.email')}</label>
           <input
             id="email" type="email" required autoComplete="email"
             value={email} onChange={(e) => setEmail(e.target.value)} className="field"
@@ -120,17 +122,17 @@ export default function SignUp() {
         </div>
 
         <div>
-          <label htmlFor="phone" className="label">Phone (optional)</label>
+          <label htmlFor="phone" className="label">{t('signup.phone')}</label>
           <input
             id="phone" type="tel" autoComplete="tel" maxLength={32}
             value={phone} onChange={(e) => setPhone(e.target.value)} className="field"
           />
-          <p className="field-hint">Only shared with a seller or buyer when you choose to.</p>
+          <p className="field-hint">{t('signup.phoneHint')}</p>
         </div>
 
         <PasswordField
           id="password"
-          label="Password"
+          label={t('signin.password')}
           value={password}
           onChange={setPassword}
           autoComplete="new-password"
@@ -146,16 +148,16 @@ export default function SignUp() {
             className="mt-1 h-4 w-4 accent-[#c93826]"
           />
           <span>
-            I agree to the{' '}
-            <Link to="/terms" className="font-semibold text-brand-500 underline">Terms</Link> and have read the{' '}
-            <Link to="/privacy" className="font-semibold text-brand-500 underline">Privacy notice</Link>.
+            {t('signup.agree')}{' '}
+            <Link to="/terms" className="font-semibold text-brand-500 underline">{t('signup.terms')}</Link> {t('signup.andRead')}{' '}
+            <Link to="/privacy" className="font-semibold text-brand-500 underline">{t('signup.privacy')}</Link>.
           </span>
         </label>
 
         {error && <div className="notice notice-error" role="alert">{error}</div>}
 
         <button type="submit" disabled={submitting || !agree} className="btn btn-primary w-full">
-          {submitting ? 'Creating account…' : 'Create account'}
+          {submitting ? t('signup.creating') : t('signup.submit')}
         </button>
       </form>
     </AuthShell>

@@ -23,6 +23,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AuthShell from '../components/AuthShell';
 import PasswordField from '../components/PasswordField';
+import useI18n from '../i18n/useI18n';
 
 /** Only allow in-app paths as a "return to" target (prevents open redirects). */
 function safeReturnPath(value) {
@@ -33,6 +34,7 @@ function safeReturnPath(value) {
 
 export default function SignIn() {
   const { login, completeMfa } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -72,7 +74,7 @@ export default function SignIn() {
         goAfterSignIn(result.user);
       }
     } catch (err) {
-      setError(err.message || 'Sign in failed');
+      setError(err.message || t('signin.failed'));
     } finally {
       setSubmitting(false);
     }
@@ -90,9 +92,9 @@ export default function SignIn() {
       if (err.code === 'MFA_CHALLENGE_EXPIRED') {
         setChallengeToken(null);
         setCode('');
-        setError('That verification expired. Please sign in again.');
+        setError(t('signin.expired'));
       } else {
-        setError(err.message || 'Verification failed');
+        setError(err.message || t('signin.verifyFailed'));
         setCode('');
       }
     } finally {
@@ -104,21 +106,21 @@ export default function SignIn() {
   if (challengeToken) {
     return (
       <AuthShell
-        title="Two-factor verification"
-        subtitle="Open your authenticator app and enter the 6-digit code for Rotavo Motors. You can also use one of your backup codes."
+        title={t('signin.mfaTitle')}
+        subtitle={t('signin.mfaSubtitle')}
         footer={
           <button
             type="button"
             className="font-semibold text-brand-500 hover:text-brand-700"
             onClick={() => { setChallengeToken(null); setCode(''); setError(null); }}
           >
-            ← Use a different account
+            {t('signin.differentAccount')}
           </button>
         }
       >
         <form onSubmit={handleCode} className="space-y-5" noValidate>
           <div>
-            <label htmlFor="mfa-code" className="label">Verification code</label>
+            <label htmlFor="mfa-code" className="label">{t('signin.code')}</label>
             <input
               id="mfa-code"
               type="text"
@@ -137,7 +139,7 @@ export default function SignIn() {
           {error && <div className="notice notice-error" role="alert">{error}</div>}
 
           <button type="submit" disabled={submitting || code.trim().length < 6} className="btn btn-primary w-full">
-            {submitting ? 'Verifying…' : 'Verify and sign in'}
+            {submitting ? t('signin.verifying') : t('signin.verify')}
           </button>
         </form>
       </AuthShell>
@@ -147,20 +149,20 @@ export default function SignIn() {
   // ---------- Step 1: email and password ----------
   return (
     <AuthShell
-      title="Sign in"
-      subtitle="Welcome back. Enter your details to continue."
+      title={t('signin.title')}
+      subtitle={t('signin.subtitle')}
       footer={
         <>
-          New to Rotavo Motors?{' '}
+          {t('signin.newHere')}{' '}
           <Link to="/signup" className="font-semibold text-brand-500 hover:text-brand-700">
-            Create an account
+            {t('signin.create')}
           </Link>
         </>
       }
     >
       <form onSubmit={handlePassword} className="space-y-5">
         <div>
-          <label htmlFor="email" className="label">Email</label>
+          <label htmlFor="email" className="label">{t('signin.email')}</label>
           <input
             id="email"
             type="email"
@@ -172,18 +174,18 @@ export default function SignIn() {
           />
         </div>
 
-        <PasswordField id="password" label="Password" value={password} onChange={setPassword} />
+        <PasswordField id="password" label={t('signin.password')} value={password} onChange={setPassword} />
 
         <div className="text-right -mt-2">
           <Link to="/forgot-password" className="text-sm font-semibold text-brand-500 hover:text-brand-700">
-            Forgot your password?
+            {t('signin.forgot')}
           </Link>
         </div>
 
         {error && <div className="notice notice-error" role="alert">{error}</div>}
 
         <button type="submit" disabled={submitting} className="btn btn-primary w-full">
-          {submitting ? 'Signing in…' : 'Sign in'}
+          {submitting ? t('signin.signingIn') : t('signin.title')}
         </button>
       </form>
     </AuthShell>

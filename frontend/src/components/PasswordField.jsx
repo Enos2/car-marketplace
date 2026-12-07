@@ -18,12 +18,13 @@
 /* eslint-disable react-refresh/only-export-components */
 
 import { useState } from 'react';
+import useI18n from '../i18n/useI18n';
 
 export const PASSWORD_RULES = [
-  { id: 'len', label: 'At least 10 characters', test: (v) => v.length >= 10 },
-  { id: 'upper', label: 'An uppercase letter', test: (v) => /[A-Z]/.test(v) },
-  { id: 'lower', label: 'A lowercase letter', test: (v) => /[a-z]/.test(v) },
-  { id: 'num', label: 'A number', test: (v) => /[0-9]/.test(v) },
+  { id: 'len', labelKey: 'pw.len', test: (v) => v.length >= 10 },
+  { id: 'upper', labelKey: 'pw.upper', test: (v) => /[A-Z]/.test(v) },
+  { id: 'lower', labelKey: 'pw.lower', test: (v) => /[a-z]/.test(v) },
+  { id: 'num', labelKey: 'pw.num', test: (v) => /[0-9]/.test(v) },
 ];
 
 /** True when the password satisfies every rule (and is not absurdly long). */
@@ -41,6 +42,7 @@ export default function PasswordField({
   required = true,
   disabled = false,
 }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
 
   return (
@@ -62,7 +64,7 @@ export default function PasswordField({
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-label={visible ? t('pw.hide') : t('pw.show')}
           aria-pressed={visible}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-graphite-900"
         >
@@ -78,8 +80,8 @@ export default function PasswordField({
               <li key={rule.id} className={`flex items-center gap-1.5 ${ok ? 'text-success' : 'text-slate'}`}>
                 <span aria-hidden="true" className="font-bold w-3 text-center">{ok ? '✓' : '•'}</span>
                 <span>
-                  {rule.label}
-                  <span className="sr-only">{ok ? ' (done)' : ' (required)'}</span>
+                  {t(rule.labelKey)}
+                  <span className="sr-only">{` (${ok ? t('pw.done') : t('pw.required')})`}</span>
                 </span>
               </li>
             );

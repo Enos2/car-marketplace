@@ -18,6 +18,7 @@
 import { useEffect, useState } from 'react';
 import { vehicleApi } from '../services/api';
 import { formatPrice } from '../utils/formatPrice';
+import useI18n from '../i18n/useI18n';
 
 function pct(value, low, high) {
   if (!(high > low)) return 50;
@@ -32,6 +33,7 @@ function dateLabel(d) {
 }
 
 function Sparkline({ points }) {
+  const { t } = useI18n();
   const w = 240;
   const h = 56;
   const values = points.map((p) => p.amount);
@@ -41,7 +43,7 @@ function Sparkline({ points }) {
   const step = points.length > 1 ? w / (points.length - 1) : 0;
   const coords = points.map((p, i) => `${(i * step).toFixed(1)},${(h - 6 - ((p.amount - min) / span) * (h - 12)).toFixed(1)}`);
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full max-w-xs h-14" role="img" aria-label="Price over time">
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full max-w-xs h-14" role="img" aria-label={t('price.overTime')}>
       <polyline points={coords.join(' ')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="text-graphite-700" />
       {coords.map((c, i) => {
         const [x, y] = c.split(',');
@@ -52,6 +54,7 @@ function Sparkline({ points }) {
 }
 
 export default function PriceCheck({ vehicle, market }) {
+  const { t } = useI18n();
   const [history, setHistory] = useState([]);
   const id = vehicle._id;
 
@@ -73,38 +76,38 @@ export default function PriceCheck({ vehicle, market }) {
   const rows = [...sameCurrency].reverse();
 
   return (
-    <section className="mt-12" aria-label="Price check">
-      <h2 className="text-2xl font-extrabold text-zinc-900">Price check</h2>
+    <section className="mt-12" aria-label={t('price.title')}>
+      <h2 className="text-2xl font-extrabold text-zinc-900">{t('price.title')}</h2>
 
       {hasMarket && (
         <div className="mt-4 rounded-xl border border-zinc-200 bg-white p-5">
           <p className="text-sm text-zinc-700">
-            Compared with {market.comparables} similar listings
+            {t('price.compared', { count: market.comparables })}
           </p>
           <div className="relative mt-6 mb-2 h-2 rounded-full bg-zinc-200">
             <span
               className="absolute top-1/2 h-4 w-0.5 -translate-y-1/2 bg-zinc-500"
               style={{ left: `${pct(market.median, market.low, market.high)}%` }}
-              title="Median"
+              title={t('price.median')}
             />
             <span
               className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-brand-500 shadow"
               style={{ left: `${pct(vehicle.priceAmount, market.low, market.high)}%` }}
-              title="This car"
+              title={t('price.thisCar')}
             />
           </div>
           <div className="flex justify-between text-xs text-zinc-500">
             <span>{formatPrice(market.low, cur)}</span>
-            <span>Median {formatPrice(market.median, cur)}</span>
+            <span>{t('price.medianValue', { amount: formatPrice(market.median, cur) })}</span>
             <span>{formatPrice(market.high, cur)}</span>
           </div>
-          <p className="mt-3 text-xs text-zinc-500">A guide, not a valuation.</p>
+          <p className="mt-3 text-xs text-zinc-500">{t('price.guide')}</p>
         </div>
       )}
 
       {hasHistory && (
         <div className="mt-4 rounded-xl border border-zinc-200 bg-white p-5">
-          <p className="text-sm font-semibold text-zinc-900">Price history</p>
+          <p className="text-sm font-semibold text-zinc-900">{t('price.history')}</p>
           <div className="mt-3"><Sparkline points={sameCurrency} /></div>
           <ul className="mt-3 divide-y divide-zinc-100 text-sm">
             {rows.map((h, i) => {
