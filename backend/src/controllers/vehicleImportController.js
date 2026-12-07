@@ -51,8 +51,12 @@ const importVehicles = asyncHandler(async (req, res) => {
     let doc = null;
     if (errors.length === 0) {
       doc = new Vehicle({ ...row.data, seller: req.userId, status: 'draft' });
-      const v = doc.validateSync();
-      if (v) for (const e of Object.values(v.errors)) errors.push(e.message);
+      try {
+        await doc.validate();
+      } catch (v) {
+        if (v && v.errors) for (const e of Object.values(v.errors)) errors.push(e.message);
+        else errors.push('is not valid');
+      }
     }
     if (errors.length === 0) toCreate.push({ line: row.line, doc });
     results.push({ line: row.line, ok: errors.length === 0, errors, warnings: row.warnings });

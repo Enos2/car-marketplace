@@ -102,11 +102,10 @@ test('buildRows: control characters and formula-style cells are kept as plain te
   assert.equal(typeof rows[0].data.description, 'string');
 });
 
-test('rows pass the real Vehicle model validation when complete', () => {
+test('rows pass the real Vehicle model validation when complete', async () => {
   const { rows } = csv.buildRows(`${HEADER}\nToyota,Prado,2016,4500000,98000,KES,suv,diesel,automatic,Nairobi,Westlands,,,`, { enums: ENUMS });
   const doc = new Vehicle({ ...rows[0].data, seller: '507f1f77bcf86cd799439011', status: 'draft' });
-  const v = doc.validateSync();
-  assert.equal(v, undefined, v && JSON.stringify(Object.keys(v.errors)));
+  await assert.doesNotReject(() => doc.validate());
 });
 
 // ---------- slugs -------------------------------------------------------
