@@ -16,6 +16,8 @@
 //     Promote / Stop promoting   published listings: shown first in search for a
 //                     few days, labelled "Promoted". Promote opens the promote page,
 //                     which asks for an M-Pesa payment when promoting costs money.
+//     Duplicate       starts a new draft from the listing (no photos, VIN or history),
+//                     opened straight in the edit page
 //     Delete
 //   Dealer staff open this page with ?dealer=<owner id> to manage the dealer's
 //   listings. Promote, stop promoting and Delete are owner-only, so they are
@@ -25,7 +27,7 @@
 // =============================================================
 
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { vehicleApi, saleApi } from '../services/api';
 import api from '../services/api';
 import { formatPrice } from '../utils/formatPrice';
@@ -53,6 +55,7 @@ function daysLeft(iso) {
 
 export default function SellerListings() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const statusFilter = params.get('status') || '';
   const dealer = params.get('dealer') || '';
   const dealerQuery = dealer ? `?dealer=${encodeURIComponent(dealer)}` : '';
@@ -101,6 +104,18 @@ export default function SellerListings() {
 
   const submit = (id) => confirm('Submit this listing for review?') && run(id, () => api.post(`/vehicles/${id}/submit`), 'Sent for review.');
   const remove = (id) => confirm('Remove this listing?') && run(id, () => api.delete(`/vehicles/${id}`), 'Listing removed.');
+  async function duplicate(id) {
+    setBusyId(id);
+    setNotice('');
+    setError(null);
+    try {
+      const r = await api.post(`/vehicles/${id}/duplicate`);
+      navigate(`/seller/listings/${r.data.data._id}/edit`);
+    } catch (e) {
+      setError(e.message);
+      setBusyId(null);
+    }
+  }
   const reserve = (id) => run(id, () => saleApi.set(id, 'reserve'), 'Marked as reserved. It no longer appears in search.');
   const unreserve = (id) => run(id, () => saleApi.set(id, 'unreserve'), 'Back on sale.');
   const sold = (id) =>
@@ -217,6 +232,7 @@ export default function SellerListings() {
                     <td className="px-5 py-4 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
                         <Link to={`/seller/listings/${v._id}/edit`} className={`${linkBtn} text-brand-500 hover:text-brand-hover`}>Edit</Link>
+                        <button onClick={() => duplicate(v._id)} disabled={busy} className={`${linkBtn} text-zinc-700 hover:text-zinc-900`}>Duplicate</button>
                         {v.status !== 'draft' && (
                           <Link to={`/seller/listings/${v._id}/performance`} className={`${linkBtn} text-zinc-700 hover:text-zinc-900`}>Stats</Link>
                         )}

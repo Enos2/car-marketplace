@@ -9,7 +9,8 @@
 //   visitor's recently viewed cars (GET /recent?ids=) and a seller price guide
 //   (GET /price-guide, signed-in sellers and admins), photo order
 //   (PUT /:id/images/order) and the seller's phone
-//   for signed-in buyers when the seller shares it (GET /:id/seller-contact).
+//   for signed-in buyers when the seller shares it (GET /:id/seller-contact),
+//   and a new draft copied from a listing (POST /:id/duplicate).
 //   When PROMOTION_PRICE_KES is above 0, POST /:id/promote answers 402
 //   for sellers: they pay through POST /api/payments/promotions/:vehicleId
 //   instead, and the promotion starts when the payment is confirmed.
@@ -55,6 +56,7 @@ const { getPerformance } = require('../controllers/listingPerformanceController'
 const { listRecent } = require('../controllers/recentVehiclesController');
 const { getPriceGuide } = require('../controllers/priceGuideController');
 const { getSellerContact } = require('../controllers/sellerContactController');
+const { duplicateListing } = require('../controllers/duplicateListingController');
 const { uploadVehicleImages } = require('../middleware/upload');
 const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
@@ -111,6 +113,16 @@ router.patch(
   updateRules,
   validate,
   updateVehicle
+);
+
+router.post(
+  '/:id/duplicate',
+  requireAuth,
+  requireRole('seller', 'admin'),
+  importLimiter,
+  idRule,
+  validate,
+  duplicateListing
 );
 
 router.post(
