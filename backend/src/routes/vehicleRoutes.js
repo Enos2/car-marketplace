@@ -7,7 +7,8 @@
 //   seller writes, image upload, favorite toggle, promotion start/stop,
 //   a seller's own listing performance (GET /mine/:id/performance) and the
 //   visitor's recently viewed cars (GET /recent?ids=) and a seller price guide
-//   (GET /price-guide, signed-in sellers and admins) and the seller's phone
+//   (GET /price-guide, signed-in sellers and admins), photo order
+//   (PUT /:id/images/order) and the seller's phone
 //   for signed-in buyers when the seller shares it (GET /:id/seller-contact).
 //   When PROMOTION_PRICE_KES is above 0, POST /:id/promote answers 402
 //   for sellers: they pay through POST /api/payments/promotions/:vehicleId
@@ -38,6 +39,7 @@ const {
   submitForReview,
   uploadImages,
   deleteImage,
+  reorderImages,
   toggleFavorite,
 } = require('../controllers/vehicleController');
 const {
@@ -177,6 +179,16 @@ router.post(
   validate,
   uploadVehicleImages,
   uploadImages
+);
+
+router.put(
+  '/:id/images/order',
+  requireAuth,
+  requireRole('seller', 'admin'),
+  idRule,
+  [body('order').isArray({ min: 1, max: 50 })],
+  validate,
+  reorderImages
 );
 
 router.delete(

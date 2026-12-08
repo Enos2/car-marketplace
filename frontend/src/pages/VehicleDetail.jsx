@@ -281,6 +281,14 @@ export default function VehicleDetail() {
               )}
 
               <ShareListing vehicle={vehicle} />
+
+              {vehicle.status === 'published' && (
+                <p className="mt-4 text-center text-xs">
+                  <Link to={`/vehicles/${vehicle._id}/report`} className="font-semibold text-zinc-500 underline hover:text-zinc-900">
+                    {t('detail.report')}
+                  </Link>
+                </p>
+              )}
             </div>
           </Reveal>
         </aside>

@@ -373,6 +373,7 @@ const sw = {
   'share.copy': 'Nakili kiungo',
   'share.copied': 'Kiungo kimenakiliwa.',
   'share.copyFailed': 'Imeshindwa kunakili. Nakili anwani kutoka kwenye kivinjari chako.',
+  'detail.report': 'Ripoti tangazo hili',
 };
 
 export default sw;

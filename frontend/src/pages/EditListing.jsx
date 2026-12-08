@@ -134,6 +134,33 @@ export default function EditListing() {
     }
   }
 
+  // Send the full new order (first photo = main photo). The server refuses a
+  // list that does not match the photos it has, so a stale screen cannot lose one.
+  async function saveOrder(ids) {
+    setUploadErr(null);
+    try {
+      await api.put(`/vehicles/${id}/images/order`, { order: ids });
+      await load();
+    } catch (err) {
+      setUploadErr(err.message || 'Could not change the photo order.');
+      await load();
+    }
+  }
+
+  function movePhoto(index, delta) {
+    const ids = listing.images.map((img) => img._id);
+    const to = index + delta;
+    if (to < 0 || to >= ids.length) return;
+    [ids[index], ids[to]] = [ids[to], ids[index]];
+    saveOrder(ids);
+  }
+
+  function makeMain(index) {
+    const ids = listing.images.map((img) => img._id);
+    const [picked] = ids.splice(index, 1);
+    saveOrder([picked, ...ids]);
+  }
+
   async function handleSubmit() {
     if (!confirm('Submit this listing for review?')) return;
     try {
@@ -172,29 +199,58 @@ export default function EditListing() {
       <section className="mt-8 rounded-xl border border-zinc-200 bg-white p-6">
         <h2 className="text-lg font-bold text-zinc-900">Photos</h2>
         <p className="mt-1 text-sm text-zinc-500">
-          Upload real photos of the actual vehicle. JPEG, PNG, or WebP. Max 8 MB each.
+          Upload real photos of the actual vehicle. JPEG, PNG, or WebP. Max 8 MB each. The first photo is the one buyers see first: use the arrows or “Make main” to change it.
         </p>
 
         {listing.images?.length > 0 && (
           <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {listing.images.map((img) => (
-              <div key={img._id} className="relative group">
-                <div className="aspect-square rounded-lg overflow-hidden border border-zinc-200">
-                  <img src={img.url} alt="" className="w-full h-full object-cover" />
+            {listing.images.map((img, index) => (
+              <div key={img._id}>
+                <div className="relative aspect-square rounded-lg overflow-hidden border border-zinc-200">
+                  <img src={img.url} alt={`Photo ${index + 1}`} className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteImage(img._id)}
+                    className="absolute top-2 right-2 rounded-full bg-black/70 text-white w-8 h-8 flex items-center justify-center text-sm"
+                    aria-label={`Delete photo ${index + 1}`}
+                  >
+                    ×
+                  </button>
+                  {index === 0 && (
+                    <span className="absolute bottom-2 left-2 text-[10px] uppercase tracking-wider font-semibold bg-brand-500 text-white rounded px-1.5 py-0.5">
+                      Main photo
+                    </span>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteImage(img._id)}
-                  className="absolute top-2 right-2 rounded-full bg-black/70 text-white w-7 h-7 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                  aria-label="Delete photo"
-                >
-                  ×
-                </button>
-                {img.isPrimary && (
-                  <span className="absolute bottom-2 left-2 text-[10px] uppercase tracking-wider font-semibold bg-brand-500 text-white rounded px-1.5 py-0.5">
-                    Primary
-                  </span>
-                )}
+                <div className="mt-1.5 flex items-center justify-between gap-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => movePhoto(index, -1)}
+                    disabled={index === 0}
+                    className="rounded border border-zinc-200 px-2 py-1 font-semibold text-zinc-700 disabled:opacity-30"
+                    aria-label={`Move photo ${index + 1} earlier`}
+                  >
+                    ←
+                  </button>
+                  {index !== 0 && (
+                    <button
+                      type="button"
+                      onClick={() => makeMain(index)}
+                      className="rounded border border-zinc-200 px-2 py-1 font-semibold text-brand-500"
+                    >
+                      Make main
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => movePhoto(index, 1)}
+                    disabled={index === listing.images.length - 1}
+                    className="rounded border border-zinc-200 px-2 py-1 font-semibold text-zinc-700 disabled:opacity-30"
+                    aria-label={`Move photo ${index + 1} later`}
+                  >
+                    →
+                  </button>
+                </div>
               </div>
             ))}
           </div>

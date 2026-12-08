@@ -67,6 +67,7 @@ const quota = require('../services/storageQuotaService');
 const lifecycle = require('../services/listingLifecycleService');
 const priceInsight = require('../services/priceInsightService');
 const sale = require('../services/saleStatusService');
+const { orderPhotos } = require('../services/photoOrderService');
 const Inquiry = require('../models/Inquiry');
 const viewTracking = require('../services/viewTrackingService');
 const { notify } = require('../services/notificationService');
@@ -861,6 +862,26 @@ const deleteImage = asyncHandler(async (req, res) => {
   res.json({ data: stripImages(vehicle.toObject().images) });
 });
 
+/**
+ * PUT /api/vehicles/:id/images/order   body: { order: [imageId, ...] }
+ * The seller's chosen photo order; the first photo becomes the main one.
+ * Re-ordering adds no new content, so a live listing stays live.
+ */
+const reorderImages = asyncHandler(async (req, res) => {
+  const vehicle = await Vehicle.findById(req.params.id);
+  if (!vehicle) throw ApiError.notFound('Vehicle not found');
+  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  if (LOCKED_STATUSES.includes(vehicle.status)) {
+    throw ApiError.badRequest('This listing can no longer be edited');
+  }
+
+  const current = vehicle.images.map((img) => (typeof img.toObject === 'function' ? img.toObject() : img));
+  vehicle.images = orderPhotos(current, req.body.order);
+  await vehicle.save();
+
+  res.json({ data: stripImages(vehicle.toObject().images) });
+});
+
 // ---------- favourites ---------------------------------------
 const toggleFavorite = asyncHandler(async (req, res) => {
   const { id } = req.params;
@@ -902,6 +923,7 @@ module.exports = {
   submitForReview,
   uploadImages,
   deleteImage,
+  reorderImages,
   toggleFavorite,
   // exported for tests and other controllers
   _internal: {

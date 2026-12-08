@@ -371,6 +371,7 @@ const en = {
   'share.copy': 'Copy link',
   'share.copied': 'Link copied.',
   'share.copyFailed': 'Could not copy. Copy the address from your browser instead.',
+  'detail.report': 'Report this listing',
 };
 
 export default en;
