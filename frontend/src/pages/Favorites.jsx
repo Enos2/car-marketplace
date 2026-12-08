@@ -8,8 +8,10 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import VehicleCard from '../components/VehicleCard';
 import Reveal from '../components/Reveal';
+import useI18n from '../i18n/useI18n';
 
 export default function Favorites() {
+  const { t } = useI18n();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -26,9 +28,9 @@ export default function Favorites() {
   return (
     <div className="mx-auto max-w-7xl px-6 py-10">
       <Reveal>
-        <h1 className="text-4xl font-extrabold text-zinc-900">Saved vehicles</h1>
+        <h1 className="text-4xl font-extrabold text-zinc-900">{t('fav.title')}</h1>
         <p className="mt-2 text-sm text-zinc-500">
-          {loading ? 'Loading…' : `${items.length} saved`}
+          {loading ? t('common.loading') : t('fav.count', { n: items.length })}
         </p>
       </Reveal>
 
@@ -40,9 +42,9 @@ export default function Favorites() {
 
       {!loading && items.length === 0 && (
         <div className="mt-10 rounded-lg border border-zinc-200 bg-white p-12 text-center">
-          <p className="text-sm text-zinc-500">You haven't saved any vehicles yet.</p>
+          <p className="text-sm text-zinc-500">{t('fav.empty')}</p>
           <Link to="/vehicles" className="mt-4 inline-block text-sm font-semibold text-brand-500 hover:text-brand-hover">
-            Browse vehicles →
+            {t('fav.browse')}
           </Link>
         </div>
       )}

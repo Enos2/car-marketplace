@@ -183,7 +183,7 @@ firebase deploy --only hosting
 
 Next: dealer team accounts, SMS saved-search alerts, SEO landing pages, server error messages in Kiswahili and Kiswahili for the seller and admin pages.
 
-Already built: vehicle comparison, seller verification, in-app messaging with scam warnings, CSV bulk import, dealer pages and seller reviews, price offers, paid promotions (M-Pesa, `mock` provider for testing), price drops and "Best match" ranking, a seller price guide, email saved-search alerts, database backup and restore scripts, English and Kiswahili for the main buyer pages, a signed-in Call / WhatsApp button for sellers who choose to share a number, a Share button, photo ordering, seller-stated vehicle history and inspection details, and dealer team accounts (owner invites staff by email; staff manage listings but cannot promote, delete or see payments).
+Already built: vehicle comparison, seller verification, in-app messaging with scam warnings, CSV bulk import, dealer pages and seller reviews, price offers, paid promotions (M-Pesa, `mock` provider for testing), price drops and "Best match" ranking, a seller price guide, email saved-search alerts, database backup and restore scripts, English and Kiswahili for the main buyer pages (including saved vehicles, notifications and messages), a signed-in Call / WhatsApp button for sellers who choose to share a number, a Share button, photo ordering, seller-stated vehicle history and inspection details, and dealer team accounts (owner invites staff by email; staff manage listings but cannot promote, delete or see payments).
 
 <!-- =============================================================
      END OF FILE: README.md   (project root)

@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { notificationApi } from '../services/api';
+import useI18n from '../i18n/useI18n';
 
 function safePath(link) {
   if (typeof link !== 'string') return null;
@@ -26,22 +27,23 @@ function safePath(link) {
   return link;
 }
 
-function timeAgo(value) {
+function timeAgo(value, t, lang) {
   const then = new Date(value).getTime();
   if (Number.isNaN(then)) return '';
   const seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
-  if (seconds < 60) return 'just now';
+  if (seconds < 60) return t('time.now');
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 60) return t('time.min', { n: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t('time.hour', { n: hours });
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days} d ago`;
-  return new Date(value).toLocaleDateString('en-KE', { dateStyle: 'medium' });
+  if (days < 30) return t('time.day', { n: days });
+  return new Date(value).toLocaleDateString(lang === 'sw' ? 'sw-KE' : 'en-KE', { dateStyle: 'medium' });
 }
 
 export default function Notifications() {
   const navigate = useNavigate();
+  const { t, lang } = useI18n();
 
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
@@ -60,11 +62,11 @@ export default function Notifications() {
       setPage(nextPage);
       setError(null);
     } catch (err) {
-      setError(err.message || 'Could not load notifications.');
+      setError(err.message || t('notif.errLoad'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load(1, false);
@@ -91,7 +93,7 @@ export default function Notifications() {
       setItems((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: now })));
       setUnread(0);
     } catch (err) {
-      setError(err.message || 'Could not mark notifications as read.');
+      setError(err.message || t('notif.errMark'));
     }
   }
 
@@ -99,19 +101,19 @@ export default function Notifications() {
     <div className="mx-auto max-w-3xl px-4 sm:px-6 py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow eyebrow-dark">Inbox</p>
-          <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold text-graphite-900">Notifications</h1>
+          <p className="eyebrow eyebrow-dark">{t('notif.eyebrow')}</p>
+          <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold text-graphite-900">{t('notif.title')}</h1>
           <p className="mt-1 text-sm text-slate" aria-live="polite">
-            {unread > 0 ? `${unread} unread` : 'You are all caught up.'}
+            {unread > 0 ? t('notif.unread', { n: unread }) : t('notif.caughtUp')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link to="/notifications/preferences" className="text-sm font-semibold text-brand-500">
-            Choose what you get
+            {t('notif.choose')}
           </Link>
           {unread > 0 && (
             <button type="button" className="btn btn-outline !py-2" onClick={markAll}>
-              Mark all as read
+              {t('notif.markAll')}
             </button>
           )}
         </div>
@@ -127,9 +129,9 @@ export default function Notifications() {
 
       {!loading && !error && items.length === 0 && (
         <div className="card p-10 mt-8 text-center">
-          <h2 className="text-lg font-bold text-graphite-900">Nothing here yet</h2>
+          <h2 className="text-lg font-bold text-graphite-900">{t('notif.emptyTitle')}</h2>
           <p className="mt-2 text-sm text-slate">
-            Updates about your enquiries, viewings, auctions and account will appear here.
+            {t('notif.emptyBody')}
           </p>
         </div>
       )}
@@ -155,9 +157,9 @@ export default function Notifications() {
                     <span className="flex flex-wrap items-baseline justify-between gap-x-4">
                       <span className={`text-sm ${isUnread ? 'font-bold' : 'font-semibold'} text-graphite-900`}>
                         {n.title}
-                        {isUnread && <span className="sr-only"> (unread)</span>}
+                        {isUnread && <span className="sr-only"> {t('notif.unreadSr')}</span>}
                       </span>
-                      <span className="text-xs text-slate">{timeAgo(n.createdAt)}</span>
+                      <span className="text-xs text-slate">{timeAgo(n.createdAt, t, lang)}</span>
                     </span>
                     {n.body && <span className="block mt-1 text-sm text-graphite-700 leading-relaxed">{n.body}</span>}
                   </span>
@@ -171,7 +173,7 @@ export default function Notifications() {
       {page < pages && (
         <div className="mt-6 text-center">
           <button type="button" className="btn btn-dark" disabled={loading} onClick={() => load(page + 1, true)}>
-            {loading ? 'Loading…' : 'Load older notifications'}
+            {loading ? t('common.loading') : t('notif.loadOlder')}
           </button>
         </div>
       )}
