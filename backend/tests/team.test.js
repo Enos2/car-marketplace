@@ -18,7 +18,15 @@ const assert = require('node:assert/strict');
 const TeamMember = require('../src/models/TeamMember');
 const team = require('../src/services/teamService');
 const controller = require('../src/controllers/teamController');
+const User = require('../src/models/User');
+const Notification = require('../src/models/Notification');
+const AuditLog = require('../src/models/AuditLog');
 const { sha256Hex } = require('../src/utils/crypto');
+
+// No database here: stand-ins for the audit trail and the notification lookups.
+AuditLog.create = async () => ({});
+Notification.create = async () => ({});
+User.findById = () => ({ select: () => ({ lean: async () => ({}) }) });
 
 const OWNER = 'a'.repeat(24);
 const STAFF = 'b'.repeat(24);
