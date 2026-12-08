@@ -17,6 +17,9 @@
 //                     few days, labelled "Promoted". Promote opens the promote page,
 //                     which asks for an M-Pesa payment when promoting costs money.
 //     Delete
+//   Dealer staff open this page with ?dealer=<owner id> to manage the dealer's
+//   listings. Promote, stop promoting and Delete are owner-only, so they are
+//   hidden in that view (the server enforces it too).
 //   A sold listing cannot be put back on sale (the server enforces
 //   this; the button is simply not shown).
 // =============================================================
@@ -51,6 +54,8 @@ function daysLeft(iso) {
 export default function SellerListings() {
   const [params, setParams] = useSearchParams();
   const statusFilter = params.get('status') || '';
+  const dealer = params.get('dealer') || '';
+  const dealerQuery = dealer ? `?dealer=${encodeURIComponent(dealer)}` : '';
 
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
@@ -66,6 +71,7 @@ export default function SellerListings() {
     try {
       const q = { page, limit: 20 };
       if (statusFilter) q.status = statusFilter;
+      if (dealer) q.dealer = dealer;
       const r = await vehicleApi.mine(q);
       setItems(r.data || []);
       setPages((r.pagination && r.pagination.pages) || 1);
@@ -74,7 +80,7 @@ export default function SellerListings() {
     } finally {
       setLoading(false);
     }
-  }, [page, statusFilter]);
+  }, [page, statusFilter, dealer]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -105,7 +111,10 @@ export default function SellerListings() {
 
   function pickFilter(value) {
     setPage(1);
-    setParams(value ? { status: value } : {});
+    const next = {};
+    if (value) next.status = value;
+    if (dealer) next.dealer = dealer;
+    setParams(next);
   }
 
   const linkBtn = 'text-xs font-semibold uppercase tracking-wider disabled:opacity-50';
@@ -121,9 +130,9 @@ export default function SellerListings() {
             <h1 className="mt-2 text-3xl font-extrabold text-zinc-900">My listings</h1>
           </div>
           <div className="flex items-center gap-5">
-            <Link to="/seller/payments" className="text-sm font-semibold text-zinc-700 underline hover:text-zinc-900">Payments</Link>
+            {!dealer && <Link to="/seller/payments" className="text-sm font-semibold text-zinc-700 underline hover:text-zinc-900">Payments</Link>}
             <Link
-              to="/seller/listings/new"
+              to={`/seller/listings/new${dealerQuery}`}
               className="rounded-full bg-brand-500 text-white px-6 py-3 text-sm font-semibold hover:bg-brand-hover transition-colors"
             >
               + New listing
@@ -131,6 +140,12 @@ export default function SellerListings() {
           </div>
         </div>
       </Reveal>
+
+      {dealer && (
+        <p className="notice mt-6" role="status">
+          You are managing a dealer's listings as a team member. Promoting and deleting stay with the owner.
+        </p>
+      )}
 
       <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
         {FILTERS.map((f) => (
@@ -212,7 +227,7 @@ export default function SellerListings() {
                           <>
                             <button onClick={() => reserve(v._id)} disabled={busy} className={`${linkBtn} text-purple-700 hover:text-purple-900`}>Reserve</button>
                             <button onClick={() => renew(v._id)} disabled={busy} className={`${linkBtn} text-blue-700 hover:text-blue-900`}>Renew</button>
-                            {promoted ? (
+                            {dealer ? null : promoted ? (
                               <button onClick={() => stopPromo(v._id)} disabled={busy} className={`${linkBtn} text-zinc-700 hover:text-zinc-900`}>Stop promoting</button>
                             ) : (
                               <Link to={`/seller/listings/${v._id}/promote`} className={`${linkBtn} text-amber-700 hover:text-amber-900`}>Promote</Link>
@@ -225,7 +240,7 @@ export default function SellerListings() {
                         {(v.status === 'published' || v.status === 'reserved') && (
                           <button onClick={() => sold(v._id)} disabled={busy} className={`${linkBtn} text-zinc-900 hover:text-black`}>Mark sold</button>
                         )}
-                        {v.status !== 'sold' && (
+                        {!dealer && v.status !== 'sold' && (
                           <button onClick={() => remove(v._id)} disabled={busy} className={`${linkBtn} text-red-600 hover:text-red-700`}>Delete</button>
                         )}
                       </div>

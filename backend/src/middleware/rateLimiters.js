@@ -145,7 +145,15 @@ const accountLimiter = limiter('account', {
   ...base,
 });
 
+const teamLimiter = limiter('team', {
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  message: { error: 'Too many team requests. Try again later.' },
+  ...base,
+});
+
 module.exports = {
+  teamLimiter,
   contactRevealLimiter,
   accountLimiter,
   importLimiter,

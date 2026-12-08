@@ -117,6 +117,7 @@ export default function SellerDashboard() {
             <Tile to="/seller/availability" title="Availability" desc="Set your viewing hours and location" />
             <Tile to="/seller/profile" title="Profile and dealer page" desc="Business details and your public address" />
             <Tile to="/seller/import" title="Import from CSV" desc="Add many listings as drafts (dealers)" />
+            <Tile to="/seller/team" title="Team" desc="Invite staff to help manage your listings" />
             <Tile to="/seller/reviews" title="Reviews" desc="Read and reply to buyer reviews" />
           </div>
 

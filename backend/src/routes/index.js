@@ -28,6 +28,7 @@ const vehicleRoutes = require('./vehicleRoutes');
 const inquiryRoutes = require('./inquiryRoutes');
 const favoriteRoutes = require('./favoriteRoutes');
 const sellerRoutes = require('./sellerRoutes');
+const teamRoutes = require('./teamRoutes');
 const adminRoutes = require('./adminRoutes');
 const exchangeRoutes = require('./exchangeRoutes');
 const viewingRoutes = require('./viewingRoutes');
@@ -103,6 +104,7 @@ router.use('/messages', messageRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/offers', offerRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/team', teamRoutes);
 router.use('/finance', financeRoutes);
 
 // Seller sub-routes before generic /:id

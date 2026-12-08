@@ -314,6 +314,14 @@ export const vehicleApi = {
   priceHistory: (id) => api.get(`/vehicles/${id}/price-history`).then((r) => r.data),
 };
 
+export const teamApi = {
+  list: () => api.get('/team').then((r) => r.data),
+  memberships: () => api.get('/team/memberships').then((r) => r.data),
+  invite: (email) => api.post('/team/invite', { email }).then((r) => r.data),
+  accept: (token) => api.post('/team/accept', { token }).then((r) => r.data),
+  remove: (id) => api.delete(`/team/${id}`).then((r) => r.data),
+};
+
 export const sellerApi = {
   get: (id) => api.get(`/sellers/${encodeURIComponent(id)}`).then((r) => r.data),
   me: () => api.get('/sellers/me').then((r) => r.data),

@@ -63,6 +63,8 @@ const Notifications = lazy(() => import('./pages/Notifications'));
 const NotificationPreferences = lazy(() => import('./pages/NotificationPreferences'));
 const MyOffers = lazy(() => import('./pages/MyOffers'));
 const SellerOffers = lazy(() => import('./pages/SellerOffers'));
+const SellerTeam = lazy(() => import('./pages/SellerTeam'));
+const TeamAccept = lazy(() => import('./pages/TeamAccept'));
 const Messages = lazy(() => import('./pages/Messages'));
 const DealerStorefront = lazy(() => import('./pages/DealerStorefront'));
 const Compare = lazy(() => import('./pages/Compare'));
@@ -213,6 +215,8 @@ export default function App() {
         <Route path="/seller/profile" element={<RequireSeller><SellerProfileSettings /></RequireSeller>} />
         <Route path="/seller/import" element={<RequireSeller><SellerImport /></RequireSeller>} />
         <Route path="/seller/reviews" element={<RequireSeller><SellerReviewsPage /></RequireSeller>} />
+        <Route path="/seller/team" element={<RequireSeller><SellerTeam /></RequireSeller>} />
+        <Route path="/team/accept" element={<RequireSeller><TeamAccept /></RequireSeller>} />
         <Route path="/seller/offers" element={<RequireSeller><SellerOffers /></RequireSeller>} />
         <Route path="/seller/availability" element={<RequireSeller><SellerAvailability /></RequireSeller>} />
         <Route path="/seller/inquiries" element={<RequireSeller><SellerInquiries /></RequireSeller>} />

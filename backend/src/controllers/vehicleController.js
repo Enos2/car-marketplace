@@ -69,6 +69,7 @@ const priceInsight = require('../services/priceInsightService');
 const sale = require('../services/saleStatusService');
 const { orderPhotos } = require('../services/photoOrderService');
 const vehicleHistory = require('../services/vehicleHistoryService');
+const team = require('../services/teamService');
 const Inquiry = require('../models/Inquiry');
 const viewTracking = require('../services/viewTrackingService');
 const { notify } = require('../services/notificationService');
@@ -251,7 +252,8 @@ const MINE_STATUSES = ['draft', 'pending', 'approved', 'published', 'reserved', 
 /** GET /api/vehicles/mine?status=&page=&limit= : the signed-in seller's own listings, newest first. */
 const listMyVehicles = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
-  const filter = { seller: req.userId, status: { $ne: 'removed' } };
+  const dealerId = await team.resolveDealer(req, req.query.dealer);
+  const filter = { seller: dealerId, status: { $ne: 'removed' } };
   if (typeof req.query.status === 'string' && MINE_STATUSES.includes(req.query.status)) {
     filter.status = req.query.status;
   }
@@ -274,7 +276,7 @@ const getMyVehicle = asyncHandler(async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
   const vehicle = await Vehicle.findById(id);
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
-  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  if (!(await team.canManage(vehicle, req))) throw ApiError.forbidden('Not your listing');
   res.json({ data: forOwner(vehicle) });
 });
 
@@ -480,7 +482,7 @@ const getVehicleById = asyncHandler(async (req, res) => {
 const setSaleStatus = asyncHandler(async (req, res) => {
   const vehicle = await Vehicle.findById(req.params.id).select('seller status year make model');
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
-  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  if (!(await team.canManage(vehicle, req))) throw ApiError.forbidden('Not your listing');
 
   const next = sale.nextSaleStatus(vehicle.status, req.body.action);
   const updated = await Vehicle.findOneAndUpdate(
@@ -546,9 +548,11 @@ const getMarketInsight = asyncHandler(async (req, res) => {
 
 // ---------- seller writes ------------------------------------
 const createVehicle = asyncHandler(async (req, res) => {
+  // Staff create listings under the dealer they work for.
+  const dealerId = await team.resolveDealer(req, req.body && req.body.dealer);
   const vehicle = await Vehicle.create({
     ...pickWritable(req.body),
-    seller: req.userId,
+    seller: dealerId,
     status: 'draft',
   });
   res.status(201).json({ data: forOwner(vehicle) });
@@ -558,7 +562,7 @@ const updateVehicle = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const vehicle = await Vehicle.findById(id).select('+priceHistory');
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
-  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  if (!(await team.canManage(vehicle, req))) throw ApiError.forbidden('Not your listing');
   if (LOCKED_STATUSES.includes(vehicle.status)) {
     throw ApiError.badRequest('This listing can no longer be edited');
   }
@@ -613,7 +617,7 @@ const updateVehicle = asyncHandler(async (req, res) => {
 const renewVehicle = asyncHandler(async (req, res) => {
   const vehicle = await Vehicle.findById(req.params.id).select('seller status renewalCount');
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
-  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  if (!(await team.canManage(vehicle, req))) throw ApiError.forbidden('Not your listing');
   lifecycle.assertCanRenew(vehicle, { maxRenewals: env.LISTING_MAX_RENEWALS });
 
   const now = new Date();
@@ -717,7 +721,7 @@ const submitForReview = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const vehicle = await Vehicle.findById(id);
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
-  if (String(vehicle.seller) !== String(req.userId)) {
+  if (!(await team.canManage(vehicle, req))) {
     throw ApiError.forbidden('Not your listing');
   }
 
@@ -762,7 +766,7 @@ const uploadImages = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const vehicle = await Vehicle.findById(id);
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
-  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  if (!(await team.canManage(vehicle, req))) throw ApiError.forbidden('Not your listing');
   if (LOCKED_STATUSES.includes(vehicle.status)) {
     throw ApiError.badRequest('This listing can no longer be edited');
   }
@@ -846,7 +850,7 @@ const deleteImage = asyncHandler(async (req, res) => {
 
   const vehicle = await Vehicle.findById(id);
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
-  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  if (!(await team.canManage(vehicle, req))) throw ApiError.forbidden('Not your listing');
   if (LOCKED_STATUSES.includes(vehicle.status)) {
     throw ApiError.badRequest('This listing can no longer be edited');
   }
@@ -875,7 +879,7 @@ const deleteImage = asyncHandler(async (req, res) => {
 const reorderImages = asyncHandler(async (req, res) => {
   const vehicle = await Vehicle.findById(req.params.id);
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
-  if (!isOwnerOrAdmin(vehicle, req)) throw ApiError.forbidden('Not your listing');
+  if (!(await team.canManage(vehicle, req))) throw ApiError.forbidden('Not your listing');
   if (LOCKED_STATUSES.includes(vehicle.status)) {
     throw ApiError.badRequest('This listing can no longer be edited');
   }

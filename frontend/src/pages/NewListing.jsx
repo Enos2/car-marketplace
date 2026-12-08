@@ -77,6 +77,8 @@ export default function NewListing() {
           .filter(Boolean),
         history: fromHistoryForm(form.history),
       };
+      const dealer = new URLSearchParams(window.location.search).get('dealer');
+      if (dealer) payload.dealer = dealer;
       const r = await api.post('/vehicles', payload);
       navigate(`/seller/listings/${r.data.data._id}/edit`);
     } catch (err) {
