@@ -31,6 +31,7 @@ const createRules = [
   body('location.county').optional().isString().trim().isLength({ max: 80 }),
   body('location.city').optional().isString().trim().isLength({ max: 80 }),
   body('description').optional().isString().trim().isLength({ max: 5000 }),
+  body('history').optional({ values: 'null' }).isObject(),
   body('features').optional().isArray({ max: 50 }),
   body('features.*').optional().isString().trim().isLength({ max: 80 }),
 ];
@@ -57,6 +58,7 @@ const updateRules = [
   body('location.county').optional().isString().trim().isLength({ max: 80 }),
   body('location.city').optional().isString().trim().isLength({ max: 80 }),
   body('description').optional().isString().trim().isLength({ max: 5000 }),
+  body('history').optional({ values: 'null' }).isObject(),
   body('features').optional().isArray({ max: 50 }),
   body('features.*').optional().isString().trim().isLength({ max: 80 }),
 ];

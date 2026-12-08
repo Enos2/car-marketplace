@@ -68,6 +68,7 @@ const lifecycle = require('../services/listingLifecycleService');
 const priceInsight = require('../services/priceInsightService');
 const sale = require('../services/saleStatusService');
 const { orderPhotos } = require('../services/photoOrderService');
+const vehicleHistory = require('../services/vehicleHistoryService');
 const Inquiry = require('../models/Inquiry');
 const viewTracking = require('../services/viewTrackingService');
 const { notify } = require('../services/notificationService');
@@ -93,14 +94,14 @@ const WRITABLE_FIELDS = [
   'priceAmount', 'priceCurrency', 'negotiable',
   'mileage', 'mileageUnit',
   'condition', 'bodyType', 'fuelType', 'transmission',
-  'location', 'description', 'features',
+  'location', 'description', 'features', 'history',
 ];
 
 // Changing any of these on a live listing requires a fresh review.
 const MATERIAL_FIELDS = [
   'make', 'model', 'trim', 'vin', 'year', 'mileage', 'mileageUnit',
   'condition', 'bodyType', 'fuelType', 'transmission',
-  'description', 'features',
+  'description', 'features', 'history',
 ];
 
 // Listings in these states can no longer be edited.
@@ -114,6 +115,7 @@ function pickWritable(body) {
     }
   }
   if ('vin' in out) out.vin = vinService.cleanVin(out.vin);
+  if ('history' in out) out.history = vehicleHistory.cleanHistory(out.history);
   if (out.location && typeof out.location === 'object') {
     out.location = {
       country: out.location.country,
@@ -564,9 +566,12 @@ const updateVehicle = asyncHandler(async (req, res) => {
   const changes = pickWritable(req.body);
   const previousPrice = { priceAmount: vehicle.priceAmount, priceCurrency: vehicle.priceCurrency };
 
-  const materialChange = MATERIAL_FIELDS.some(
-    (f) => f in changes && !sameValue(changes[f], vehicle[f])
-  );
+  const materialChange = MATERIAL_FIELDS.some((f) => {
+    if (!(f in changes)) return false;
+    // History is compared by meaning, so re-saving the same answers is not a change.
+    if (f === 'history') return !vehicleHistory.sameHistory(changes.history, vehicle.history);
+    return !sameValue(changes[f], vehicle[f]);
+  });
 
   Object.assign(vehicle, changes);
 

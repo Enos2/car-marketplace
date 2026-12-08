@@ -15,6 +15,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { vehicleApi } from '../services/api';
+import HistoryFields from '../components/HistoryFields';
+import { toHistoryForm, fromHistoryForm } from '../utils/historyForm';
 
 export default function EditListing() {
   const { id } = useParams();
@@ -57,6 +59,7 @@ export default function EditListing() {
         city: v.location?.city || '',
         description: v.description || '',
         features: Array.isArray(v.features) ? v.features.join(', ') : '',
+        history: toHistoryForm(v.history),
       });
     } catch (e) {
       setLoadErr(e.message);
@@ -95,6 +98,7 @@ export default function EditListing() {
         location: { country: 'Kenya', county: form.county, city: form.city },
         description: form.description,
         features: form.features.split(',').map((s) => s.trim()).filter(Boolean),
+        history: fromHistoryForm(form.history),
       };
       await api.patch(`/vehicles/${id}`, payload);
       await load();
@@ -343,6 +347,8 @@ export default function EditListing() {
             className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
           />
         </div>
+
+        <HistoryFields value={form.history} onChange={(history) => setForm((f) => ({ ...f, history }))} />
 
         {saveErr && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">

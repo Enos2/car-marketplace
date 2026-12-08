@@ -13,6 +13,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import PriceGuide from '../components/PriceGuide';
+import HistoryFields from '../components/HistoryFields';
+import { emptyHistoryForm, fromHistoryForm } from '../utils/historyForm';
 
 const initialForm = {
   make: '',
@@ -33,6 +35,7 @@ const initialForm = {
   city: '',
   description: '',
   features: '',
+  history: emptyHistoryForm(),
 };
 
 export default function NewListing() {
@@ -72,6 +75,7 @@ export default function NewListing() {
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
+        history: fromHistoryForm(form.history),
       };
       const r = await api.post('/vehicles', payload);
       navigate(`/seller/listings/${r.data.data._id}/edit`);
@@ -168,6 +172,8 @@ export default function NewListing() {
             className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
           />
         </div>
+
+        <HistoryFields value={form.history} onChange={(history) => setForm((f) => ({ ...f, history }))} />
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">

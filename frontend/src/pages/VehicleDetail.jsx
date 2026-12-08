@@ -25,6 +25,7 @@ import OfferPanel from '../components/OfferPanel';
 import PriceCheck from '../components/PriceCheck';
 import SellerContact from '../components/SellerContact';
 import ShareListing from '../components/ShareListing';
+import HistoryCard from '../components/HistoryCard';
 import { recordViewed } from '../utils/recentlyViewed';
 import useI18n from '../i18n/useI18n';
 import { enumLabel } from '../i18n/labels';
@@ -190,6 +191,8 @@ export default function VehicleDetail() {
               />
             </dl>
           </section>
+
+          <HistoryCard history={vehicle.history} />
 
           <PriceCheck vehicle={vehicle} market={market} />
         </div>

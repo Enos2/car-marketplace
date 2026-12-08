@@ -99,6 +99,19 @@ const vehicleSchema = new Schema(
     description: { type: String, trim: true, default: '', maxlength: 5000 },
     features: { type: [String], default: [] },
 
+    // What the SELLER states about the car's history (not verified by us).
+    // Always written through services/vehicleHistoryService.cleanHistory().
+    history: {
+      owners: { type: Number, min: 1, max: 20, default: null },
+      serviceHistory: { type: String, enum: ['unknown', 'none', 'partial', 'full'], default: 'unknown' },
+      accidentFree: { type: String, enum: ['unknown', 'yes', 'no'], default: 'unknown' },
+      logbookInHand: { type: String, enum: ['unknown', 'yes', 'no'], default: 'unknown' },
+      origin: { type: String, enum: ['unknown', 'local', 'imported'], default: 'unknown' },
+      inspected: { type: Boolean, default: false },
+      inspectedBy: { type: String, trim: true, maxlength: 80, default: '' },
+      inspectionDate: { type: Date, default: null },
+    },
+
     images: { type: [vehicleImageSchema], default: [] },
 
     status: { type: String, enum: STATUS, default: 'draft', index: true },
