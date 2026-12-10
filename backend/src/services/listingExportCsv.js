@@ -19,7 +19,7 @@
 
 const { cell } = require('./revenueCsv');
 
-const BOM = '﻿';
+const BOM = '\uFEFF';
 
 const COLUMNS = [
   'make', 'model', 'trim', 'year', 'price', 'currency', 'mileage', 'mileage_unit', 'vin', 'condition',

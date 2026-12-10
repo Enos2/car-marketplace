@@ -12,7 +12,8 @@
 //   the promotion revenue report (GET /revenue?days=, and
 //   /revenue.csv?days= to download it), the security overview
 //   (GET /security) and the Best match inspector (GET /ranking,
-//   GET /ranking/:id).
+//   GET /ranking/:id) and the audit trail as a CSV download
+//   (GET /audit-logs.csv?action=&from=&to=).
 // =============================================================
 
 'use strict';
@@ -41,6 +42,7 @@ const { listPromotions } = require('../controllers/adminPromotionController');
 const { getSecurityOverview } = require('../controllers/adminSecurityController');
 const { listPayments, markRefunded } = require('../controllers/adminPaymentController');
 const { getRevenue, exportRevenueCsv } = require('../controllers/adminRevenueController');
+const { exportAuditLogs } = require('../controllers/adminAuditExportController');
 const { getOverview: getRankingOverview, getListingRanking } = require('../controllers/adminRankingController');
 const { body, param } = require('express-validator');
 const validate = require('../middleware/validate');
@@ -60,6 +62,7 @@ router.patch('/users/:id/status', userStatusRules, validate, setUserStatus);
 router.get('/reports', listReports);
 router.patch('/reports/:id', resolveReportRules, validate, resolveReport);
 router.get('/audit-logs', listAuditLogs);
+router.get('/audit-logs.csv', exportAuditLogs);
 router.get('/security', getSecurityOverview);
 router.get('/ranking', getRankingOverview);
 router.get('/ranking/:id', [param('id').isMongoId()], validate, getListingRanking);
