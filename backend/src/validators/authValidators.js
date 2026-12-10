@@ -7,12 +7,15 @@
 //   register, login, second-factor login, password change,
 //   password reset, email verification and two-factor management.
 //   Passwords must be 10-128 characters with upper case, lower
-//   case and a number.
+//   case and a number, and must not be one of the most guessed
+//   passwords or contain the person's email name or name
+//   (services/passwordPolicy.js).
 // =============================================================
 
 'use strict';
 
 const { body, param } = require('express-validator');
+const { weakReason } = require('../services/passwordPolicy');
 
 const PASSWORD_MIN = 10;
 
@@ -23,7 +26,12 @@ function strongPasswordField(field = 'password') {
     .withMessage(`Password must be ${PASSWORD_MIN}-128 characters`)
     .matches(/[A-Z]/).withMessage('Password must contain an uppercase letter')
     .matches(/[a-z]/).withMessage('Password must contain a lowercase letter')
-    .matches(/[0-9]/).withMessage('Password must contain a number');
+    .matches(/[0-9]/).withMessage('Password must contain a number')
+    .custom((value, { req }) => {
+      const reason = weakReason(value, { email: req.body && req.body.email, name: req.body && req.body.name });
+      if (reason) throw new Error(reason);
+      return true;
+    });
 }
 
 const codeField = body('code')

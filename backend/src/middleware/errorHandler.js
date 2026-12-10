@@ -14,12 +14,40 @@
 //   CSRF_INVALID, MFA_REQUIRED) that the frontend can react to.
 //   `requestId` matches the X-Request-Id header and the server log
 //   line, so a user can quote it and support can find the failure.
+//
+//   Server errors (5xx) are also counted by services/errorAlertService.js.
+//   A burst of them sends one alert email to ALERT_EMAIL (or a log line when
+//   it is not set). That step can never change or delay the response.
 // =============================================================
 
 'use strict';
 
 const env = require('../config/env');
 const logger = require('../utils/logger');
+const errorAlerts = require('../services/errorAlertService');
+const emailService = require('../services/emailService');
+
+/** Count a server error and send the spike alert when due. Never throws. */
+function watchServerError(req, status) {
+  try {
+    errorAlerts.record({
+      status,
+      method: req.method,
+      path: req.originalUrl ? req.originalUrl.split('?')[0] : '',
+      requestId: req.id,
+    });
+    const alert = errorAlerts.check();
+    if (!alert) return;
+    logger.error('Server error spike', { count: alert.count, windowMinutes: alert.windowMinutes, topPaths: alert.topPaths });
+    const to = (process.env.ALERT_EMAIL || '').trim();
+    if (to) {
+      const mail = errorAlerts.buildAlertEmail(alert);
+      Promise.resolve(emailService.send({ to, subject: mail.subject, text: mail.text })).catch(() => {});
+    }
+  } catch (e) {
+    // monitoring must never break error handling
+  }
+}
 
 function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-vars
   let status = err.status || err.statusCode || 500;
@@ -78,6 +106,7 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
   if (!Number.isInteger(status) || status < 400 || status > 599) status = 500;
 
   if (status >= 500) {
+    watchServerError(req, status);
     logger.error('Unhandled request error', {
       requestId: req.id,
       message: err.message,

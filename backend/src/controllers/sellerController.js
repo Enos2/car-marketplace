@@ -5,7 +5,11 @@
 // Purpose:
 //   Public seller profile reads + own profile update + seller
 //   dashboard analytics (spec §9) for Rotavo Motors. Public reads
-//   never include internal fraud or moderation fields.
+//   never include internal fraud or moderation fields. The public profile
+//   also carries "responsiveness" (for example "Usually replies within a
+//   few hours"), only when the seller has enough answered enquiries and
+//   replies within a day (services/responsivenessService.js); the numbers
+//   behind it are not public.
 // =============================================================
 
 'use strict';
@@ -22,6 +26,7 @@ const env = require('../config/env');
 const { sellerSummary } = require('./reviewController');
 const { checkQuota } = require('../services/storageQuotaService');
 const { responseStats } = require('../services/leadService');
+const { responsiveness } = require('../services/responsivenessService');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 
 // -------- public reads ---------------------------------------
@@ -41,9 +46,24 @@ const getPublicSeller = asyncHandler(async (req, res) => {
   const cp = user.contactPreferences || {};
   const rating = await sellerSummary(id);
 
+  // How fast this seller usually answers (last 90 days); a failure just hides the line.
+  let reply = null;
+  try {
+    const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    const answered = await Inquiry.find({ seller: id, createdAt: { $gte: since }, firstRespondedAt: { $ne: null } })
+      .select('createdAt firstRespondedAt')
+      .sort({ createdAt: -1 })
+      .limit(300)
+      .lean();
+    reply = responsiveness(responseStats(answered));
+  } catch {
+    reply = null;
+  }
+
   res.json({
     data: {
       rating: { average: rating.average, count: rating.count },
+      responsiveness: reply,
       id: user._id,
       name: user.name,
       role: user.role,

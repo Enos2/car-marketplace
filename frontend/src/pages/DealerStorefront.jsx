@@ -7,7 +7,8 @@
 //   who have not chosen an address (used by the "rate this seller"
 //   link on completed viewings). Shows the seller's name,
 //   verified badge, average rating, location, about text, public
-//   contact details (only if the seller chose to show them) and their
+//   contact details (only if the seller chose to show them), a "Usually
+//   replies within ..." line when the seller has earned one, and their
 //   published listings. Uses GET /api/sellers/by-slug/:slug and
 //   GET /api/sellers/:id/vehicles (or GET /api/sellers/:id), then the reviews block
 //   (components/SellerReviews.jsx) where buyers can write reviews.
@@ -82,6 +83,9 @@ export default function DealerStorefront() {
           <p className="mt-2 text-sm text-graphite-700">
             <span aria-hidden="true">★</span> {Number(seller.rating.average).toFixed(1)} ({seller.rating.count} review{seller.rating.count === 1 ? '' : 's'})
           </p>
+        )}
+        {seller.responsiveness && (
+          <p className="mt-2 text-sm font-semibold text-graphite-700"><span aria-hidden="true">⚡</span> {seller.responsiveness.label}</p>
         )}
         {seller.about && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-graphite-700">{seller.about}</p>}
         {(seller.publicPhone || seller.publicEmail) && (
