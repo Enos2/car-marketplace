@@ -10,7 +10,8 @@
 //   (GET /price-guide, signed-in sellers and admins), photo order
 //   (PUT /:id/images/order) and the seller's phone
 //   for signed-in buyers when the seller shares it (GET /:id/seller-contact),
-//   and a new draft copied from a listing (POST /:id/duplicate).
+//   a new draft copied from a listing (POST /:id/duplicate) and the seller's
+//   own listings as a CSV file (GET /mine/export.csv).
 //   When PROMOTION_PRICE_KES is above 0, POST /:id/promote answers 402
 //   for sellers: they pay through POST /api/payments/promotions/:vehicleId
 //   instead, and the promotion starts when the payment is confirmed.
@@ -57,6 +58,7 @@ const { listRecent } = require('../controllers/recentVehiclesController');
 const { getPriceGuide } = require('../controllers/priceGuideController');
 const { getSellerContact } = require('../controllers/sellerContactController');
 const { duplicateListing } = require('../controllers/duplicateListingController');
+const { exportMyListings } = require('../controllers/listingExportController');
 const { uploadVehicleImages } = require('../middleware/upload');
 const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
@@ -78,6 +80,7 @@ router.get('/compare', compareVehicles);
 router.get('/recent', listRecent);
 router.get('/price-guide', requireAuth, requireRole('seller', 'admin'), getPriceGuide);
 router.get('/mine', requireAuth, requireRole('seller', 'admin'), listMyVehicles);
+router.get('/mine/export.csv', requireAuth, requireRole('seller', 'admin'), importLimiter, exportMyListings);
 router.get('/mine/:id', requireAuth, requireRole('seller', 'admin'), getMyVehicle);
 router.get('/mine/:id/performance', requireAuth, requireRole('seller', 'admin'), getPerformance);
 router.get('/:id/seller-contact', requireAuth, contactRevealLimiter, idRule, validate, getSellerContact);

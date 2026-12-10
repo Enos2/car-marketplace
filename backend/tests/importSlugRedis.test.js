@@ -50,7 +50,7 @@ test('buildRows: tidies values, maps synonyms, builds location and features', ()
   assert.deepEqual(rows[0].errors, []);
   assert.equal(rows[0].line, 2);
   const d = rows[0].data;
-  assert.equal(d.priceAmount, 4500000);
+  assert.equal(d.priceAmount, 450000000); // 4,500,000 shillings, stored in cents
   assert.equal(d.mileage, 98000);
   assert.equal(d.priceCurrency, 'KES');
   assert.equal(d.bodyType, 'pickup');

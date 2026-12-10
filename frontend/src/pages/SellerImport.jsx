@@ -11,6 +11,8 @@
 //   and submits each one for review.
 //   Limits shown to the user: 100 rows, 100 KB. Non-dealer accounts
 //   get a link to the profile page to change their seller type.
+//   "Download my listings (CSV)" saves the seller's own listings in the
+//   same column layout, so the file can be edited and imported again.
 // =============================================================
 
 import { useRef, useState } from 'react';
@@ -72,6 +74,21 @@ export default function SellerImport() {
     URL.revokeObjectURL(url);
   }
 
+  async function downloadMine() {
+    setError('');
+    try {
+      const blob = await vehicleApi.exportMine();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rotavo-listings-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError('Could not download your listings. Please try again.');
+    }
+  }
+
   function reset() {
     setCsv(''); setFileName(''); setResult(null); setError('');
     if (fileRef.current) fileRef.current.value = '';
@@ -97,6 +114,7 @@ export default function SellerImport() {
           <code> negotiable</code> (yes or no), <code>mileage_unit</code> (km or mi).
         </p>
         <button type="button" className="mt-3 text-sm font-semibold text-brand-500" onClick={downloadSample}>Download a sample file</button>
+        <button type="button" className="mt-3 ml-4 text-sm font-semibold text-brand-500" onClick={downloadMine}>Download my listings (CSV)</button>
       </section>
 
       <section className="card mt-6 space-y-4 p-6">

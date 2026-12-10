@@ -12,6 +12,8 @@
 //   Columns (header names are case-insensitive; spaces, "-" and "_"
 //   are interchangeable; common aliases are accepted):
 //     required:  make, model, year, price, mileage
+//                (price is in whole shillings or dollars, e.g. 4500000; it is
+//                stored in minor units like every other listing price)
 //     optional:  currency (KES|USD, default KES), trim, vin (VIN or
 //                chassis number), condition,
 //                body_type, fuel, transmission, county, city,
@@ -155,7 +157,7 @@ function buildRows(text, { maxRows = MAX_ROWS, enums = {} } = {}) {
     const year = toNumber(get('year'));
     if (year === null || Number.isNaN(year) || !Number.isInteger(year)) errors.push('year must be a whole number'); else data.year = year;
     const price = toNumber(get('price'));
-    if (price === null || Number.isNaN(price) || price < 0) errors.push('price must be a number'); else data.priceAmount = price;
+    if (price === null || Number.isNaN(price) || price < 0) errors.push('price must be a number'); else data.priceAmount = Math.round(price * 100);
     const mileage = toNumber(get('mileage'));
     if (mileage === null || Number.isNaN(mileage) || mileage < 0) errors.push('mileage must be a number'); else data.mileage = mileage;
 

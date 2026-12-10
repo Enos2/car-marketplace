@@ -297,6 +297,7 @@ export const vehicleApi = {
   create: (payload) => api.post('/vehicles', payload).then((r) => r.data),
   update: (id, payload) => api.patch(`/vehicles/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/vehicles/${id}`).then((r) => r.data),
+  exportMine: () => api.get('/vehicles/mine/export.csv', { responseType: 'blob' }).then((r) => r.data),
   submit: (id) => api.post(`/vehicles/${id}/submit`).then((r) => r.data),
   toggleFavorite: (id) => api.post(`/vehicles/${id}/favorite`).then((r) => r.data),
   createInquiry: (vehicleId, payload) =>
