@@ -14,7 +14,9 @@
 //   Export rules:
 //     - Only the signed-in user's own data. Enquiries and viewings
 //       that OTHER people sent to this user are returned as counts,
-//       never with the senders' contact details.
+//       never with the senders' contact details. The same goes for a
+//       dealer's team: the people on it are a count; a team member sees
+//       which dealers they belong to, not the other members.
 //     - Password hashes, two-factor secrets, backup codes, session
 //       tokens and internal fraud fingerprints are never included.
 //     - Each collection is capped at EXPORT_LIMIT rows.
@@ -32,8 +34,9 @@
 //       be retried by the user.
 //     - Erased: favourites, saved searches, notifications, one-time
 //       tokens, seller verification documents, listing photos, the
-//       user's name/email/phone/password/two-factor data, and the
-//       contact details on enquiries and viewings they made.
+//       user's name/email/phone/password/two-factor data, the contact
+//       details on enquiries and viewings they made, their saved quick
+//       replies, and their team links (as a dealer or as a team member).
 //     - Kept (anonymised, so history stays consistent): bids,
 //       auctions, audit logs, reports, and soft-deleted listings.
 //     - All sessions end immediately and the account can never sign
@@ -53,6 +56,8 @@ const Auction = require('../models/Auction');
 const Bid = require('../models/Bid');
 const Notification = require('../models/Notification');
 const Message = require('../models/Message');
+const ReplyTemplate = require('../models/ReplyTemplate');
+const TeamMember = require('../models/TeamMember');
 const Block = require('../models/Block');
 const Review = require('../models/Review');
 const OneTimeToken = require('../models/OneTimeToken');
@@ -97,7 +102,7 @@ const exportMyData = asyncHandler(async (req, res) => {
   const [
     user, sellerProfile, vehicles, favorites, savedSearches,
     sentInquiries, receivedInquiryCount, bookedViewings, receivedViewingCount,
-    bids, notifications, messages, securityEvents,
+    bids, notifications, messages, securityEvents, replyTemplates, memberships, teamSize,
   ] = await Promise.all([
     User.findById(userId).lean(),
     SellerProfile.findOne({ user: userId }).select('-reviewedBy').lean(),
@@ -116,6 +121,9 @@ const exportMyData = asyncHandler(async (req, res) => {
     Notification.find({ user: userId }).sort({ createdAt: -1 }).select('-user').limit(500).lean(),
     Message.find({ sender: userId }).sort({ createdAt: -1 }).select('inquiry senderRole body createdAt -_id').limit(EXPORT_LIMIT).lean(),
     AuditLog.find({ actor: userId }).sort({ createdAt: -1 }).select('action ip userAgent createdAt -_id').limit(500).lean(),
+    ReplyTemplate.find({ owner: userId }).select('title body createdAt -_id').limit(EXPORT_LIMIT).lean(),
+    TeamMember.find({ member: userId }).select('owner status acceptedAt createdAt -_id').limit(EXPORT_LIMIT).lean(),
+    TeamMember.countDocuments({ owner: userId, status: { $in: ['invited', 'active'] } }),
   ]);
 
   if (!user) throw ApiError.unauthorized('Authentication required');
@@ -158,6 +166,9 @@ const exportMyData = asyncHandler(async (req, res) => {
     bids,
     notifications,
     messages,
+    quickReplies: replyTemplates,
+    teamMemberships: memberships,
+    teamMembersCount: teamSize,
     securityActivity: securityEvents,
   });
 });
@@ -274,6 +285,8 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
     Inquiry.updateMany({ seller: user._id }, { $set: { sellerNotes: '' } }),
     Review.deleteMany({ $or: [{ buyer: user._id }, { seller: user._id }] }),
     Block.deleteMany({ $or: [{ blocker: user._id }, { blocked: user._id }] }),
+    ReplyTemplate.deleteMany({ owner: user._id }),
+    TeamMember.deleteMany({ $or: [{ owner: user._id }, { member: user._id }] }),
     Message.updateMany({ sender: user._id }, { $set: { body: '[removed: the sender closed their account]', flaggedScam: false } }),
     Viewing.updateMany(
       { buyer: user._id },
