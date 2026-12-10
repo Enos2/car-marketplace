@@ -13,11 +13,13 @@
 //   get a link to the profile page to change their seller type.
 //   "Download my listings (CSV)" saves the seller's own listings in the
 //   same column layout, so the file can be edited and imported again.
+//   Below the import, <BulkPrice /> changes many prices by a percent.
 // =============================================================
 
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { vehicleApi } from '../services/api';
+import BulkPrice from '../components/BulkPrice';
 
 const MAX_BYTES = 100000;
 const SAMPLE = 'make,model,year,price,mileage,currency,vin,condition,fuel,transmission,county,city,features,negotiable\n'
@@ -169,6 +171,8 @@ export default function SellerImport() {
           )}
         </section>
       )}
+
+      <BulkPrice />
     </div>
   );
 }

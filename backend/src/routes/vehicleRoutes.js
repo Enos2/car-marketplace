@@ -11,7 +11,8 @@
 //   (PUT /:id/images/order) and the seller's phone
 //   for signed-in buyers when the seller shares it (GET /:id/seller-contact),
 //   a new draft copied from a listing (POST /:id/duplicate) and the seller's
-//   own listings as a CSV file (GET /mine/export.csv).
+//   own listings as a CSV file (GET /mine/export.csv) and a price change for
+//   several listings at once (POST /bulk-price).
 //   When PROMOTION_PRICE_KES is above 0, POST /:id/promote answers 402
 //   for sellers: they pay through POST /api/payments/promotions/:vehicleId
 //   instead, and the promotion starts when the payment is confirmed.
@@ -59,6 +60,7 @@ const { getPriceGuide } = require('../controllers/priceGuideController');
 const { getSellerContact } = require('../controllers/sellerContactController');
 const { duplicateListing } = require('../controllers/duplicateListingController');
 const { exportMyListings } = require('../controllers/listingExportController');
+const { changePrices } = require('../controllers/bulkPriceController');
 const { uploadVehicleImages } = require('../middleware/upload');
 const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
@@ -98,6 +100,16 @@ router.post(
   [body('csv').isString().isLength({ min: 1, max: 100000 })],
   validate,
   importVehicles
+);
+
+router.post(
+  '/bulk-price',
+  requireAuth,
+  requireRole('seller', 'admin'),
+  importLimiter,
+  [body('ids').isArray({ min: 1, max: 50 }), body('percent').exists()],
+  validate,
+  changePrices
 );
 
 router.post(
