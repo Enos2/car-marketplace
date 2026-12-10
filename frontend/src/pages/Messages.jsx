@@ -10,6 +10,7 @@
 //   Uses /api/messages/threads. Messages are plain text (React escapes
 //   them), the receiver sees a warning on messages with wording common
 //   in advance-payment scams, and a user can block the other person.
+//   Sellers also get their saved quick replies above the reply box.
 //   Guest enquiries (no account) cannot be answered here.
 // =============================================================
 
@@ -17,6 +18,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { messageApi } from '../services/api';
 import useI18n from '../i18n/useI18n';
+import { useAuth } from '../context/AuthContext';
+import QuickReplies from '../components/QuickReplies';
 
 function when(iso, lang) {
   if (!iso) return '';
@@ -77,6 +80,7 @@ function ThreadList({ activeId }) {
 function Conversation({ id }) {
   const navigate = useNavigate();
   const { t, lang } = useI18n();
+  const { user } = useAuth();
   const [thread, setThread] = useState(null);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
@@ -192,6 +196,13 @@ function Conversation({ id }) {
       </div>
 
       {error && <p className="notice notice-error mx-4 mt-3">{error}</p>}
+
+      {thread.canReply && user && user.role === 'seller' && (
+        <QuickReplies
+          text={text}
+          onPick={(body) => setText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${body}` : body).slice(0, 2000))}
+        />
+      )}
 
       {thread.canReply ? (
         <form onSubmit={onSend} className="flex gap-2 border-t border-ivory-200 p-3">

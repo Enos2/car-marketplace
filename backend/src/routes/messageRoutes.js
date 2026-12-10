@@ -16,7 +16,8 @@ const { param } = require('express-validator');
 const { listThreads, unreadCount, getThread, postMessage } = require('../controllers/messageController');
 const { threadIdRule, postMessageRules } = require('../validators/messageValidators');
 const validate = require('../middleware/validate');
-const { requireAuth } = require('../middleware/auth');
+const { listTemplates, createTemplate, deleteTemplate } = require('../controllers/replyTemplateController');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const { messageLimiter } = require('../middleware/rateLimiters');
 
 const router = express.Router();
@@ -24,10 +25,15 @@ const router = express.Router();
 router.use(requireAuth);
 
 const userIdRule = [param('userId').isMongoId()];
+const templateIdRule = [param('id').isMongoId()];
 
 router.get('/blocks', listBlocks);
 router.post('/blocks/:userId', userIdRule, validate, blockUser);
 router.delete('/blocks/:userId', userIdRule, validate, unblockUser);
+
+router.get('/templates', requireRole('seller'), listTemplates);
+router.post('/templates', requireRole('seller'), messageLimiter, createTemplate);
+router.delete('/templates/:id', requireRole('seller'), messageLimiter, templateIdRule, validate, deleteTemplate);
 
 router.get('/threads', listThreads);
 router.get('/unread-count', unreadCount);
