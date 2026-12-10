@@ -7,8 +7,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
+import useI18n from '../i18n/useI18n';
 
 export default function SavedSearches() {
+  const { t } = useI18n();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -25,7 +27,7 @@ export default function SavedSearches() {
   useEffect(() => { load(); }, []);
 
   async function remove(id) {
-    if (!confirm('Delete this saved search?')) return;
+    if (!confirm(t('ss.confirmDelete'))) return;
     try {
       await api.delete(`/saved-searches/${id}`);
       await load();
@@ -42,9 +44,9 @@ export default function SavedSearches() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-10">
-      <h1 className="text-4xl font-extrabold text-zinc-900">Saved searches</h1>
+      <h1 className="text-4xl font-extrabold text-zinc-900">{t('ss.title')}</h1>
       <p className="mt-2 text-sm text-zinc-500">
-        Re-run any of your saved filter sets in one click.
+        {t('ss.sub')}
       </p>
 
       {error && (
@@ -53,9 +55,9 @@ export default function SavedSearches() {
 
       {!loading && items.length === 0 && (
         <div className="mt-10 rounded-lg border border-zinc-200 bg-white p-12 text-center">
-          <p className="text-sm text-zinc-500">No saved searches yet.</p>
+          <p className="text-sm text-zinc-500">{t('ss.empty')}</p>
           <Link to="/vehicles" className="mt-4 inline-block text-sm font-semibold text-brand-500 hover:text-brand-hover">
-            Start browsing →
+            {t('ss.start')}
           </Link>
         </div>
       )}
@@ -67,7 +69,7 @@ export default function SavedSearches() {
               <div className="min-w-0">
                 <p className="font-semibold text-zinc-900">{s.name}</p>
                 <p className="mt-1 text-xs text-zinc-500 font-mono truncate">
-                  {Object.entries(s.filters || {}).map(([k, v]) => `${k}=${v}`).join(' · ') || 'No filters'}
+                  {Object.entries(s.filters || {}).map(([k, v]) => `${k}=${v}`).join(' · ') || t('ss.noFilters')}
                 </p>
               </div>
               <div className="flex gap-4">
@@ -75,13 +77,13 @@ export default function SavedSearches() {
                   to={`/vehicles?${buildQuery(s.filters)}`}
                   className="text-xs font-semibold text-brand-500 hover:text-brand-hover uppercase tracking-wider"
                 >
-                  Run
+                  {t('ss.run')}
                 </Link>
                 <button
                   onClick={() => remove(s._id)}
                   className="text-xs font-semibold text-red-600 hover:text-red-700 uppercase tracking-wider"
                 >
-                  Delete
+                  {t('ss.delete')}
                 </button>
               </div>
             </li>
@@ -94,4 +96,5 @@ export default function SavedSearches() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/SavedSearches.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

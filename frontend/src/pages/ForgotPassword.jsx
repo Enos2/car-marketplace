@@ -13,8 +13,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { authApi } from '../services/api';
 import AuthShell from '../components/AuthShell';
+import useI18n from '../i18n/useI18n';
 
 export default function ForgotPassword() {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -29,7 +31,7 @@ export default function ForgotPassword() {
       await authApi.forgotPassword(email.trim());
       setSent(true);
     } catch (err) {
-      setError(err.message || 'Something went wrong. Please try again.');
+      setError(err.message || t('fp.error'));
     } finally {
       setSubmitting(false);
     }
@@ -37,23 +39,22 @@ export default function ForgotPassword() {
 
   return (
     <AuthShell
-      title="Reset your password"
-      subtitle="Enter the email you signed up with and we will send you a reset link."
+      title={t('fp.title')}
+      subtitle={t('fp.subtitle')}
       footer={
         <Link to="/signin" className="font-semibold text-brand-500 hover:text-brand-700">
-          ← Back to sign in
+          {t('fp.back')}
         </Link>
       }
     >
       {sent ? (
         <div className="notice notice-success" role="status">
-          If an account exists for that email, a reset link is on its way. It works once and
-          expires in 30 minutes. Check your spam folder if you do not see it.
+          {t('fp.sent')}
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label htmlFor="email" className="label">Email</label>
+            <label htmlFor="email" className="label">{t('signin.email')}</label>
             <input
               id="email"
               type="email"
@@ -68,7 +69,7 @@ export default function ForgotPassword() {
           {error && <div className="notice notice-error" role="alert">{error}</div>}
 
           <button type="submit" disabled={submitting} className="btn btn-primary w-full">
-            {submitting ? 'Sending…' : 'Send reset link'}
+            {submitting ? t('fp.sending') : t('fp.send')}
           </button>
         </form>
       )}
@@ -78,4 +79,5 @@ export default function ForgotPassword() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/ForgotPassword.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

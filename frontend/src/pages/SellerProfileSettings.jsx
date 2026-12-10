@@ -5,7 +5,9 @@
 // Purpose:
 //   Seller page at /seller/profile. Two forms:
 //     1. Public profile: seller type (private or dealer), business
-//        name, county, city, about text, public email and phone.
+//        name, county, city, about text, public email and phone, what
+//        buyers can see, and away mode (the day you will be back plus a
+//        short note, shown as a notice on your public page).
 //        Uses GET and PATCH /api/sellers/me.
 //     2. Dealer page address: the short name in /dealers/<name>.
 //        Uses GET and PUT /api/sellers/me/slug. Shows a suggestion
@@ -18,7 +20,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { sellerApi } from '../services/api';
 
-const EMPTY = { sellerType: 'private', businessName: '', county: '', city: '', about: '', publicEmail: '', publicPhone: '' };
+const EMPTY = { sellerType: 'private', businessName: '', county: '', city: '', about: '', publicEmail: '', publicPhone: '', awayUntil: '', awayNote: '' };
 const EMPTY_SHARING = { showPhone: false, showEmail: false, whatsappEnabled: false };
 
 export default function SellerProfileSettings() {
@@ -48,6 +50,11 @@ export default function SellerProfileSettings() {
           about: d.about || '',
           publicEmail: d.publicEmail || '',
           publicPhone: d.publicPhone || '',
+          // Stored as the end of a Kenya-time day; show that calendar day.
+          awayUntil: d.awayUntil && new Date(d.awayUntil).getTime() > Date.now()
+            ? new Date(new Date(d.awayUntil).getTime() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10)
+            : '',
+          awayNote: d.awayUntil && new Date(d.awayUntil).getTime() > Date.now() ? d.awayNote || '' : '',
         });
         const cp = d.contactPreferences || {};
         setSharing({ showPhone: !!cp.showPhone, showEmail: !!cp.showEmail, whatsappEnabled: !!cp.whatsappEnabled });
@@ -86,6 +93,8 @@ export default function SellerProfileSettings() {
         publicEmail: form.publicEmail.trim(),
         publicPhone: form.publicPhone.trim(),
         contactPreferences: sharing,
+        awayUntil: form.awayUntil || '',
+        awayNote: form.awayUntil ? form.awayNote.trim() : '',
       });
       setProfileMsg({ kind: 'success', text: 'Profile saved.' });
     } catch (err) {
@@ -180,6 +189,20 @@ export default function SellerProfileSettings() {
             </label>
           </div>
           <p className="field-hint mt-3">Use a Kenyan mobile number such as 0712 345 678. Your number is never shown to people who are not signed in. Nothing is shared unless you tick it.</p>
+        </fieldset>
+        <fieldset className="rounded-lg border border-ivory-200 p-4">
+          <legend className="label px-1">Away mode</legend>
+          <p className="field-hint">Travelling or busy? Pick the day you will be back and buyers will see a notice on your page. Your cars stay listed and enquiries still reach you. Leave the date empty if you are not away.</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="awayUntil">Away until (up to 90 days ahead)</label>
+              <input id="awayUntil" type="date" className="field" value={form.awayUntil} onChange={set('awayUntil')} />
+            </div>
+            <div>
+              <label className="label" htmlFor="awayNote">Short note (optional)</label>
+              <input id="awayNote" className="field" value={form.awayNote} onChange={set('awayNote')} maxLength={140} disabled={!form.awayUntil} />
+            </div>
+          </div>
         </fieldset>
         {profileMsg && <p className={`notice notice-${profileMsg.kind}`} role={profileMsg.kind === 'error' ? 'alert' : 'status'}>{profileMsg.text}</p>}
         <button type="submit" className="btn btn-primary" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button>

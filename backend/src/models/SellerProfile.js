@@ -49,6 +49,10 @@ const sellerProfileSchema = new Schema(
     publicEmail: { type: String, trim: true, lowercase: true, default: '' },
     publicPhone: { type: String, trim: true, default: '' },
 
+    // Away mode: shown on the public page until this moment (see services/awayService.js)
+    awayUntil: { type: Date, default: null },
+    awayNote: { type: String, trim: true, default: '', maxlength: 140 },
+
     // Private verification details
     verification: {
       businessRegNumber: { type: String, trim: true, default: '' },
@@ -82,4 +86,5 @@ module.exports = mongoose.model('SellerProfile', sellerProfileSchema);
 
 // =============================================================
 // END OF FILE: backend/src/models/SellerProfile.js
+// PROJECT: Rotavo Motors
 // =============================================================

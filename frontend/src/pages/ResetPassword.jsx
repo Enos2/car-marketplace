@@ -19,8 +19,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../services/api';
 import AuthShell from '../components/AuthShell';
 import PasswordField, { isStrongPassword } from '../components/PasswordField';
+import useI18n from '../i18n/useI18n';
 
 export default function ResetPassword() {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -29,6 +31,7 @@ export default function ResetPassword() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState(null);
+  const [expired, setExpired] = useState(false);
 
   // Remove the token from the URL as soon as it has been captured.
   useEffect(() => {
@@ -39,9 +42,10 @@ export default function ResetPassword() {
     e.preventDefault();
     if (submitting) return;
     setError(null);
+    setExpired(false);
 
     if (!isStrongPassword(password)) {
-      setError('Please choose a password that meets every rule below.');
+      setError(t('rp.rules'));
       return;
     }
 
@@ -50,11 +54,9 @@ export default function ResetPassword() {
       await authApi.resetPassword(token, password);
       setDone(true);
     } catch (err) {
-      setError(
-        err.code === 'TOKEN_INVALID'
-          ? 'This reset link is invalid or has expired. Please request a new one.'
-          : err.message || 'Could not reset your password.'
-      );
+      const bad = err.code === 'TOKEN_INVALID';
+      setExpired(bad);
+      setError(bad ? t('rp.invalid') : err.message || t('rp.failed'));
     } finally {
       setSubmitting(false);
     }
@@ -62,27 +64,27 @@ export default function ResetPassword() {
 
   if (!token && !done) {
     return (
-      <AuthShell title="Reset link needed" subtitle="Open the link from your reset email, or request a new one.">
-        <Link to="/forgot-password" className="btn btn-primary w-full">Request a reset link</Link>
+      <AuthShell title={t('rp.needTitle')} subtitle={t('rp.needSub')}>
+        <Link to="/forgot-password" className="btn btn-primary w-full">{t('rp.request')}</Link>
       </AuthShell>
     );
   }
 
   return (
     <AuthShell
-      title={done ? 'Password updated' : 'Choose a new password'}
-      subtitle={done ? 'You have been signed out of all devices.' : 'Pick something you do not use anywhere else.'}
+      title={done ? t('rp.doneTitle') : t('rp.newTitle')}
+      subtitle={done ? t('rp.doneSub') : t('rp.newSub')}
     >
       {done ? (
         <div className="space-y-5">
-          <div className="notice notice-success" role="status">Your password has been changed.</div>
-          <Link to="/signin" className="btn btn-primary w-full">Sign in</Link>
+          <div className="notice notice-success" role="status">{t('rp.changed')}</div>
+          <Link to="/signin" className="btn btn-primary w-full">{t('signin.title')}</Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           <PasswordField
             id="new-password"
-            label="New password"
+            label={t('rp.label')}
             value={password}
             onChange={setPassword}
             autoComplete="new-password"
@@ -92,14 +94,14 @@ export default function ResetPassword() {
           {error && (
             <div className="notice notice-error" role="alert">
               {error}{' '}
-              {error.includes('request a new one') && (
-                <Link to="/forgot-password" className="font-semibold underline">Request a new link</Link>
+              {expired && (
+                <Link to="/forgot-password" className="font-semibold underline">{t('rp.newLink')}</Link>
               )}
             </div>
           )}
 
           <button type="submit" disabled={submitting} className="btn btn-primary w-full">
-            {submitting ? 'Saving…' : 'Save new password'}
+            {submitting ? t('rp.saving') : t('rp.save')}
           </button>
         </form>
       )}
@@ -109,4 +111,5 @@ export default function ResetPassword() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/ResetPassword.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

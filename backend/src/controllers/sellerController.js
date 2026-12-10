@@ -9,7 +9,9 @@
 //   also carries "responsiveness" (for example "Usually replies within a
 //   few hours"), only when the seller has enough answered enquiries and
 //   replies within a day (services/responsivenessService.js); the numbers
-//   behind it are not public.
+//   behind it are not public. A seller can also set "away until <date>"
+//   with a short note (services/awayService.js); the public profile shows it
+//   until that day ends.
 // =============================================================
 
 'use strict';
@@ -27,6 +29,7 @@ const { sellerSummary } = require('./reviewController');
 const { checkQuota } = require('../services/storageQuotaService');
 const { responseStats } = require('../services/leadService');
 const { responsiveness } = require('../services/responsivenessService');
+const { parseAway, publicAway } = require('../services/awayService');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 
 // -------- public reads ---------------------------------------
@@ -64,6 +67,7 @@ const getPublicSeller = asyncHandler(async (req, res) => {
     data: {
       rating: { average: rating.average, count: rating.count },
       responsiveness: reply,
+      away: publicAway(profile),
       id: user._id,
       name: user.name,
       role: user.role,
@@ -117,6 +121,8 @@ const updateMyProfile = asyncHandler(async (req, res) => {
   for (const k of allowed) {
     if (req.body[k] !== undefined) update[k] = req.body[k];
   }
+  // Away mode (a date and a short note); invalid values are rejected with 400.
+  Object.assign(update, parseAway(req.body, new Date()));
 
   const profile = await SellerProfile.findOneAndUpdate(
     { user: req.userId },
@@ -254,4 +260,5 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/controllers/sellerController.js
+// PROJECT: Rotavo Motors
 // =============================================================

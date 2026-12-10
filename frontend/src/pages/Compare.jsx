@@ -15,10 +15,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { vehicleApi } from '../services/api';
 import { formatPrice } from '../utils/formatPrice';
 import useCompare from '../hooks/useCompare';
-
-const cap = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '—');
+import useI18n from '../i18n/useI18n';
+import { enumLabel } from '../i18n/labels';
 
 export default function Compare() {
+  const { t, lang } = useI18n();
+  const locale = lang === 'sw' ? 'sw-KE' : 'en-KE';
   const [params] = useSearchParams();
   const ids = (params.get('ids') || '').split(',').map((s) => s.trim()).filter(Boolean);
   const idsKey = ids.join(',');
@@ -35,13 +37,13 @@ export default function Compare() {
     return () => { cancelled = true; };
   }, [idsKey]);
 
-  if (state.loading) return <div className="mx-auto max-w-6xl px-6 py-12"><div className="skeleton h-64 w-full" role="status" aria-label="Loading comparison" /></div>;
+  if (state.loading) return <div className="mx-auto max-w-6xl px-6 py-12"><div className="skeleton h-64 w-full" role="status" aria-label={t('cmp.loading')} /></div>;
 
   if (state.error) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-20 text-center">
         <p className="notice notice-error">{state.error}</p>
-        <Link to="/vehicles" className="btn btn-primary mt-6">Choose vehicles</Link>
+        <Link to="/vehicles" className="btn btn-primary mt-6">{t('cmp.choose')}</Link>
       </div>
     );
   }
@@ -52,34 +54,34 @@ export default function Compare() {
   const good = 'bg-emerald-50 font-semibold text-emerald-800';
 
   const rows = [
-    { label: 'Price', render: (v) => formatPrice(v.priceAmount, v.priceCurrency), win: (v) => best(h.lowestPrice, v._id) },
-    { label: 'Year', render: (v) => v.year, win: (v) => best(h.newest, v._id) },
-    { label: 'Mileage', render: (v) => `${Number(v.mileage).toLocaleString('en-KE')} ${v.mileageUnit || 'km'}`, win: (v) => best(h.lowestMileage, v._id) },
-    { label: 'Condition', render: (v) => cap(v.condition) },
-    { label: 'Body type', render: (v) => cap(v.bodyType) },
-    { label: 'Fuel', render: (v) => cap(v.fuelType) },
-    { label: 'Transmission', render: (v) => cap(v.transmission) },
-    { label: 'Location', render: (v) => [v.location?.city, v.location?.county].filter(Boolean).join(', ') || '—' },
-    { label: 'Seller', render: (v) => (v.seller ? `${v.seller.name}${v.seller.verificationStatus === 'verified' ? ' ✓' : ''}` : '—') },
+    { label: t('cmp.price'), render: (v) => formatPrice(v.priceAmount, v.priceCurrency), win: (v) => best(h.lowestPrice, v._id) },
+    { label: t('cmp.year'), render: (v) => v.year, win: (v) => best(h.newest, v._id) },
+    { label: t('cmp.mileage'), render: (v) => `${Number(v.mileage).toLocaleString(locale)} ${v.mileageUnit || 'km'}`, win: (v) => best(h.lowestMileage, v._id) },
+    { label: t('cmp.condition'), render: (v) => enumLabel(t, 'cond', v.condition) },
+    { label: t('cmp.body'), render: (v) => enumLabel(t, 'body', v.bodyType) },
+    { label: t('cmp.fuel'), render: (v) => enumLabel(t, 'fuel', v.fuelType) },
+    { label: t('cmp.trans'), render: (v) => enumLabel(t, 'trans', v.transmission) },
+    { label: t('cmp.location'), render: (v) => [v.location?.city, v.location?.county].filter(Boolean).join(', ') || '—' },
+    { label: t('cmp.seller'), render: (v) => (v.seller ? `${v.seller.name}${v.seller.verificationStatus === 'verified' ? ' ✓' : ''}` : '—') },
   ];
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
-      <h1 className="text-3xl font-extrabold text-graphite-900">Compare vehicles</h1>
+      <h1 className="text-3xl font-extrabold text-graphite-900">{t('cmp.title')}</h1>
 
       {state.missing.length > 0 && (
         <p className="notice notice-warn mt-4" role="status">
-          {state.missing.length} vehicle{state.missing.length === 1 ? ' is' : 's are'} no longer available and not shown.
+          {state.missing.length === 1 ? t('cmp.gone1') : t('cmp.goneN', { n: state.missing.length })}
         </p>
       )}
       {h.sameCurrency === false && (
-        <p className="notice notice-info mt-4" role="status">These vehicles are priced in different currencies, so the lowest price is not highlighted.</p>
+        <p className="notice notice-info mt-4" role="status">{t('cmp.currencies')}</p>
       )}
 
       {state.data.length < 2 ? (
         <div className="card mt-8 p-10 text-center">
-          <p className="text-sm text-slate">At least 2 available vehicles are needed to compare.</p>
-          <Link to="/vehicles" className="btn btn-primary mt-4">Browse vehicles</Link>
+          <p className="text-sm text-slate">{t('cmp.need2')}</p>
+          <Link to="/vehicles" className="btn btn-primary mt-4">{t('cmp.browse')}</Link>
         </div>
       ) : (
         <div className="card mt-8 overflow-x-auto">
@@ -98,7 +100,7 @@ export default function Compare() {
                         {v.year} {v.make} {v.model}
                       </Link>
                       <button type="button" onClick={() => toggle(String(v._id))} className="mt-1 text-xs text-slate hover:text-danger">
-                        Remove from list
+                        {t('cmp.remove')}
                       </button>
                     </th>
                   );
@@ -112,7 +114,7 @@ export default function Compare() {
                   {state.data.map((v) => (
                     <td key={v._id} className={`${cell} ${row.win && row.win(v) ? good : ''}`}>
                       {row.render(v)}
-                      {row.win && row.win(v) && <span className="sr-only"> (best)</span>}
+                      {row.win && row.win(v) && <span className="sr-only">{t('cmp.best')}</span>}
                     </td>
                   ))}
                 </tr>

@@ -12,19 +12,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import Reveal from '../components/Reveal';
-
-const STATUS_LABEL = {
-  'pending-payment': 'Pending payment',
-  confirmed: 'Confirmed',
-  rescheduled: 'Rescheduled',
-  completed: 'Completed',
-  'cancelled-by-buyer': 'Cancelled',
-  'cancelled-by-seller': 'Cancelled by seller',
-  'cancelled-by-admin': 'Cancelled',
-  'no-show': 'No show',
-  'payment-failed': 'Payment failed',
-  'payment-refunded': 'Refunded',
-};
+import useI18n from '../i18n/useI18n';
 
 function statusColor(status) {
   if (status === 'confirmed') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -35,6 +23,7 @@ function statusColor(status) {
 }
 
 export default function MyViewings() {
+  const { t } = useI18n();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -52,9 +41,9 @@ export default function MyViewings() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-12">
       <Reveal>
-        <h1 className="text-4xl text-zinc-900">My viewings</h1>
+        <h1 className="text-4xl text-zinc-900">{t('mv.title')}</h1>
         <p className="mt-2 text-sm text-zinc-500 uppercase tracking-wide">
-          {loading ? 'Loading…' : `${items.length} booking${items.length === 1 ? '' : 's'}`}
+          {loading ? t('mv.loading') : items.length === 1 ? t('mv.count1') : t('mv.countN', { n: items.length })}
         </p>
       </Reveal>
 
@@ -66,12 +55,12 @@ export default function MyViewings() {
 
       {!loading && !error && items.length === 0 && (
         <div className="mt-10 rounded-md border border-zinc-200 bg-zinc-50 p-10 text-center">
-          <p className="text-sm text-zinc-500">You have no viewings booked yet.</p>
+          <p className="text-sm text-zinc-500">{t('mv.none')}</p>
           <Link
             to="/vehicles"
             className="mt-4 inline-block text-sm font-semibold uppercase tracking-wide text-brand-500 hover:text-brand-hover"
           >
-            Browse vehicles →
+            {t('mv.browse')}
           </Link>
         </div>
       )}
@@ -86,7 +75,7 @@ export default function MyViewings() {
                     <span
                       className={`text-xs uppercase tracking-widest px-2 py-1 rounded border font-semibold ${statusColor(v.bookingStatus)}`}
                     >
-                      {STATUS_LABEL[v.bookingStatus] || v.bookingStatus}
+                      {t(`mv.st.${v.bookingStatus}`)}
                     </span>
                     <span className="text-xs text-zinc-400 font-mono">
                       {v.reference}
@@ -95,7 +84,7 @@ export default function MyViewings() {
                   <p className="mt-2 text-base font-semibold text-zinc-900 truncate">
                     {v.vehicle
                       ? `${v.vehicle.year} ${v.vehicle.make} ${v.vehicle.model}`
-                      : 'Vehicle'}
+                      : t('mv.vehicle')}
                   </p>
                   <p className="mt-1 text-sm text-zinc-500">
                     {v.date} · {v.startTime}–{v.endTime} · {v.location}
@@ -107,14 +96,14 @@ export default function MyViewings() {
                     to={`/viewings/${v._id}/receipt`}
                     className="text-sm font-semibold uppercase tracking-wide text-brand-500 hover:text-brand-hover"
                   >
-                    View receipt →
+                    {t('mv.receipt')}
                   </Link>
                   {v.bookingStatus === 'completed' && v.seller && (
                     <Link
                       to={`/sellers/${v.seller._id}`}
                       className="text-sm font-semibold text-graphite-900 hover:text-brand-500"
                     >
-                      Rate this seller ★
+                      {t('mv.rate')}
                     </Link>
                   )}
                 </div>
@@ -129,4 +118,5 @@ export default function MyViewings() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/MyViewings.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

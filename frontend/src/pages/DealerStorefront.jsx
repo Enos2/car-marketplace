@@ -7,7 +7,8 @@
 //   who have not chosen an address (used by the "rate this seller"
 //   link on completed viewings). Shows the seller's name,
 //   verified badge, average rating, location, about text, public
-//   contact details (only if the seller chose to show them), a "Usually
+//   contact details (only if the seller chose to show them), an "Away until
+//   ..." notice when the seller set one, a "Usually
 //   replies within ..." line when the seller has earned one, and their
 //   published listings. Uses GET /api/sellers/by-slug/:slug and
 //   GET /api/sellers/:id/vehicles (or GET /api/sellers/:id), then the reviews block
@@ -20,8 +21,10 @@ import { sellerApi } from '../services/api';
 import VehicleCard from '../components/VehicleCard';
 import Pagination from '../components/Pagination';
 import SellerReviews from '../components/SellerReviews';
+import useI18n from '../i18n/useI18n';
 
 export default function DealerStorefront() {
+  const { t, lang } = useI18n();
   const { slug, id } = useParams();
   const [seller, setSeller] = useState(null);
   const [vehicles, setVehicles] = useState([]);
@@ -34,10 +37,10 @@ export default function DealerStorefront() {
     let cancelled = false;
     (id ? sellerApi.get(id) : sellerApi.bySlug(slug))
       .then((r) => { if (!cancelled) setSeller(r.data); })
-      .catch((e) => { if (!cancelled) setError(e.status === 404 ? 'This dealer page does not exist.' : e.message); })
+      .catch((e) => { if (!cancelled) setError(e.status === 404 ? t('sf.notFound') : e.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [slug, id]);
+  }, [slug, id, t]);
 
   useEffect(() => {
     if (!seller) return undefined;
@@ -53,12 +56,12 @@ export default function DealerStorefront() {
     return () => { cancelled = true; };
   }, [seller, page]);
 
-  if (loading) return <div className="mx-auto max-w-6xl px-6 py-12"><div className="skeleton h-32 w-full" role="status" aria-label="Loading" /></div>;
+  if (loading) return <div className="mx-auto max-w-6xl px-6 py-12"><div className="skeleton h-32 w-full" role="status" aria-label={t('sf.loading')} /></div>;
   if (error || !seller) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-20 text-center">
-        <p className="notice notice-error">{error || 'Dealer not found.'}</p>
-        <Link to="/vehicles" className="btn btn-primary mt-6">Browse vehicles</Link>
+        <p className="notice notice-error">{error || t('sf.notFound2')}</p>
+        <Link to="/vehicles" className="btn btn-primary mt-6">{t('sf.browse')}</Link>
       </div>
     );
   }
@@ -72,20 +75,26 @@ export default function DealerStorefront() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-extrabold text-graphite-900">{title}</h1>
           {seller.verificationStatus === 'verified' && (
-            <span className="badge badge-featured">✓ Verified seller</span>
+            <span className="badge badge-featured">{t('sf.verified')}</span>
           )}
         </div>
         <p className="mt-1 text-sm text-slate">
-          {seller.sellerType === 'dealer' ? 'Dealer' : 'Private seller'}
+          {seller.sellerType === 'dealer' ? t('sf.dealer') : t('sf.private')}
           {place ? ` · ${place}` : ''}
         </p>
         {seller.rating && seller.rating.count > 0 && (
           <p className="mt-2 text-sm text-graphite-700">
-            <span aria-hidden="true">★</span> {Number(seller.rating.average).toFixed(1)} ({seller.rating.count} review{seller.rating.count === 1 ? '' : 's'})
+            <span aria-hidden="true">★</span> {Number(seller.rating.average).toFixed(1)} ({seller.rating.count === 1 ? t('sf.review1') : t('sf.reviews', { n: seller.rating.count })})
           </p>
         )}
         {seller.responsiveness && (
-          <p className="mt-2 text-sm font-semibold text-graphite-700"><span aria-hidden="true">⚡</span> {seller.responsiveness.label}</p>
+          <p className="mt-2 text-sm font-semibold text-graphite-700"><span aria-hidden="true">⚡</span> {t(`sf.reply.${seller.responsiveness.key}`)}</p>
+        )}
+        {seller.away && (
+          <p className="notice notice-warn mt-3" role="status">
+            {t('sf.away', { date: new Date(`${seller.away.untilDate}T12:00:00Z`).toLocaleDateString(lang === 'sw' ? 'sw-KE' : 'en-KE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) })}
+            {seller.away.note ? ` ${seller.away.note}` : ''}
+          </p>
         )}
         {seller.about && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-graphite-700">{seller.about}</p>}
         {(seller.publicPhone || seller.publicEmail) && (
@@ -96,9 +105,9 @@ export default function DealerStorefront() {
         )}
       </header>
 
-      <h2 className="mt-10 text-2xl font-extrabold text-graphite-900">Vehicles for sale</h2>
+      <h2 className="mt-10 text-2xl font-extrabold text-graphite-900">{t('sf.forSale')}</h2>
       {vehicles.length === 0 ? (
-        <p className="mt-4 text-sm text-slate">No vehicles for sale right now.</p>
+        <p className="mt-4 text-sm text-slate">{t('sf.none')}</p>
       ) : (
         <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {vehicles.map((v) => <VehicleCard key={v._id} vehicle={v} />)}

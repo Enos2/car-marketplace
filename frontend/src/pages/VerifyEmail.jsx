@@ -14,8 +14,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AuthShell from '../components/AuthShell';
+import useI18n from '../i18n/useI18n';
 
 export default function VerifyEmail() {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { refresh, isAuthenticated } = useAuth();
@@ -44,43 +46,43 @@ export default function VerifyEmail() {
         setStatus('failed');
         setMessage(
           err.code === 'TOKEN_INVALID'
-            ? 'This verification link is invalid or has expired.'
-            : err.message || 'We could not verify your email.'
+            ? t('ve.invalid')
+            : err.message || t('ve.failed')
         );
       });
-  }, [token, navigate, refresh]);
+  }, [token, navigate, refresh, t]);
 
   return (
     <AuthShell
       title={
-        status === 'ok' ? 'Email verified' : status === 'working' ? 'Verifying your email…' : 'Verification problem'
+        status === 'ok' ? t('ve.okTitle') : status === 'working' ? t('ve.working') : t('ve.problem')
       }
     >
       {status === 'working' && (
-        <div className="notice notice-info" role="status">Please wait a moment.</div>
+        <div className="notice notice-info" role="status">{t('ve.wait')}</div>
       )}
 
       {status === 'ok' && (
         <div className="space-y-5">
           <div className="notice notice-success" role="status">
-            Thank you. Your email address is confirmed.
+            {t('ve.thanks')}
           </div>
-          <Link to="/" className="btn btn-primary w-full">Continue to Rotavo Motors</Link>
+          <Link to="/" className="btn btn-primary w-full">{t('ve.continue')}</Link>
         </div>
       )}
 
       {(status === 'failed' || status === 'missing') && (
         <div className="space-y-5">
           <div className="notice notice-error" role="alert">
-            {status === 'missing' ? 'This page needs the link from your verification email.' : message}
+            {status === 'missing' ? t('ve.missing') : message}
           </div>
           <p className="text-sm text-slate">
             {isAuthenticated
-              ? 'You can request a new verification email from the banner at the top of any page.'
-              : 'Sign in, then request a new verification email from the banner at the top of the page.'}
+              ? t('ve.hintIn')
+              : t('ve.hintOut')}
           </p>
           <Link to={isAuthenticated ? '/' : '/signin'} className="btn btn-dark w-full">
-            {isAuthenticated ? 'Go to home' : 'Sign in'}
+            {isAuthenticated ? t('ve.home') : t('signin.title')}
           </Link>
         </div>
       )}
@@ -90,4 +92,5 @@ export default function VerifyEmail() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/VerifyEmail.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

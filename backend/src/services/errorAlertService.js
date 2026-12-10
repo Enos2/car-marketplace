@@ -13,10 +13,10 @@
 //   other alert for COOLDOWN_MINUTES, so a bad hour sends one email, not a
 //   thousand.
 //
-//   The alert goes by email to ALERT_EMAIL (set it in backend/.env). With
-//   no ALERT_EMAIL it is only written to the server log. The counters live
-//   in the memory of one server process: with several servers each one
-//   watches itself. A restart starts them from zero.
+//   The alert goes by email to ALERT_EMAIL (set it in the project-root
+//   .env, next to SMTP_HOST). With no ALERT_EMAIL it is only written to the
+//   server log. The counters live in the memory of one server process: with
+//   several servers each one watches itself. A restart starts them from zero.
 //
 //   Pure functions with an injectable clock, so they are tested without
 //   timers: record(), check(), snapshot(), reset().

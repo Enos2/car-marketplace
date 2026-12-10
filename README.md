@@ -21,7 +21,7 @@ Live site: <https://rotavo-motors.web.app>
 ## What it does
 
 - **Buyers:** search and filter vehicles, save favourites and searches, contact sellers, book viewings, bid in auctions, report suspicious listings.
-- **Sellers and dealers:** create and manage listings with photos, receive enquiries, set viewing availability, run auctions.
+- **Sellers and dealers:** create and manage listings with photos, receive enquiries, set viewing availability, run auctions, duplicate a listing, reuse quick replies, export their listings as CSV, change many prices at once, add team members, and set an "away until" notice.
 - **Administrators:** moderate listings, users, reports, viewings and auctions, with a full audit log.
 - **Everyone:** KES / USD display, in-app notifications, account security centre.
 
@@ -63,7 +63,7 @@ frontend/
 
 | Area | What is in place |
 |------|------------------|
-| Passwords | bcrypt (cost 12); 10+ characters with upper, lower and a number; generic "Invalid credentials" error; timing-safe for unknown emails |
+| Passwords | bcrypt (cost 12); 10+ characters with upper, lower and a number, and not a common or guessable password (common words, keyboard runs, repeats, your own name or email); generic "Invalid credentials" error; timing-safe for unknown emails |
 | Lockout | 5 failed sign-ins (password or two-factor) lock the account for 15 minutes |
 | Sessions | Short-lived access cookie (15 min) plus a rotating refresh cookie. Refresh tokens are stored only as hashes. Re-using an old refresh token revokes the whole session family (theft detection). Up to 10 devices per user |
 | Sign-out | Logout, sign out everywhere, per-device revoke; password change/reset ends all other sessions |
@@ -77,6 +77,8 @@ frontend/
 | Auctions | A bid is accepted by one atomic conditional update; anti-sniping extensions; seller cannot bid on own auction |
 | Viewings | Database-level slot keys prevent double booking; overlapping times rejected |
 | Payments | **Disabled in code** until a real provider, signed webhooks, refunds and reconciliation exist |
+| Reports | Only signed-in, verified, established accounts count; 3 separate trusted reports on a listing hold it for review automatically; reporters are never shown to sellers |
+| Monitoring | A burst of server errors sends one alert email (`ALERT_EMAIL`); the alert holds no personal data |
 | Audit | Authentication events and admin actions are written to an append-only audit log |
 
 Rate limits are held in server memory by default. If you run more than one API instance, set `REDIS_URL` so they share counters through Redis.
@@ -173,17 +175,17 @@ firebase deploy --only hosting
 
 ## Before you take real users or money
 
-- [ ] Real backups of MongoDB and the photo bucket, and a tested restore
-- [ ] Uptime and error monitoring with alerts
+- [ ] Real backups of MongoDB and the photo bucket (`npm run backup` / `restore` in `backend/` exist: run both once and check the restored data), and a tested restore
+- [ ] Set `ALERT_EMAIL` (project-root `.env`) so server-error bursts reach you, and add an outside uptime check on `/api/health`
 - [ ] Legal review of Terms and Privacy; confirm public contact details (`VITE_CONTACT_*`)
 - [ ] Define what "Verified seller" means and what evidence an administrator checks before using that badge
 - [ ] Do **not** switch on paid viewings or checkout until payment provider integration, signed webhook validation, idempotent state changes, refunds and reconciliation are built and tested
 
 ## Roadmap
 
-Next: dealer team accounts, SMS saved-search alerts, SEO landing pages, server error messages in Kiswahili and Kiswahili for the seller and admin pages.
+Next: SMS saved-search alerts, SEO landing pages, server error messages in Kiswahili, Kiswahili for the remaining buyer pages and for the seller and admin pages, and a native-speaker review of all Kiswahili text.
 
-Already built: vehicle comparison, seller verification, in-app messaging with scam warnings, CSV bulk import, dealer pages and seller reviews, price offers, paid promotions (M-Pesa, `mock` provider for testing), price drops and "Best match" ranking, a seller price guide, email saved-search alerts, database backup and restore scripts, English and Kiswahili for the main buyer pages (including saved vehicles, notifications and messages), a signed-in Call / WhatsApp button for sellers who choose to share a number, a Share button, photo ordering, seller-stated vehicle history and inspection details, and dealer team accounts (owner invites staff by email; staff manage listings but cannot promote, delete or see payments).
+Already built: vehicle comparison, seller verification, in-app messaging with scam warnings, CSV bulk import, dealer pages and seller reviews, price offers, paid promotions (M-Pesa, `mock` provider for testing), price drops and "Best match" ranking, a seller price guide, email saved-search alerts, database backup and restore scripts, English and Kiswahili for the main buyer pages (including saved vehicles, notifications and messages), a signed-in Call / WhatsApp button for sellers who choose to share a number, a Share button, photo ordering, seller-stated vehicle history and inspection details, dealer team accounts (owner invites staff by email; staff manage listings but cannot promote, delete or see payments), duplicate listing, seller quick replies, CSV export of own listings, bulk price change, audit-log filter and CSV download, automatic hold after repeated trusted reports, server-error alert emails, stronger password rules, a public "usually replies within…" line, seller away mode, and Kiswahili for compare, offers, viewings, saved searches, account recovery and the public seller page.
 
 <!-- =============================================================
      END OF FILE: README.md   (project root)

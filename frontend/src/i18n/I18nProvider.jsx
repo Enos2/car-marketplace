@@ -10,6 +10,8 @@
 //       every read and write is wrapped and the site still works without it.
 //     - <html lang> is kept in step, for screen readers and search engines.
 //   Provides { lang, setLang, t } through useI18n().
+//   The texts come from en.js / sw.js plus the extra files en.pages2.js,
+//   en.pages3.js (and the sw.* twins), merged on top.
 // =============================================================
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -17,8 +19,15 @@ import { I18nContext } from './i18nContext';
 import { LANGUAGES, pickLanguage, translate } from './translate';
 import en from './en';
 import sw from './sw';
+import enPages2 from './en.pages2';
+import swPages2 from './sw.pages2';
+import enPages3 from './en.pages3';
+import swPages3 from './sw.pages3';
 
-const DICTIONARIES = { en, sw };
+const DICTIONARIES = {
+  en: { ...en, ...enPages2, ...enPages3 },
+  sw: { ...sw, ...swPages2, ...swPages3 },
+};
 const STORAGE_KEY = 'rm:lang';
 
 function initialLanguage() {

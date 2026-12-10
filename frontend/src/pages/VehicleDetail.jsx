@@ -12,6 +12,7 @@
 //   a link to the finance calculator (/finance?vehicleId=...), a Price check
 //   section (market range and price history, components/PriceCheck.jsx). Opening a car
 //   adds it to this browser's "Recently viewed" list (utils/recentlyViewed.js).
+//   The seller card shows an "Away until ..." notice when the seller set one.
 //   All text comes from t() (English / Kiswahili), except the offer box.
 // =============================================================
 
@@ -25,6 +26,7 @@ import OfferPanel from '../components/OfferPanel';
 import PriceCheck from '../components/PriceCheck';
 import SellerContact from '../components/SellerContact';
 import ShareListing from '../components/ShareListing';
+import SellerAwayNotice from '../components/SellerAwayNotice';
 import HistoryCard from '../components/HistoryCard';
 import { recordViewed } from '../utils/recentlyViewed';
 import useI18n from '../i18n/useI18n';
@@ -280,6 +282,7 @@ export default function VehicleDetail() {
                       ✓ {t('card.verifiedSeller')}
                     </p>
                   )}
+                  <SellerAwayNotice sellerId={vehicle.seller._id || vehicle.seller.id} />
                 </div>
               )}
 
