@@ -6,7 +6,8 @@
 // =============================================================
 // Purpose:
 //   Public grid of live auctions. Each card links to the detail
-//   page. Live countdown updates every second.
+//   page. Live countdown updates every second. Texts are translated
+//   (English / Kiswahili).
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -14,8 +15,10 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { formatPrice } from '../utils/formatPrice';
 import Reveal from '../components/Reveal';
+import useI18n from '../i18n/useI18n';
 
 export default function Auctions() {
+  const { t } = useI18n();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -33,8 +36,8 @@ export default function Auctions() {
 
   // tick once a second for countdowns
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
   return (
@@ -42,16 +45,16 @@ export default function Auctions() {
       <Reveal>
         <div className="flex items-end justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-4xl font-extrabold text-zinc-900">Live auctions</h1>
+            <h1 className="text-4xl font-extrabold text-zinc-900">{t('au.title')}</h1>
             <p className="mt-2 text-sm text-zinc-500">
-              Bid on vehicles from verified sellers.
+              {t('au.sub')}
             </p>
           </div>
           <Link
             to="/seller/auctions/new"
             className="rounded-full bg-brand-500 text-white px-6 py-3 text-sm font-semibold hover:bg-brand-hover transition-colors"
           >
-            Submit a vehicle
+            {t('au.submit')}
           </Link>
         </div>
       </Reveal>
@@ -62,16 +65,16 @@ export default function Auctions() {
         </div>
       )}
 
-      {loading && <p className="mt-8 text-sm text-zinc-500">Loading auctions…</p>}
+      {loading && <p className="mt-8 text-sm text-zinc-500">{t('au.loading')}</p>}
 
       {!loading && items.length === 0 && (
         <div className="mt-10 rounded-lg border border-zinc-200 bg-white p-12 text-center">
-          <p className="text-sm text-zinc-500">No live auctions right now.</p>
+          <p className="text-sm text-zinc-500">{t('au.none')}</p>
           <Link
             to="/vehicles"
             className="mt-4 inline-block text-sm font-semibold text-brand-500 hover:text-brand-hover"
           >
-            Browse vehicles →
+            {t('au.browse')}
           </Link>
         </div>
       )}
@@ -90,6 +93,7 @@ export default function Auctions() {
 }
 
 function AuctionCard({ auction, now }) {
+  const { t } = useI18n();
   const v = auction.vehicle || {};
   const primary = v.images?.find((img) => img.isPrimary) || v.images?.[0];
   const ended = new Date(auction.endsAt).getTime() <= now;
@@ -112,11 +116,11 @@ function AuctionCard({ auction, now }) {
         <span className={`absolute top-3 left-3 text-[10px] uppercase tracking-widest font-bold rounded px-2 py-1 ${
           ended ? 'bg-zinc-900 text-white' : 'bg-brand-500 text-white'
         }`}>
-          {ended ? 'Ended' : 'Live'}
+          {ended ? t('au.ended') : t('au.live')}
         </span>
 
         <span className="absolute top-3 right-3 text-[11px] font-semibold bg-zinc-900/80 text-white rounded px-2 py-1">
-          {ended ? 'Closed' : formatCountdown(auction.endsAt, now)}
+          {ended ? t('au.closed') : formatCountdown(auction.endsAt, now)}
         </span>
       </div>
 
@@ -125,13 +129,13 @@ function AuctionCard({ auction, now }) {
           {v.year} {v.make} {v.model}
         </h3>
         <p className="mt-1 text-xs uppercase tracking-widest text-zinc-500">
-          {auction.bidCount} bid{auction.bidCount === 1 ? '' : 's'}
+          {auction.bidCount === 1 ? t('au.bid1') : t('au.bidN', { n: auction.bidCount })}
         </p>
         <p className="mt-3 text-2xl font-extrabold text-brand-500">
           {formatPrice(auction.currentBidMinor || auction.startingBidMinor, auction.currency)}
         </p>
         <p className="mt-1 text-xs text-zinc-400">
-          {auction.currentBidMinor ? 'Current bid' : 'Starting bid'}
+          {auction.currentBidMinor ? t('au.current') : t('au.starting')}
         </p>
       </div>
     </Link>
@@ -153,4 +157,5 @@ export function formatCountdown(endsAt, now) {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/Auctions.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

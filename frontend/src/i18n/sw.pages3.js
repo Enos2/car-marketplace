@@ -5,8 +5,9 @@
 // Purpose:
 //   Kiswahili texts for en.pages3.js (compare vehicles, my offers, my
 //   viewings, away notice, page titles, make landing pages, report a
-//   listing, finance calculator). Keys and {placeholders} must match
-//   exactly (`npm run check:i18n`). Wording needs a native speaker's review.
+//   listing, finance calculator, compare bar, account page). Keys and
+//   {placeholders} must match exactly (`npm run check:i18n`). Wording
+//   needs a native speaker's review.
 // =============================================================
 
 const swPages3 = {
@@ -107,6 +108,25 @@ const swPages3 = {
   'fc.colMonthly': 'Kila mwezi',
   'fc.colInterest': 'Riba',
   'fc.colTotal': 'Jumla',
+
+  // ----- compare bar -----
+  'cb.region': 'Ulinganisho wa magari',
+  'cb.selected': '{n} kati ya {max} zimechaguliwa kulinganisha',
+  'cb.atLeast': ' · chagua angalau 2',
+  'cb.clear': 'Futa',
+  'cb.compare': 'Linganisha',
+
+  // ----- my data and account -----
+  'ac.title': 'Data yangu na akaunti',
+  'ac.dlTitle': 'Pakua data yangu',
+  'ac.dlText': 'Pata faili lenye wasifu wako, matangazo, maswali, magari uliyohifadhi na shughuli zako. Nywila na siri za usalama hazijumuishwi kamwe.',
+  'ac.preparing': 'Inaandaa…',
+  'ac.closeTitle': 'Funga akaunti yangu',
+  'ac.closeText': 'Hii inafuta taarifa zako binafsi na picha, na haiwezi kutenduliwa. Huwezi kufunga akaunti ukiwa na mnada unaoendelea au ziara ya kutazama iliyohifadhiwa. Rekodi za usalama (zinazojumuisha anwani za IP) huhifadhiwa kwa makusudi. Unataka nakala kwanza? Pakua data yako hapo juu.',
+  'ac.password': 'Nywila ya sasa',
+  'ac.confirm': 'Andika DELETE ili kuthibitisha',
+  'ac.closing': 'Inafunga…',
+  'ac.security': 'Mipangilio ya usalama →',
 
   // ----- my viewings -----
   'mv.title': 'Ziara zangu za kutazama',

@@ -11,13 +11,17 @@
 //       personal details and photos; security audit lines are kept.
 //       The server refuses while you have a live auction or a booked
 //       viewing, and shows why.
+//   Texts are translated (English / Kiswahili). The confirmation word
+//   stays DELETE in both languages because the server checks for it.
 // =============================================================
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { clearCsrfToken } from '../services/api';
+import useI18n from '../i18n/useI18n';
 
 export default function Account() {
+  const { t } = useI18n();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   const [password, setPassword] = useState('');
@@ -61,44 +65,41 @@ export default function Account() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
-      <h1 className="text-3xl font-extrabold text-graphite-900">My data and account</h1>
+      <h1 className="text-3xl font-extrabold text-graphite-900">{t('ac.title')}</h1>
 
       <section className="card mt-8 p-6" aria-labelledby="export-h">
-        <h2 id="export-h" className="text-lg font-bold text-graphite-900">Download my data</h2>
+        <h2 id="export-h" className="text-lg font-bold text-graphite-900">{t('ac.dlTitle')}</h2>
         <p className="mt-2 text-sm text-slate">
-          Get a file with your profile, listings, enquiries, saved cars and activity. Passwords and
-          security secrets are never included.
+          {t('ac.dlText')}
         </p>
         {exportError && <p className="notice notice-error mt-4" role="alert">{exportError}</p>}
         <button type="button" className="btn btn-outline mt-4" onClick={onExport} disabled={exporting}>
-          {exporting ? 'Preparing…' : 'Download my data'}
+          {exporting ? t('ac.preparing') : t('ac.dlTitle')}
         </button>
       </section>
 
       <section className="card mt-6 border-red-200 p-6" aria-labelledby="delete-h">
-        <h2 id="delete-h" className="text-lg font-bold text-danger">Close my account</h2>
+        <h2 id="delete-h" className="text-lg font-bold text-danger">{t('ac.closeTitle')}</h2>
         <p className="mt-2 text-sm text-slate">
-          This erases your personal details and photos and cannot be undone. You cannot close the account while you
-          have a live auction or a booked viewing. Security records (which include IP addresses) are kept on purpose.
-          Want a copy first? Download your data above.
+          {t('ac.closeText')}
         </p>
         <form onSubmit={onDelete} className="mt-4 space-y-4" noValidate>
           <div>
-            <label className="label" htmlFor="del-pw">Current password</label>
+            <label className="label" htmlFor="del-pw">{t('ac.password')}</label>
             <input id="del-pw" type="password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
           </div>
           <div>
-            <label className="label" htmlFor="del-confirm">Type DELETE to confirm</label>
+            <label className="label" htmlFor="del-confirm">{t('ac.confirm')}</label>
             <input id="del-confirm" className="field" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" required />
           </div>
           {deleteError && <p className="notice notice-error" role="alert">{deleteError}</p>}
           <button type="submit" className="btn btn-dark" disabled={deleting || !password || confirm !== 'DELETE'}>
-            {deleting ? 'Closing…' : 'Close my account'}
+            {deleting ? t('ac.closing') : t('ac.closeTitle')}
           </button>
         </form>
       </section>
 
-      <p className="mt-8 text-sm"><Link to="/account/security" className="font-semibold text-brand-500">Security settings →</Link></p>
+      <p className="mt-8 text-sm"><Link to="/account/security" className="font-semibold text-brand-500">{t('ac.security')}</Link></p>
     </div>
   );
 }

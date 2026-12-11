@@ -18,9 +18,9 @@
 //   Seller routes also include /seller/verification, /seller/profile,
 //   /seller/import, /seller/reviews and /seller/payments (payment history).
 //   Offers: /offers (buyer) and /seller/offers (seller).
-//   Public pages include /dealers/:slug, /sellers/:id, /compare,
-//   /finance (the finance calculator) and /cars/:make (one landing page
-//   per make, listed in the sitemap).
+//   The 404 page is pages/NotFound.jsx (translated).
+//   Public pages include /dealers/:slug, /sellers/:id, /compare and
+//   /finance (the finance calculator).
 //   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews,
 //   /admin/offers, /admin/promotions, /admin/payments, /admin/revenue,
@@ -33,11 +33,12 @@
 // =============================================================
 
 import { lazy } from 'react';
-import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import CompareBar from './components/CompareBar';
 import { useAuth } from './context/AuthContext';
+import useI18n from './i18n/useI18n';
 
 // Every page except the home page is downloaded only when it is first opened,
 // which keeps the first load small. Layout.jsx shows a placeholder meanwhile.
@@ -105,26 +106,15 @@ const SellerPayments = lazy(() => import('./pages/SellerPayments'));
 const FinanceCalculator = lazy(() => import('./pages/FinanceCalculator'));
 const ListingPerformance = lazy(() => import('./pages/ListingPerformance'));
 const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics'));
-
-function NotFound() {
-  return (
-    <div className="mx-auto max-w-2xl px-6 py-24 text-center">
-      <p className="eyebrow eyebrow-dark">404</p>
-      <h1 className="mt-4 text-4xl font-extrabold text-graphite-900">Page not found</h1>
-      <p className="mt-3 text-sm text-slate">The page you are looking for does not exist or has moved.</p>
-      <Link to="/" className="btn btn-primary mt-8">
-        Back to home
-      </Link>
-    </div>
-  );
-}
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 /** Shown while the first /auth/me call is still running. */
 function GuardLoading() {
+  const { t } = useI18n();
   return (
     <div className="mx-auto max-w-3xl px-6 py-24" role="status" aria-live="polite">
       <div className="skeleton h-8 w-48" />
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">{t('common.loading')}</span>
     </div>
   );
 }

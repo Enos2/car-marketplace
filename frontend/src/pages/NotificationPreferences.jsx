@@ -14,30 +14,19 @@
 //   address; message, enquiry and offer emails never contain the text itself.
 //   Uses GET and PUT /api/notifications/preferences. The list of types
 //   comes from the server, so a new type appears without a code change
-//   (unknown types fall back to their raw name).
+//   (unknown types fall back to their raw name). The titles and
+//   descriptions are translated (English / Kiswahili) through the
+//   np.t.<type>.title / .desc keys in en.pages4.js and sw.pages4.js.
 // =============================================================
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { notificationApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-
-const LABELS = {
-  'enquiry.new': ['New enquiries', 'A buyer asks about one of your listings.'],
-  'message.new': ['New messages', 'Someone replies in a conversation.'],
-  'review.new': ['New reviews', 'A buyer reviews you as a seller.'],
-  'alert.savedSearch': ['Saved search matches', 'A new car matches one of your saved searches.'],
-  'alert.priceDrop': ['Price drops', 'A car you saved gets cheaper.'],
-  'listing.expiring': ['Listing reminders', 'One of your listings is about to expire.'],
-  'listing.sold': ['Sold notices', 'A car you saved has been sold.'],
-  'auction.outbid': ['Outbid alerts', 'Someone bids higher than you in an auction.'],
-  'offer.new': ['New offers', 'A buyer makes a price offer on your car.'],
-  'offer.update': ['Offer updates', 'An offer you made or received is answered or expires.'],
-  'viewing.booked': ['Viewing bookings', 'A viewing is booked or changed.'],
-  'viewing.cancelled': ['Viewing cancellations', 'A viewing is cancelled.'],
-};
+import useI18n from '../i18n/useI18n';
 
 export default function NotificationPreferences() {
+  const { t } = useI18n();
   const [types, setTypes] = useState([]);
   const [muted, setMuted] = useState([]);
   const [saved, setSaved] = useState([]);
@@ -67,7 +56,7 @@ export default function NotificationPreferences() {
 
   function toggle(type) {
     setMsg(null);
-    setMuted((m) => (m.includes(type) ? m.filter((t) => t !== type) : [...m, type]));
+    setMuted((m) => (m.includes(type) ? m.filter((x) => x !== type) : [...m, type]));
   }
 
   async function save() {
@@ -79,7 +68,7 @@ export default function NotificationPreferences() {
       setSaved(r.data.muted);
       setEmailAlerts(!!r.data.emailAlerts);
       setSavedEmail(!!r.data.emailAlerts);
-      setMsg({ kind: 'success', text: 'Your notification settings are saved.' });
+      setMsg({ kind: 'success', text: t('np.saved') });
     } catch (e) {
       setMsg({ kind: 'error', text: e.message });
     } finally {
@@ -87,27 +76,31 @@ export default function NotificationPreferences() {
     }
   }
 
-  const dirty = emailAlerts !== savedEmail || muted.length !== saved.length || muted.some((t) => !saved.includes(t));
+  const dirty = emailAlerts !== savedEmail || muted.length !== saved.length || muted.some((x) => !saved.includes(x));
   const emailVerified = !security || security.emailVerified !== false;
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
-      <p className="eyebrow eyebrow-dark">Inbox</p>
-      <h1 className="mt-1 text-3xl font-extrabold text-graphite-900">Notification settings</h1>
+      <p className="eyebrow eyebrow-dark">{t('np.eyebrow')}</p>
+      <h1 className="mt-1 text-3xl font-extrabold text-graphite-900">{t('np.title')}</h1>
       <p className="mt-2 text-sm text-slate">
-        Choose which updates appear in your inbox. Security alerts and decisions about your account are always sent.
+        {t('np.sub')}
       </p>
-      <p className="mt-2 text-sm"><Link to="/notifications" className="font-semibold text-brand-500">← Back to notifications</Link></p>
+      <p className="mt-2 text-sm"><Link to="/notifications" className="font-semibold text-brand-500">{t('np.back')}</Link></p>
 
-      {loading && <div className="skeleton mt-8 h-48 w-full" role="status" aria-label="Loading" />}
+      {loading && <div className="skeleton mt-8 h-48 w-full" role="status" aria-label={t('common.loading')} />}
 
       {!loading && (
         <div className="card mt-8 divide-y divide-ivory-200">
-          {types.map((t) => {
-            const [title, desc] = LABELS[t] || [t, ''];
-            const on = !muted.includes(t);
+          {types.map((type) => {
+            const titleKey = `np.t.${type}.title`;
+            const descKey = `np.t.${type}.desc`;
+            const known = t(titleKey) !== titleKey;
+            const title = known ? t(titleKey) : type;
+            const desc = known ? t(descKey) : '';
+            const on = !muted.includes(type);
             return (
-              <label key={t} className="flex cursor-pointer items-start justify-between gap-4 p-4">
+              <label key={type} className="flex cursor-pointer items-start justify-between gap-4 p-4">
                 <span>
                   <span className="block text-sm font-semibold text-graphite-900">{title}</span>
                   {desc && <span className="block text-xs text-slate">{desc}</span>}
@@ -117,8 +110,8 @@ export default function NotificationPreferences() {
                   role="switch"
                   className="mt-1 h-5 w-5 shrink-0 accent-brand-500"
                   checked={on}
-                  onChange={() => toggle(t)}
-                  aria-label={`${title}: ${on ? 'on' : 'off'}`}
+                  onChange={() => toggle(type)}
+                  aria-label={`${title}: ${on ? t('np.on') : t('np.off')}`}
                 />
               </label>
             );
@@ -130,10 +123,9 @@ export default function NotificationPreferences() {
         <div className="card mt-6 p-4">
           <label className="flex cursor-pointer items-start justify-between gap-4">
             <span>
-              <span className="block text-sm font-semibold text-graphite-900">Also email me important alerts</span>
+              <span className="block text-sm font-semibold text-graphite-900">{t('np.email')}</span>
               <span className="block text-xs text-slate">
-                Saved search matches, price drops, outbid alerts, enquiries, messages, offers and viewing updates. At most 8 emails an hour.
-                Messages, enquiries and offers only tell you to open the site; the text is never put in the email.
+                {t('np.emailDesc')}
               </span>
             </span>
             <input
@@ -142,11 +134,11 @@ export default function NotificationPreferences() {
               className="mt-1 h-5 w-5 shrink-0 accent-brand-500"
               checked={emailAlerts}
               onChange={() => { setMsg(null); setEmailAlerts((v) => !v); }}
-              aria-label={`Email alerts: ${emailAlerts ? 'on' : 'off'}`}
+              aria-label={`${t('np.emailAria')}: ${emailAlerts ? t('np.on') : t('np.off')}`}
             />
           </label>
           {emailAlerts && !emailVerified && (
-            <p className="notice notice-warn mt-3">Verify your email address first. Emails are only sent to verified addresses.</p>
+            <p className="notice notice-warn mt-3">{t('np.verify')}</p>
           )}
         </div>
       )}
@@ -155,7 +147,7 @@ export default function NotificationPreferences() {
 
       {!loading && (
         <button type="button" className="btn btn-primary mt-6" onClick={save} disabled={saving || !dirty}>
-          {saving ? 'Saving…' : 'Save settings'}
+          {saving ? t('np.saving') : t('np.save')}
         </button>
       )}
     </div>

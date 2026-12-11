@@ -19,11 +19,13 @@ import enPages2 from '../src/i18n/en.pages2.js';
 import swPages2 from '../src/i18n/sw.pages2.js';
 import enPages3 from '../src/i18n/en.pages3.js';
 import swPages3 from '../src/i18n/sw.pages3.js';
+import enPages4 from '../src/i18n/en.pages4.js';
+import swPages4 from '../src/i18n/sw.pages4.js';
 import { translate, pickLanguage } from '../src/i18n/translate.js';
 
 // The site merges the extra files on top of en.js / sw.js (see I18nProvider.jsx).
-const en = { ...enBase, ...enPages2, ...enPages3 };
-const sw = { ...swBase, ...swPages2, ...swPages3 };
+const en = { ...enBase, ...enPages2, ...enPages3, ...enPages4 };
+const sw = { ...swBase, ...swPages2, ...swPages3, ...swPages4 };
 
 const problems = [];
 const placeholders = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');

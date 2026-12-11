@@ -4,8 +4,8 @@
 // =============================================================
 // Purpose:
 //   More English texts: compare vehicles, my offers, my viewings, the seller away notice,
-//   page titles, the make landing pages (/cars/:make), report a listing
-//   and the finance calculator.
+//   page titles, the make landing pages (/cars/:make), report a listing,
+//   the finance calculator, the compare bar and the account page.
 //   Merged on top of en.js and en.pages2.js (see I18nProvider.jsx).
 //   Every key must also exist in sw.pages3.js (`npm run check:i18n`).
 // =============================================================
@@ -108,6 +108,25 @@ const enPages3 = {
   'fc.colMonthly': 'Monthly',
   'fc.colInterest': 'Interest',
   'fc.colTotal': 'Total',
+
+  // ----- compare bar -----
+  'cb.region': 'Vehicle comparison',
+  'cb.selected': '{n} of {max} selected to compare',
+  'cb.atLeast': ' · choose at least 2',
+  'cb.clear': 'Clear',
+  'cb.compare': 'Compare',
+
+  // ----- my data and account -----
+  'ac.title': 'My data and account',
+  'ac.dlTitle': 'Download my data',
+  'ac.dlText': 'Get a file with your profile, listings, enquiries, saved cars and activity. Passwords and security secrets are never included.',
+  'ac.preparing': 'Preparing…',
+  'ac.closeTitle': 'Close my account',
+  'ac.closeText': 'This erases your personal details and photos and cannot be undone. You cannot close the account while you have a live auction or a booked viewing. Security records (which include IP addresses) are kept on purpose. Want a copy first? Download your data above.',
+  'ac.password': 'Current password',
+  'ac.confirm': 'Type DELETE to confirm',
+  'ac.closing': 'Closing…',
+  'ac.security': 'Security settings →',
 
   // ----- my viewings -----
   'mv.title': 'My viewings',

@@ -5,14 +5,18 @@
 // Purpose:
 //   Display the buyer's own receipt as plain text in a
 //   monospace card. Copy-to-clipboard button top right.
+//   The page labels are translated (English / Kiswahili); the receipt
+//   text itself is written by the server and stays in English.
 // =============================================================
 
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../services/api';
 import Reveal from '../components/Reveal';
+import useI18n from '../i18n/useI18n';
 
 export default function ReceiptView() {
+  const { t } = useI18n();
   const { id } = useParams();
   const [receipt, setReceipt] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,10 +50,10 @@ export default function ReceiptView() {
         to="/viewings"
         className="text-sm font-semibold uppercase tracking-wide text-zinc-500 hover:text-zinc-900"
       >
-        ← Back to my viewings
+        {t('rc.back')}
       </Link>
 
-      {loading && <p className="mt-6 text-sm text-zinc-500">Loading receipt…</p>}
+      {loading && <p className="mt-6 text-sm text-zinc-500">{t('rc.loading')}</p>}
 
       {error && (
         <div className="mt-6 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
@@ -61,7 +65,7 @@ export default function ReceiptView() {
         <Reveal>
           <div className="mt-6 flex items-center justify-between">
             <div>
-              <h1 className="text-3xl text-zinc-900">Receipt</h1>
+              <h1 className="text-3xl text-zinc-900">{t('rc.title')}</h1>
               <p className="mt-1 text-xs uppercase tracking-widest text-zinc-500 font-semibold">
                 {receipt.receiptNumber}
               </p>
@@ -71,7 +75,7 @@ export default function ReceiptView() {
               onClick={handleCopy}
               className="rounded-md border border-zinc-300 px-3 py-2 text-xs font-semibold uppercase tracking-widest text-zinc-700 hover:border-zinc-900 transition-colors"
             >
-              {copied ? 'Copied' : 'Copy'}
+              {copied ? t('rc.copied') : t('rc.copy')}
             </button>
           </div>
 
@@ -86,4 +90,5 @@ export default function ReceiptView() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/ReceiptView.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
