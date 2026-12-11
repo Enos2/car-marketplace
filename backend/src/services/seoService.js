@@ -9,6 +9,7 @@
 //     - vehicleSeo: page title, description, and schema.org JSON-LD
 //       for one listing
 //     - safeJsonLd: JSON that is safe to place inside a <script> tag
+//     - makeSlug: the address part for a make landing page (/cars/<slug>)
 //
 //   Only PUBLISHED listings are ever passed in by the controller, and
 //   only public fields are used here (no seller contact details, no
@@ -129,8 +130,20 @@ function vehicleSeo(v, baseUrl) {
   return { title, description, canonical: url, image: images[0] || null, jsonLd };
 }
 
-module.exports = { MAX_SITEMAP_URLS, escapeXml, buildSitemap, buildRobotsTxt, safeJsonLd, vehicleSeo };
+/**
+ * Address part of a make landing page: "Land Rover" -> "land-rover".
+ * Returns '' for anything that is not a plain make name (so it never reaches the sitemap).
+ */
+function makeSlug(make) {
+  const text = String(make === undefined || make === null ? '' : make).trim().toLowerCase();
+  if (!text || text.length > 40 || !/^[a-z0-9][a-z0-9 .&-]*$/.test(text)) return '';
+  const slug = text.replace(/[\s.&]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  return slug;
+}
+
+module.exports = { MAX_SITEMAP_URLS, escapeXml, buildSitemap, buildRobotsTxt, safeJsonLd, vehicleSeo, makeSlug };
 
 // =============================================================
 // END OF FILE: backend/src/services/seoService.js
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -18,8 +18,9 @@
 //   Seller routes also include /seller/verification, /seller/profile,
 //   /seller/import, /seller/reviews and /seller/payments (payment history).
 //   Offers: /offers (buyer) and /seller/offers (seller).
-//   Public pages include /dealers/:slug, /sellers/:id, /compare and
-//   /finance (the finance calculator).
+//   Public pages include /dealers/:slug, /sellers/:id, /compare,
+//   /finance (the finance calculator) and /cars/:make (one landing page
+//   per make, listed in the sitemap).
 //   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews,
 //   /admin/offers, /admin/promotions, /admin/payments, /admin/revenue,
@@ -42,6 +43,7 @@ import { useAuth } from './context/AuthContext';
 // which keeps the first load small. Layout.jsx shows a placeholder meanwhile.
 const Vehicles = lazy(() => import('./pages/Vehicles'));
 const VehicleDetail = lazy(() => import('./pages/VehicleDetail'));
+const MakeLanding = lazy(() => import('./pages/MakeLanding'));
 const ContactSeller = lazy(() => import('./pages/ContactSeller'));
 const BookViewing = lazy(() => import('./pages/BookViewing'));
 const MyViewings = lazy(() => import('./pages/MyViewings'));
@@ -167,6 +169,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/vehicles" element={<Vehicles />} />
+        <Route path="/cars/:make" element={<MakeLanding />} />
         <Route path="/vehicles/:id" element={<VehicleDetail />} />
         <Route path="/vehicles/:id/contact" element={<ContactSeller />} />
         <Route path="/vehicles/:id/book" element={<BookViewing />} />

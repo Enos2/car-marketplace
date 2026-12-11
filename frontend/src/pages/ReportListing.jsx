@@ -1,21 +1,19 @@
 // =============================================================
 // FILE: frontend/src/pages/ReportListing.jsx
+// PURPOSE: Report a listing form (/vehicles/:id/report). Texts are
+//          translated (English / Kiswahili) through useI18n().
 // PROJECT: Rotavo Motors
 // =============================================================
 
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../services/api';
+import useI18n from '../i18n/useI18n';
 
-const REASONS = [
-  { value: 'fraud', label: 'Fraud or scam' },
-  { value: 'inaccurate', label: 'Inaccurate information' },
-  { value: 'inappropriate', label: 'Inappropriate content' },
-  { value: 'duplicate', label: 'Duplicate listing' },
-  { value: 'other', label: 'Other' },
-];
+const REASONS = ['fraud', 'inaccurate', 'inappropriate', 'duplicate', 'other'];
 
 export default function ReportListing() {
+  const { t } = useI18n();
   const { id } = useParams();
   const [reason, setReason] = useState('fraud');
   const [details, setDetails] = useState('');
@@ -36,7 +34,7 @@ export default function ReportListing() {
       });
       setSubmitted(true);
     } catch (err) {
-      setError(err.message || 'Could not send report.');
+      setError(err.message || t('rl.error'));
     } finally {
       setSubmitting(false);
     }
@@ -46,12 +44,12 @@ export default function ReportListing() {
     return (
       <div className="mx-auto max-w-md px-6 py-16">
         <div className="rounded-2xl border border-zinc-200 bg-white p-8">
-          <h1 className="text-2xl font-extrabold text-zinc-900">Report received</h1>
+          <h1 className="text-2xl font-extrabold text-zinc-900">{t('rl.sentTitle')}</h1>
           <p className="mt-3 text-sm text-zinc-600">
-            Thanks — our team will review this listing. You can keep browsing.
+            {t('rl.sentText')}
           </p>
           <Link to={`/vehicles/${id}`} className="mt-6 inline-block text-sm font-semibold text-brand-500 hover:text-brand-hover">
-            ← Back to the listing
+            {t('rl.back')}
           </Link>
         </div>
       </div>
@@ -61,17 +59,17 @@ export default function ReportListing() {
   return (
     <div className="mx-auto max-w-md px-6 py-16">
       <Link to={`/vehicles/${id}`} className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 uppercase tracking-wider">
-        ← Back to the listing
+        {t('rl.back')}
       </Link>
-      <h1 className="mt-4 text-3xl font-extrabold text-zinc-900">Report this listing</h1>
+      <h1 className="mt-4 text-3xl font-extrabold text-zinc-900">{t('rl.title')}</h1>
       <p className="mt-2 text-sm text-zinc-500">
-        Reports are confidential. Only our moderation team sees them.
+        {t('rl.sub')}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-5">
         <div>
           <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
-            Reason
+            {t('rl.reason')}
           </label>
           <select
             value={reason}
@@ -79,14 +77,14 @@ export default function ReportListing() {
             className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:border-brand-500"
           >
             {REASONS.map((r) => (
-              <option key={r.value} value={r.value}>{r.label}</option>
+              <option key={r} value={r}>{t(`rl.r.${r}`)}</option>
             ))}
           </select>
         </div>
 
         <div>
           <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
-            What's wrong? (optional)
+            {t('rl.details')}
           </label>
           <textarea
             rows={5}
@@ -106,7 +104,7 @@ export default function ReportListing() {
           disabled={submitting}
           className="w-full rounded-full bg-brand-500 text-white py-3 text-sm font-semibold hover:bg-brand-hover disabled:opacity-50"
         >
-          {submitting ? 'Sending…' : 'Submit report'}
+          {submitting ? t('rl.sending') : t('rl.send')}
         </button>
       </form>
     </div>
@@ -115,4 +113,5 @@ export default function ReportListing() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/ReportListing.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

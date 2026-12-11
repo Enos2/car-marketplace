@@ -4,7 +4,8 @@
 // =============================================================
 // Purpose:
 //   Kiswahili texts for en.pages3.js (compare vehicles, my offers, my
-//   viewings, seller away notice). Keys and {placeholders} must match
+//   viewings, away notice, page titles, make landing pages, report a
+//   listing, finance calculator). Keys and {placeholders} must match
 //   exactly (`npm run check:i18n`). Wording needs a native speaker's review.
 // =============================================================
 
@@ -52,6 +53,60 @@ const swPages3 = {
 
   // ----- seller away notice -----
   'sf.away': 'Hayupo hadi {date}. Majibu yanaweza kuchelewa.',
+
+  'detail.pageTitle': '{name} inauzwa Kenya',
+
+  // ----- make landing pages (/cars/:make) -----
+  'mk.title': 'Magari ya {make} yanayouzwa Kenya',
+  'mk.metaDesc': 'Vinjari magari {n} ya {make} yanayouzwa Kenya kwenye Rotavo Motors. Wauzaji waliothibitishwa, bei za uaminifu.',
+  'mk.metaNone': 'Tafuta magari ya {make} yanayouzwa Kenya kwenye Rotavo Motors.',
+  'mk.loading': 'Inapakia magari',
+  'mk.none': 'Hakuna magari ya {make} yanayouzwa kwa sasa. Rudi tena hivi karibuni au vinjari magari yote.',
+  'mk.count1': 'Gari 1 la {make} linauzwa',
+  'mk.countN': 'Magari {n} ya {make} yanauzwa',
+  'mk.seeAll': 'Tazama magari yote ya {make}',
+  'mk.browseAll': 'Vinjari magari yote',
+
+  // ----- report a listing -----
+  'rl.back': '← Rudi kwenye tangazo',
+  'rl.sentTitle': 'Ripoti imepokelewa',
+  'rl.sentText': 'Asante. Timu yetu itakagua tangazo hili. Unaweza kuendelea kuvinjari.',
+  'rl.title': 'Ripoti tangazo hili',
+  'rl.sub': 'Ripoti ni siri. Ni timu yetu ya usimamizi pekee inayoziona.',
+  'rl.reason': 'Sababu',
+  'rl.r.fraud': 'Ulaghai au utapeli',
+  'rl.r.inaccurate': 'Taarifa zisizo sahihi',
+  'rl.r.inappropriate': 'Maudhui yasiyofaa',
+  'rl.r.duplicate': 'Tangazo lililorudiwa',
+  'rl.r.other': 'Nyingine',
+  'rl.details': 'Kuna tatizo gani? (si lazima)',
+  'rl.sending': 'Inatuma…',
+  'rl.send': 'Tuma ripoti',
+  'rl.error': 'Haikuweza kutuma ripoti.',
+
+  // ----- finance calculator -----
+  'fc.title': 'Kikokotoo cha mkopo wa gari',
+  'fc.sub': 'Kokotoa malipo ya kila mwezi kabla ya kuzungumza na mkopeshaji.',
+  'fc.for': 'Kwa ajili ya',
+  'fc.price': 'Bei ya gari (KES)',
+  'fc.deposit': 'Amana ya awali (KES)',
+  'fc.months': 'Muda wa mkopo (miezi)',
+  'fc.rate': 'Riba (% kwa mwaka)',
+  'fc.rateHint': 'Mwulize mkopeshaji wako riba halisi.',
+  'fc.income': 'Mapato ya kila mwezi (si lazima)',
+  'fc.incomeHint': 'Hutumika tu kuonyesha sehemu ya mapato inayochukuliwa na malipo. Hakuna kinachohifadhiwa.',
+  'fc.calc': 'Kokotoa',
+  'fc.calculating': 'Inakokotoa…',
+  'fc.monthly': 'Malipo ya kila mwezi',
+  'fc.interest': 'Jumla ya riba',
+  'fc.total': 'Gharama ya jumla',
+  'fc.loanLine': 'Mkopo wa {loan} baada ya amana ya {deposit} ({pct}% ya bei).',
+  'fc.incomeShare': 'Malipo ni {pct}% ya mapato yako ya kila mwezi.',
+  'fc.compare': 'Linganisha muda wa mkopo',
+  'fc.colMonths': 'Miezi',
+  'fc.colMonthly': 'Kila mwezi',
+  'fc.colInterest': 'Riba',
+  'fc.colTotal': 'Jumla',
 
   // ----- my viewings -----
   'mv.title': 'Ziara zangu za kutazama',

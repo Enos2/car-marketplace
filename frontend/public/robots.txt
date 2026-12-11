@@ -1,0 +1,22 @@
+# =============================================================
+# FILE: frontend/public/robots.txt
+# PROJECT: Rotavo Motors
+# =============================================================
+# Served at https://rotavo-motors.web.app/robots.txt. Keeps private areas out
+# of search results and points crawlers at the sitemap, which the API builds.
+# If the API address changes, change the Sitemap line too.
+User-agent: *
+Disallow: /admin
+Disallow: /seller
+Disallow: /account
+Disallow: /messages
+Disallow: /notifications
+Disallow: /offers
+Disallow: /viewings
+Disallow: /favorites
+Disallow: /saved-searches
+Disallow: /reset-password
+Disallow: /verify-email
+Allow: /
+
+Sitemap: https://car-marketplace-api-sw94.onrender.com/api/seo/sitemap.xml

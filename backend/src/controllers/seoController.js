@@ -4,7 +4,9 @@
 // =============================================================
 // Purpose:
 //   Public search-engine endpoints, mounted at /api/seo.
-//     GET /api/seo/sitemap.xml    published listings + main pages
+//     GET /api/seo/sitemap.xml    published listings, dealer pages, one
+//                                 /cars/<make> page per make that has a
+//                                 published listing, and the main pages
 //     GET /api/seo/robots.txt     crawler rules
 //     GET /api/seo/vehicles/:id   title, description, canonical URL and
 //                                 JSON-LD for one published listing
@@ -23,6 +25,7 @@ const seo = require('../services/seoService');
 
 const CACHE_MS = 10 * 60 * 1000;
 const MAX_LISTINGS = 5000;
+const MAX_MAKES = 200;
 const STATIC_PAGES = [
   { path: '/', changefreq: 'daily', priority: 1 },
   { path: '/vehicles', changefreq: 'hourly', priority: 0.9 },
@@ -42,8 +45,12 @@ const sitemap = asyncHandler(async (req, res) => {
       .select('_id updatedAt publishedAt')
       .lean();
     const dealers = await SellerProfile.find({ slug: { $exists: true, $ne: null } }).select('slug updatedAt').limit(2000).lean();
+    // One landing page per make that has at least one published listing.
+    const makes = await Vehicle.distinct('make', { status: 'published' });
+    const makeSlugs = [...new Set((makes || []).map(seo.makeSlug).filter(Boolean))].slice(0, MAX_MAKES);
     const entries = [
       ...STATIC_PAGES,
+      ...makeSlugs.map((slug) => ({ path: `/cars/${slug}`, changefreq: 'daily', priority: 0.8 })),
       ...dealers.map((d) => ({ path: `/dealers/${d.slug}`, lastmod: d.updatedAt, changefreq: 'weekly', priority: 0.6 })),
       ...vehicles.map((v) => ({
         path: `/vehicles/${v._id}`,
@@ -85,4 +92,5 @@ module.exports = { sitemap, robots, vehicleSeo, _resetCache };
 
 // =============================================================
 // END OF FILE: backend/src/controllers/seoController.js
+// PROJECT: Rotavo Motors
 // =============================================================

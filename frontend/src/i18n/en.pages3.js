@@ -3,10 +3,11 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   More English texts: compare vehicles, my offers and my viewings,
-//   plus the seller "away" notice. Merged on top of en.js and
-//   en.pages2.js (see I18nProvider.jsx). Every key must also exist in
-//   sw.pages3.js (`npm run check:i18n`).
+//   More English texts: compare vehicles, my offers, my viewings, the seller away notice,
+//   page titles, the make landing pages (/cars/:make), report a listing
+//   and the finance calculator.
+//   Merged on top of en.js and en.pages2.js (see I18nProvider.jsx).
+//   Every key must also exist in sw.pages3.js (`npm run check:i18n`).
 // =============================================================
 
 const enPages3 = {
@@ -53,6 +54,60 @@ const enPages3 = {
 
   // ----- seller away notice -----
   'sf.away': 'Away until {date}. Replies may be slower.',
+
+  'detail.pageTitle': '{name} for sale in Kenya',
+
+  // ----- make landing pages (/cars/:make) -----
+  'mk.title': '{make} cars for sale in Kenya',
+  'mk.metaDesc': 'Browse {n} {make} cars for sale in Kenya on Rotavo Motors. Verified sellers, honest prices.',
+  'mk.metaNone': 'Find {make} cars for sale in Kenya on Rotavo Motors.',
+  'mk.loading': 'Loading cars',
+  'mk.none': 'There are no {make} cars for sale right now. Check back soon or browse all cars.',
+  'mk.count1': '1 {make} car for sale',
+  'mk.countN': '{n} {make} cars for sale',
+  'mk.seeAll': 'See all {make} cars',
+  'mk.browseAll': 'Browse all cars',
+
+  // ----- report a listing -----
+  'rl.back': '← Back to the listing',
+  'rl.sentTitle': 'Report received',
+  'rl.sentText': 'Thanks. Our team will review this listing. You can keep browsing.',
+  'rl.title': 'Report this listing',
+  'rl.sub': 'Reports are confidential. Only our moderation team sees them.',
+  'rl.reason': 'Reason',
+  'rl.r.fraud': 'Fraud or scam',
+  'rl.r.inaccurate': 'Inaccurate information',
+  'rl.r.inappropriate': 'Inappropriate content',
+  'rl.r.duplicate': 'Duplicate listing',
+  'rl.r.other': 'Other',
+  'rl.details': 'What\'s wrong? (optional)',
+  'rl.sending': 'Sending…',
+  'rl.send': 'Submit report',
+  'rl.error': 'Could not send report.',
+
+  // ----- finance calculator -----
+  'fc.title': 'Finance calculator',
+  'fc.sub': 'Work out a monthly instalment before you talk to a lender.',
+  'fc.for': 'For',
+  'fc.price': 'Vehicle price (KES)',
+  'fc.deposit': 'Deposit (KES)',
+  'fc.months': 'Loan length (months)',
+  'fc.rate': 'Interest rate (% a year)',
+  'fc.rateHint': 'Ask your lender for their real rate.',
+  'fc.income': 'Monthly income (optional)',
+  'fc.incomeHint': 'Used only to show what share of it the instalment takes. Nothing is saved.',
+  'fc.calc': 'Calculate',
+  'fc.calculating': 'Calculating…',
+  'fc.monthly': 'Monthly instalment',
+  'fc.interest': 'Total interest',
+  'fc.total': 'Total cost',
+  'fc.loanLine': 'Loan of {loan} after a {deposit} deposit ({pct}% of the price).',
+  'fc.incomeShare': 'The instalment is {pct}% of your monthly income.',
+  'fc.compare': 'Compare loan lengths',
+  'fc.colMonths': 'Months',
+  'fc.colMonthly': 'Monthly',
+  'fc.colInterest': 'Interest',
+  'fc.colTotal': 'Total',
 
   // ----- my viewings -----
   'mv.title': 'My viewings',
