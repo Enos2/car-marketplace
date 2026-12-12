@@ -10,6 +10,7 @@
 //       translation can never lose or rename a value;
 //     - every known server error message, form problem and notification
 //       title has a Kiswahili twin;
+//     - every browser-tab title key exists in both languages;
 //     - translate() and pickLanguage() behave (fallback, placeholders,
 //       no prototype lookups).
 //   Exits with code 1 and lists the problems when anything is wrong.
@@ -26,6 +27,7 @@ import swPages4 from '../src/i18n/sw.pages4.js';
 import enPages5 from '../src/i18n/en.pages5.js';
 import swPages5 from '../src/i18n/sw.pages5.js';
 import { translate, pickLanguage } from '../src/i18n/translate.js';
+import { titleKeyFor, ROUTE_TITLE_KEYS } from '../src/i18n/routeTitles.js';
 import { SERVER_MESSAGES, localizeMessage, localizeNotificationTitle, localizeDetails } from '../src/i18n/serverMessages.js';
 
 // The site merges the extra files on top of en.js / sw.js (see I18nProvider.jsx).
@@ -80,6 +82,21 @@ expect('notif title unknown', localizeNotificationTitle('Something else', 'sw'),
 expect('details sw', localizeDetails([{ field: 'email', message: 'Enter a valid email' }], 'sw')[0].message, 'Weka barua pepe halali.');
 expect('details en', localizeDetails([{ field: 'email', message: 'Enter a valid email' }], 'en')[0].message, 'Enter a valid email');
 expect('details null', localizeDetails(null, 'sw'), null);
+
+for (const key of ROUTE_TITLE_KEYS) {
+  if (!(key in en) || !(key in sw)) problems.push(`page title key missing a translation: ${key}`);
+}
+expect('title home', titleKeyFor('/'), null);
+expect('title vehicles', titleKeyFor('/vehicles'), 'title.vehicles');
+expect('title trailing slash', titleKeyFor('/vehicles/'), 'title.vehicles');
+expect('title car page left to the page', titleKeyFor('/vehicles/abc123'), null);
+expect('title make page left to the page', titleKeyFor('/cars/toyota'), null);
+expect('title contact', titleKeyFor('/vehicles/abc/contact'), 'title.contact');
+expect('title seller area', titleKeyFor('/seller/listings/new'), 'title.sellerArea');
+expect('title admin area', titleKeyFor('/admin/users'), 'title.adminArea');
+expect('title dealer', titleKeyFor('/dealers/acme'), 'title.seller');
+expect('title unknown', titleKeyFor('/no-such-page'), 'title.notFound');
+expect('title prototype name', titleKeyFor('/constructor'), 'title.notFound');
 
 if (problems.length) {
   console.error(`i18n check failed (${problems.length}):\n- ${problems.join('\n- ')}`);
