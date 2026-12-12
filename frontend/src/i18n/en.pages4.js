@@ -4,7 +4,7 @@
 // =============================================================
 // Purpose:
 //   More English texts: the auctions pages, notification settings, the receipt page,
-//   Help, About, the 404 page and the error page.
+//   Help, About, the 404 page, the error page and seller reviews.
 //   Merged on top of the other dictionaries (see I18nProvider.jsx).
 //   Keys and {placeholders} must match between en.pages4.js and
 //   sw.pages4.js (`npm run check:i18n`).
@@ -120,6 +120,43 @@ const enPages4 = {
   'er.title': 'This page could not be shown',
   'er.text': 'Try reloading the page. If it keeps happening, go back to the home page and try again in a few minutes.',
   'er.reload': 'Reload page',
+  'sr.title': 'Reviews',
+  'sr.summary1': '{avg} from 1 review',
+  'sr.summaryN': '{avg} from {n} reviews',
+  'sr.starsOf': '{n} out of 5 stars',
+  'sr.rating': 'Rating',
+  'sr.star1': '{n} star',
+  'sr.starN': '{n} stars',
+  'sr.loading': 'Loading reviews',
+  'sr.none': 'No reviews yet.',
+  'sr.yours': 'Your review',
+  'sr.verified': 'Verified interaction',
+  'sr.sellerReply': 'Reply from the seller',
+  'sr.edit': 'Edit',
+  'sr.delete': 'Delete',
+  'sr.replyLabel': 'Your public reply',
+  'sr.posting': 'Posting…',
+  'sr.post': 'Post reply',
+  'sr.writeTitle': 'Write a review',
+  'sr.editTitle': 'Edit your review',
+  'sr.signinA': 'Sign in',
+  'sr.signinB': 'to review this seller.',
+  'sr.already': 'You have already reviewed this seller. Use Edit or Delete on your review above.',
+  'sr.removed': ' A moderator removed it, so it is not shown publicly.',
+  'sr.notEligible': 'You can review a seller after a completed viewing, or after a conversation in which they replied.',
+  'sr.experience': 'Your experience (optional)',
+  'sr.hint': 'Be honest and polite. Do not share phone numbers or personal details.',
+  'sr.sending': 'Sending…',
+  'sr.save': 'Save changes',
+  'sr.publish': 'Publish review',
+  'sr.cancel': 'Cancel',
+  'sr.chooseStars': 'Choose a star rating first.',
+  'sr.updated': 'Your review was updated.',
+  'sr.thanks': 'Thank you. Your review is published.',
+  'sr.deleted': 'Your review was deleted.',
+  'sr.confirmDelete': 'Delete your review? This cannot be undone.',
+  'sr.err.NOT_ELIGIBLE': 'You can review a seller after a completed viewing or a conversation with them.',
+  'sr.err.ALREADY_REVIEWED': 'You have already reviewed this seller.',
 };
 
 export default enPages4;

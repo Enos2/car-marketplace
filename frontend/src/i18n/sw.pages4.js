@@ -4,7 +4,8 @@
 // =============================================================
 // Purpose:
 //   Kiswahili texts for en.pages4.js (the auctions pages, notification
-//   settings, the receipt page, Help and About).
+//   settings, the receipt page, Help, About, the 404 page, the error page
+//   and seller reviews).
 //   Merged on top of the other dictionaries (see I18nProvider.jsx).
 //   Keys and {placeholders} must match between en.pages4.js and
 //   sw.pages4.js (`npm run check:i18n`). Wording needs a native speaker's review.
@@ -113,6 +114,50 @@ const swPages4 = {
   'ab.s3': 'Matangazo yanayotiliwa shaka yanaweza kuripotiwa na huchunguzwa na timu yetu.',
   'ab.s4': 'Hatua za wasimamizi hurekodiwa kwenye kumbukumbu ya ukaguzi.',
   'ab.risk': 'Hakuna mfumo wa mtandaoni usio na hatari. Kagua gari na stakabadhi zake ana kwa ana kila wakati kabla ya kulipa.',
+  'nf.title': 'Ukurasa haujapatikana',
+  'nf.text': 'Ukurasa unaoutafuta haupo au umehamishwa.',
+  'nf.home': 'Rudi mwanzo',
+  'er.eyebrow': 'Hitilafu imetokea',
+  'er.title': 'Ukurasa huu haukuweza kuonyeshwa',
+  'er.text': 'Jaribu kupakia ukurasa upya. Tatizo likiendelea, rudi kwenye ukurasa wa mwanzo na ujaribu tena baada ya dakika chache.',
+  'er.reload': 'Pakia ukurasa upya',
+  'sr.title': 'Maoni',
+  'sr.summary1': '{avg} kutoka maoni 1',
+  'sr.summaryN': '{avg} kutoka maoni {n}',
+  'sr.starsOf': 'Nyota {n} kati ya 5',
+  'sr.rating': 'Alama',
+  'sr.star1': 'Nyota {n}',
+  'sr.starN': 'Nyota {n}',
+  'sr.loading': 'Inapakia maoni',
+  'sr.none': 'Hakuna maoni bado.',
+  'sr.yours': 'Maoni yako',
+  'sr.verified': 'Mawasiliano yaliyothibitishwa',
+  'sr.sellerReply': 'Jibu kutoka kwa muuzaji',
+  'sr.edit': 'Hariri',
+  'sr.delete': 'Futa',
+  'sr.replyLabel': 'Jibu lako la hadharani',
+  'sr.posting': 'Inatuma…',
+  'sr.post': 'Tuma jibu',
+  'sr.writeTitle': 'Andika maoni',
+  'sr.editTitle': 'Hariri maoni yako',
+  'sr.signinA': 'Ingia',
+  'sr.signinB': 'ili kutoa maoni kuhusu muuzaji huyu.',
+  'sr.already': 'Tayari umetoa maoni kuhusu muuzaji huyu. Tumia Hariri au Futa kwenye maoni yako hapo juu.',
+  'sr.removed': ' Msimamizi ameyaondoa, kwa hivyo hayaonyeshwi hadharani.',
+  'sr.notEligible': 'Unaweza kutoa maoni kuhusu muuzaji baada ya ziara ya kutazama iliyokamilika, au baada ya mazungumzo ambayo amejibu.',
+  'sr.experience': 'Uzoefu wako (si lazima)',
+  'sr.hint': 'Kuwa mkweli na mstaarabu. Usishiriki namba za simu wala taarifa binafsi.',
+  'sr.sending': 'Inatuma…',
+  'sr.save': 'Hifadhi mabadiliko',
+  'sr.publish': 'Chapisha maoni',
+  'sr.cancel': 'Ghairi',
+  'sr.chooseStars': 'Chagua idadi ya nyota kwanza.',
+  'sr.updated': 'Maoni yako yamesasishwa.',
+  'sr.thanks': 'Asante. Maoni yako yamechapishwa.',
+  'sr.deleted': 'Maoni yako yamefutwa.',
+  'sr.confirmDelete': 'Ufute maoni yako? Hili haliwezi kutenduliwa.',
+  'sr.err.NOT_ELIGIBLE': 'Unaweza kutoa maoni kuhusu muuzaji baada ya ziara ya kutazama iliyokamilika au mazungumzo naye.',
+  'sr.err.ALREADY_REVIEWED': 'Tayari umetoa maoni kuhusu muuzaji huyu.',
 };
 
 export default swPages4;

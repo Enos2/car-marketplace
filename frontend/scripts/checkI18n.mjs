@@ -8,6 +8,8 @@
 //     - no value is empty;
 //     - the {placeholders} in each pair of texts match exactly, so a
 //       translation can never lose or rename a value;
+//     - every known server error message, form problem and notification
+//       title has a Kiswahili twin;
 //     - translate() and pickLanguage() behave (fallback, placeholders,
 //       no prototype lookups).
 //   Exits with code 1 and lists the problems when anything is wrong.
@@ -22,6 +24,7 @@ import swPages3 from '../src/i18n/sw.pages3.js';
 import enPages4 from '../src/i18n/en.pages4.js';
 import swPages4 from '../src/i18n/sw.pages4.js';
 import { translate, pickLanguage } from '../src/i18n/translate.js';
+import { SERVER_MESSAGES, localizeMessage, localizeNotificationTitle, localizeDetails } from '../src/i18n/serverMessages.js';
 
 // The site merges the extra files on top of en.js / sw.js (see I18nProvider.jsx).
 const en = { ...enBase, ...enPages2, ...enPages3, ...enPages4 };
@@ -57,6 +60,24 @@ expect('missing var kept', translate(dicts, 'en', 'a', {}), 'Hi {name}');
 expect('pick stored', pickLanguage('sw', 'en-US'), 'sw');
 expect('pick browser', pickLanguage(null, 'sw-KE'), 'sw');
 expect('pick default', pickLanguage('fr', 'fr-FR'), 'en');
+
+for (const [english, kiswahili] of Object.entries(SERVER_MESSAGES)) {
+  if (typeof kiswahili !== 'string' || kiswahili.trim() === '') problems.push(`empty server message translation: ${english}`);
+  if (kiswahili === english) problems.push(`server message not translated: ${english}`);
+}
+expect('server message sw', localizeMessage('Vehicle not found', 'sw'), 'Gari halikupatikana.');
+expect('server message en', localizeMessage('Vehicle not found', 'en'), 'Vehicle not found');
+expect('server message unknown', localizeMessage('Some new message', 'sw'), 'Some new message');
+expect('server message prototype', localizeMessage('constructor', 'sw'), 'constructor');
+expect('notif title fixed', localizeNotificationTitle('New message', 'sw'), 'Ujumbe mpya');
+expect('notif title stars', localizeNotificationTitle('New 5-star review', 'sw'), 'Maoni mapya ya nyota 5');
+expect('notif title match', localizeNotificationTitle('New match: 2018 Toyota Prado', 'sw'), 'Inayolingana mpya: 2018 Toyota Prado');
+expect('notif title drop', localizeNotificationTitle('Price drop: Mazda CX-5', 'sw'), 'Bei imeshuka: Mazda CX-5');
+expect('notif title en', localizeNotificationTitle('New message', 'en'), 'New message');
+expect('notif title unknown', localizeNotificationTitle('Something else', 'sw'), 'Something else');
+expect('details sw', localizeDetails([{ field: 'email', message: 'Enter a valid email' }], 'sw')[0].message, 'Weka barua pepe halali.');
+expect('details en', localizeDetails([{ field: 'email', message: 'Enter a valid email' }], 'en')[0].message, 'Enter a valid email');
+expect('details null', localizeDetails(null, 'sw'), null);
 
 if (problems.length) {
   console.error(`i18n check failed (${problems.length}):\n- ${problems.join('\n- ')}`);
