@@ -19,15 +19,15 @@
 //     3. If the session cannot be renewed, a "rm:session-expired"
 //        browser event is fired so AuthContext can sign the user out.
 //     4. Errors are normalised to { status, code, message, details }.
-//        Known English messages are swapped for Kiswahili when the site
-//        is in Kiswahili (i18n/serverMessages.js).
+//        Known English messages (and form problems in details) are swapped
+//        for Kiswahili when the site is in Kiswahili (i18n/serverMessages.js).
 //
 //   Tokens are kept in memory only (never localStorage), so they
 //   cannot be read by injected scripts after a page reload.
 // =============================================================
 
 import axios from 'axios';
-import { localizeMessage } from '../i18n/serverMessages';
+import { localizeMessage, localizeDetails } from '../i18n/serverMessages';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -142,7 +142,7 @@ function normalise(error) {
     code: (data && data.code) || null,
     // Known messages are shown in Kiswahili when the site is in Kiswahili.
     message: localizeMessage(message),
-    details: (data && data.details) || null,
+    details: localizeDetails((data && data.details) || null),
   };
 }
 

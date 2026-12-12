@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "check:i18n": "node scripts/checkI18n.mjs",
+    "make:icons": "node scripts/makeIcons.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

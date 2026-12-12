@@ -37,6 +37,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import CompareBar from './components/CompareBar';
+import ServerWakingBanner from './components/ServerWakingBanner';
 import { useAuth } from './context/AuthContext';
 import useI18n from './i18n/useI18n';
 
@@ -237,6 +238,7 @@ export default function App() {
       </Route>
     </Routes>
     <CompareBar />
+    <ServerWakingBanner />
     </>
   );
 }

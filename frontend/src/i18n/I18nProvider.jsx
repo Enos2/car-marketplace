@@ -11,7 +11,7 @@
 //     - <html lang> is kept in step, for screen readers and search engines.
 //   Provides { lang, setLang, t } through useI18n().
 //   The texts come from en.js / sw.js plus the extra files en.pages2.js,
-//   en.pages3.js, en.pages4.js (and the sw.* twins), merged on top.
+//   en.pages3.js, en.pages4.js, en.pages5.js (and the sw.* twins), merged on top.
 // =============================================================
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -25,10 +25,12 @@ import enPages3 from './en.pages3';
 import swPages3 from './sw.pages3';
 import enPages4 from './en.pages4';
 import swPages4 from './sw.pages4';
+import enPages5 from './en.pages5';
+import swPages5 from './sw.pages5';
 
 const DICTIONARIES = {
-  en: { ...en, ...enPages2, ...enPages3, ...enPages4 },
-  sw: { ...sw, ...swPages2, ...swPages3, ...swPages4 },
+  en: { ...en, ...enPages2, ...enPages3, ...enPages4, ...enPages5 },
+  sw: { ...sw, ...swPages2, ...swPages3, ...swPages4, ...swPages5 },
 };
 const STORAGE_KEY = 'rm:lang';
 

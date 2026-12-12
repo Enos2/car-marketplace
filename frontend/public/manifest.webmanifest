@@ -1,0 +1,26 @@
+{
+  "name": "Rotavo Motors",
+  "short_name": "Rotavo",
+  "description": "Find the right car. Buy with confidence. Cars from dealers and private sellers in Kenya.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#15191F",
+  "theme_color": "#15191F",
+  "lang": "en",
+  "categories": ["shopping", "business"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Browse cars", "short_name": "Cars", "url": "/vehicles" },
+    { "name": "Finance calculator", "short_name": "Finance", "url": "/finance" },
+    { "name": "Auctions", "short_name": "Auctions", "url": "/auctions" },
+    { "name": "My messages", "short_name": "Messages", "url": "/messages" }
+  ]
+}

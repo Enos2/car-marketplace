@@ -5,7 +5,8 @@
      Purpose:
        HTML shell for Rotavo Motors. Sets the page title and
        description, social-share (Open Graph) tags, theme colour,
-       the SVG favicon, and loads the two brand fonts:
+       the SVG favicon, the web-app manifest (lets phones offer "Add to
+       Home screen"), and loads the two brand fonts:
          Sora  (display headings)
          Inter (interface and body text)
        The strict Content-Security-Policy that protects the live
@@ -18,6 +19,9 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#15191F" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Rotavo" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta
       name="description"
