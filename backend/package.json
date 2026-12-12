@@ -15,7 +15,9 @@
     "audit:prod": "npm audit --omit=dev",
     "dev:db": "node scripts/devDb.js",
     "backup": "node scripts/backupDb.js",
-    "restore": "node scripts/restoreDb.js"
+    "backup:verify": "node scripts/verifyBackup.js",
+    "restore": "node scripts/restoreDb.js",
+    "restore:rehearse": "node scripts/rehearseRestore.js"
   },
   "engines": {
     "node": ">=20"
