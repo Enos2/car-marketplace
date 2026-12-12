@@ -2,6 +2,13 @@
 // FILE: backend/tests/liveCheck.test.js
 // PROJECT: Rotavo Motors
 // =============================================================
+// Purpose:
+//   Tests for services/liveCheck.js with a fake website and API (no network):
+//   a healthy deployment passes, each kind of problem is reported at the
+//   right level, only one write is ever made, and the website checks (CSP,
+//   framing, HSTS, manifest) catch weak or missing protections.
+// =============================================================
+
 'use strict';
 
 const test = require('node:test');
@@ -15,6 +22,12 @@ function res(status, headers = {}, body = '') {
   const map = new Map(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
   return { status, headers: { get: (k) => (map.has(k.toLowerCase()) ? map.get(k.toLowerCase()) : null) }, text: async () => body };
 }
+
+const SITE_HEADERS = {
+  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'strict-transport-security': 'max-age=31536000',
+};
 
 /** A healthy server. `over` replaces answers per "METHOD path". */
 function server(over = {}) {
@@ -38,7 +51,8 @@ function server(over = {}) {
     if (key === 'GET /auth/me') return res(401, base, '{}');
     if (key === 'GET /admin/users') return res(401, base, '{}');
     if (key === 'GET /this-does-not-exist-check') return res(404, base, '{"message":"Not found"}');
-    if (key === 'GET /') return res(200, {}, '<html></html>');
+    if (key === 'GET /') return res(200, SITE_HEADERS, '<html></html>');
+    if (key === 'GET /manifest.webmanifest') return res(200, { 'content-type': 'application/manifest+json' }, JSON.stringify({ name: 'Rotavo Motors', icons: [{ sizes: '192x192' }, { sizes: '512x512' }, { sizes: 'any' }] }));
     if (key === 'GET /robots.txt') return res(200, { 'content-type': 'text/plain' }, 'User-agent: *\nSitemap: https://x/sitemap.xml');
     return res(500, {}, 'unexpected');
   };
@@ -53,7 +67,7 @@ test('a healthy deployment passes every check', async () => {
   const s = summarize(results);
   assert.equal(s.failed, 0);
   assert.equal(s.warned, 0);
-  assert.ok(results.length >= 14);
+  assert.ok(results.length >= 18);
 });
 
 test('only one write is made and it carries no token', async () => {
@@ -136,6 +150,39 @@ test('a timeout or network error on one check is a failure, not a crash', async 
   const c = byName(r, 'admin route needs sign-in');
   assert.equal(c.ok, false);
   assert.match(c.detail, /socket hang up/);
+});
+
+test('a weak website policy, no framing protection and a missing manifest are warnings', async () => {
+  const r = await runLiveChecks({
+    apiBase: API,
+    siteBase: SITE,
+    fetchFn: server({
+      'GET /': res(200, { 'content-security-policy': "script-src 'self' 'unsafe-inline'" }, '<html></html>'),
+      'GET /manifest.webmanifest': res(200, { 'content-type': 'text/html' }, '<html></html>'),
+    }),
+  });
+  assert.equal(summarize(r).failed, 0);
+  assert.equal(byName(r, 'website: strong Content-Security-Policy').ok, false);
+  assert.equal(byName(r, 'website: cannot be put in a frame').ok, false);
+  assert.equal(byName(r, 'website: nosniff and HSTS').ok, false);
+  assert.equal(byName(r, 'web-app manifest with 192 and 512 icons').ok, false);
+  assert.equal(byName(r, 'web-app manifest with 192 and 512 icons').level, 'warn');
+});
+
+test('no Content-Security-Policy at all is reported, and a default-src only policy is judged', async () => {
+  const none = await runLiveChecks({ apiBase: API, siteBase: SITE, fetchFn: server({ 'GET /': res(200, {}, '<html></html>') }) });
+  assert.match(byName(none, 'website: strong Content-Security-Policy').detail, /no Content-Security-Policy/);
+  const onlyDefault = await runLiveChecks({ apiBase: API, siteBase: SITE, fetchFn: server({ 'GET /': res(200, { ...SITE_HEADERS, 'content-security-policy': "default-src 'self'; frame-ancestors 'none'" }, '') }) });
+  assert.equal(byName(onlyDefault, 'website: strong Content-Security-Policy').ok, true);
+  const wildcard = await runLiveChecks({ apiBase: API, siteBase: SITE, fetchFn: server({ 'GET /': res(200, { ...SITE_HEADERS, 'content-security-policy': "script-src * ; frame-ancestors 'none'" }, '') }) });
+  assert.equal(byName(wildcard, 'website: strong Content-Security-Policy').ok, false);
+});
+
+test('a manifest without the large icons is reported with the fix', async () => {
+  const r = await runLiveChecks({ apiBase: API, siteBase: SITE, fetchFn: server({ 'GET /manifest.webmanifest': res(200, {}, JSON.stringify({ name: 'x', icons: [{ sizes: 'any' }] })) }) });
+  const c = byName(r, 'web-app manifest with 192 and 512 icons');
+  assert.equal(c.ok, false);
+  assert.match(c.detail, /make:icons/);
 });
 
 // =============================================================

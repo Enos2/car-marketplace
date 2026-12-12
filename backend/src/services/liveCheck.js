@@ -21,6 +21,11 @@
 //     errors              an unknown address returns 404 without a stack
 //     site / robots       the website loads and robots.txt points to the
 //                         sitemap
+//     site headers        the website sends a Content-Security-Policy that
+//                         does not allow inline or eval scripts, blocks
+//                         framing, and (on https) HSTS and nosniff
+//     manifest            the "Add to Home screen" file loads and lists
+//                         the 192 and 512 pixel icons
 //   Only GET requests plus ONE write request that must be refused (it has
 //   no CSRF token and no sign-in, so it can never change anything).
 //   The fetch function is passed in so this is tested without a network.
@@ -130,6 +135,27 @@ async function runLiveChecks({ apiBase, siteBase, fetchFn = fetch }) {
   const robots = await call(fetchFn, join(origin, '/robots.txt'));
   const robotsOk = robots.ok && robots.status === 200 && /sitemap:/i.test(robots.body || '') && /text\/plain/i.test(header(robots, 'content-type') || '');
   add('robots.txt points to the sitemap', 'warn', robotsOk, robots.ok ? (robotsOk ? 'found' : 'missing, or served as a web page instead of text') : `no answer: ${robots.error}`);
+
+  // 11. the website's own protections (sent by the host, e.g. firebase.json)
+  const home = await call(fetchFn, origin + '/');
+  const csp = header(home, 'content-security-policy') || '';
+  const scriptSrc = (/(?:^|;)\s*script-src\s+([^;]*)/i.exec(csp) || [])[1] || (/(?:^|;)\s*default-src\s+([^;]*)/i.exec(csp) || [])[1] || '';
+  const cspStrong = !!csp && !!scriptSrc && !/'unsafe-inline'|'unsafe-eval'|(^|\s)\*(\s|$)|(^|\s)https?:(\s|$)/i.test(scriptSrc);
+  add('website: strong Content-Security-Policy', 'warn', cspStrong,
+    !home.ok ? `no answer: ${home.error}` : !csp ? 'no Content-Security-Policy header' : cspStrong ? 'scripts only from this site' : 'script rules allow inline, eval or any website');
+  const framed = /frame-ancestors\s+(?:'none'|'self')/i.test(csp) || /^(deny|sameorigin)$/i.test(header(home, 'x-frame-options') || '');
+  add('website: cannot be put in a frame', 'warn', home.ok && framed, home.ok ? (framed ? 'framing blocked' : 'neither frame-ancestors nor X-Frame-Options set') : `no answer: ${home.error}`);
+  const siteHttps = /^https:/i.test(origin);
+  const siteHeadersOk = home.ok && /nosniff/i.test(header(home, 'x-content-type-options') || '') && (!siteHttps || /max-age=\d+/i.test(header(home, 'strict-transport-security') || ''));
+  add('website: nosniff' + (siteHttps ? ' and HSTS' : ''), 'warn', siteHeadersOk, home.ok ? (siteHeadersOk ? 'present' : 'missing X-Content-Type-Options or Strict-Transport-Security') : `no answer: ${home.error}`);
+
+  // 12. the "Add to Home screen" manifest
+  const man = await call(fetchFn, join(origin, '/manifest.webmanifest'));
+  let manifest = null;
+  if (man.ok && man.status === 200) { try { manifest = JSON.parse(man.body); } catch { manifest = null; } }
+  const sizes = manifest && Array.isArray(manifest.icons) ? manifest.icons.map((i) => String(i && i.sizes)) : [];
+  const manifestOk = !!manifest && !!manifest.name && sizes.includes('192x192') && sizes.includes('512x512');
+  add('web-app manifest with 192 and 512 icons', 'warn', manifestOk, man.ok ? (manifestOk ? 'found' : (manifest ? 'manifest lacks a name or the 192x192 / 512x512 icons (run npm run make:icons)' : 'missing or not JSON')) : `no answer: ${man.error}`);
 
   return results;
 }
