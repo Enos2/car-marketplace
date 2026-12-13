@@ -9,7 +9,7 @@
 //   On success, redirect to the edit page where photos can be uploaded.
 // =============================================================
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import PriceGuide from '../components/PriceGuide';
@@ -150,10 +150,10 @@ export default function NewListing() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
+          <label htmlFor="nl-1" className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
             Description
           </label>
-          <textarea
+          <textarea id="nl-1"
             value={form.description}
             onChange={update('description')}
             rows={5}
@@ -163,10 +163,10 @@ export default function NewListing() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
+          <label htmlFor="nl-2" className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
             Features (comma-separated)
           </label>
-          <input
+          <input id="nl-2"
             type="text"
             value={form.features}
             onChange={update('features')}
@@ -201,12 +201,14 @@ export default function NewListing() {
 }
 
 function Field({ label, type = 'text', value, onChange, required }) {
+  const id = useId();
   return (
     <div>
-      <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
+      <label htmlFor={id} className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
         {label}
       </label>
       <input
+        id={id}
         type={type}
         value={value}
         onChange={onChange}
@@ -218,12 +220,14 @@ function Field({ label, type = 'text', value, onChange, required }) {
 }
 
 function SelectField({ label, value, onChange, options }) {
+  const id = useId();
   return (
     <div>
-      <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
+      <label htmlFor={id} className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
         {label}
       </label>
       <select
+        id={id}
         value={value}
         onChange={onChange}
         className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500"

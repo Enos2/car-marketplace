@@ -252,10 +252,11 @@ export default function BookViewing() {
                 onChange={update('phone')}
               />
               <div>
-                <label className="block text-xs uppercase tracking-widest text-zinc-500 font-semibold mb-1.5">
+                <label htmlFor="preferredContact" className="block text-xs uppercase tracking-widest text-zinc-500 font-semibold mb-1.5">
                   {t('form.preferredShort')}
                 </label>
                 <select
+                  id="preferredContact"
                   value={form.preferredContact}
                   onChange={update('preferredContact')}
                   className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
@@ -267,10 +268,11 @@ export default function BookViewing() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs uppercase tracking-widest text-zinc-500 font-semibold mb-1.5">
+                <label htmlFor="note" className="block text-xs uppercase tracking-widest text-zinc-500 font-semibold mb-1.5">
                   {t('book.note')}
                 </label>
                 <textarea
+                  id="note"
                   value={form.note}
                   onChange={update('note')}
                   rows={3}
@@ -287,7 +289,7 @@ export default function BookViewing() {
                   {selectedDate} · {selectedSlot.start}–{selectedSlot.end}
                 </span>
               ) : (
-                <span className="text-zinc-400">{t('book.choose')}</span>
+                <span className="text-zinc-500">{t('book.choose')}</span>
               )}
             </div>
 
@@ -305,7 +307,7 @@ export default function BookViewing() {
               {submitting ? t('book.booking') : t('book.confirm')}
             </button>
 
-            <p className="mt-3 text-xs text-zinc-400 text-center">
+            <p className="mt-3 text-xs text-zinc-500 text-center">
               {t('book.free')}
             </p>
           </form>
@@ -338,4 +340,5 @@ function Field({ id, label, type = 'text', value, onChange, required }) {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/BookViewing.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

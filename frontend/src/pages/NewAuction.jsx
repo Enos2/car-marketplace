@@ -86,7 +86,7 @@ export default function NewAuction() {
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-5">
         <div>
-          <label className={labelClass}>Vehicle</label>
+          <label htmlFor="na-vehicle" className={labelClass}>Vehicle</label>
           {loadingVehicles ? (
             <p className="text-sm text-zinc-500">Loading your vehicles…</p>
           ) : vehicles.length === 0 ? (
@@ -98,7 +98,7 @@ export default function NewAuction() {
               .
             </p>
           ) : (
-            <select value={form.vehicleId} onChange={update('vehicleId')} required className={fieldClass}>
+            <select id="na-vehicle" value={form.vehicleId} onChange={update('vehicleId')} required className={fieldClass}>
               <option value="">Select a vehicle…</option>
               {vehicles.map((v) => (
                 <option key={v._id} value={v._id}>
@@ -110,45 +110,45 @@ export default function NewAuction() {
         </div>
 
         <div>
-          <label className={labelClass}>Auction title</label>
-          <input type="text" required value={form.title} onChange={update('title')} className={fieldClass} />
+          <label htmlFor="na-1" className={labelClass}>Auction title</label>
+          <input id="na-1" type="text" required value={form.title} onChange={update('title')} className={fieldClass} />
         </div>
 
         <div>
-          <label className={labelClass}>Description</label>
-          <textarea rows={4} value={form.description} onChange={update('description')} className={fieldClass} />
+          <label htmlFor="na-2" className={labelClass}>Description</label>
+          <textarea id="na-2" rows={4} value={form.description} onChange={update('description')} className={fieldClass} />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className={labelClass}>Currency</label>
-            <select value={form.currency} onChange={update('currency')} className={fieldClass}>
+            <label htmlFor="na-3" className={labelClass}>Currency</label>
+            <select id="na-3" value={form.currency} onChange={update('currency')} className={fieldClass}>
               <option value="KES">KES</option>
               <option value="USD">USD</option>
             </select>
           </div>
           <div>
-            <label className={labelClass}>Starting bid</label>
-            <input type="number" required value={form.startingBidMajor} onChange={update('startingBidMajor')} className={fieldClass} />
+            <label htmlFor="na-4" className={labelClass}>Starting bid</label>
+            <input id="na-4" type="number" required value={form.startingBidMajor} onChange={update('startingBidMajor')} className={fieldClass} />
           </div>
           <div>
-            <label className={labelClass}>Reserve price (hidden)</label>
-            <input type="number" value={form.reserveMajor} onChange={update('reserveMajor')} className={fieldClass} />
+            <label htmlFor="na-5" className={labelClass}>Reserve price (hidden)</label>
+            <input id="na-5" type="number" value={form.reserveMajor} onChange={update('reserveMajor')} className={fieldClass} />
           </div>
           <div>
-            <label className={labelClass}>Minimum increment</label>
-            <input type="number" required value={form.minIncrementMajor} onChange={update('minIncrementMajor')} className={fieldClass} />
+            <label htmlFor="na-6" className={labelClass}>Minimum increment</label>
+            <input id="na-6" type="number" required value={form.minIncrementMajor} onChange={update('minIncrementMajor')} className={fieldClass} />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className={labelClass}>Starts at</label>
-            <input type="datetime-local" required value={form.startsAt} onChange={update('startsAt')} className={fieldClass} />
+            <label htmlFor="na-7" className={labelClass}>Starts at</label>
+            <input id="na-7" type="datetime-local" required value={form.startsAt} onChange={update('startsAt')} className={fieldClass} />
           </div>
           <div>
-            <label className={labelClass}>Ends at</label>
-            <input type="datetime-local" required value={form.endsAt} onChange={update('endsAt')} className={fieldClass} />
+            <label htmlFor="na-8" className={labelClass}>Ends at</label>
+            <input id="na-8" type="datetime-local" required value={form.endsAt} onChange={update('endsAt')} className={fieldClass} />
           </div>
         </div>
 
@@ -175,4 +175,5 @@ export default function NewAuction() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/NewAuction.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -81,10 +81,10 @@ export default function SellerAvailability() {
 
       <form onSubmit={handleSave} className="mt-8 space-y-6 rounded-xl border border-zinc-200 bg-white p-6">
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-3">
+          <p id="sa-days" className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-3">
             Days
-          </label>
-          <div className="flex flex-wrap gap-2">
+          </p>
+          <div className="flex flex-wrap gap-2" role="group" aria-labelledby="sa-days">
             {DAYS.map(({ n, label }) => {
               const active = days.includes(n);
               return (
@@ -105,36 +105,36 @@ export default function SellerAvailability() {
 
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">Start</label>
-            <input type="time" value={start} onChange={(e) => setStart(e.target.value)}
+            <label htmlFor="sa-1" className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">Start</label>
+            <input id="sa-1" type="time" value={start} onChange={(e) => setStart(e.target.value)}
               className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">End</label>
-            <input type="time" value={end} onChange={(e) => setEnd(e.target.value)}
+            <label htmlFor="sa-2" className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">End</label>
+            <input id="sa-2" type="time" value={end} onChange={(e) => setEnd(e.target.value)}
               className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">Slot (min)</label>
-            <input type="number" min="15" max="480" value={slotMinutes} onChange={(e) => setSlotMinutes(e.target.value)}
+            <label htmlFor="sa-3" className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">Slot (min)</label>
+            <input id="sa-3" type="number" min="15" max="480" value={slotMinutes} onChange={(e) => setSlotMinutes(e.target.value)}
               className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500" />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
+          <label htmlFor="sa-4" className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
             Viewing location
           </label>
-          <input type="text" value={location} onChange={(e) => setLocation(e.target.value)}
+          <input id="sa-4" type="text" value={location} onChange={(e) => setLocation(e.target.value)}
             placeholder="e.g. Demo Motors, Westlands"
             className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500" />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
+          <label htmlFor="sa-5" className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
             Viewing fee (KES, 0 for free)
           </label>
-          <input type="number" min="0" value={feeMajor} onChange={(e) => setFeeMajor(e.target.value)}
+          <input id="sa-5" type="number" min="0" value={feeMajor} onChange={(e) => setFeeMajor(e.target.value)}
             className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500" />
         </div>
 
@@ -156,4 +156,5 @@ export default function SellerAvailability() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/SellerAvailability.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

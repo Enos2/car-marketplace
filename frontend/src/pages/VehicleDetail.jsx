@@ -12,8 +12,6 @@
 //   a link to the finance calculator (/finance?vehicleId=...), a Price check
 //   section (market range and price history, components/PriceCheck.jsx). Opening a car
 //   adds it to this browser's "Recently viewed" list (utils/recentlyViewed.js).
-//   The seller card shows an "Away until ..." notice when the seller set one.
-//   The browser tab title is "<year make model> for sale in Kenya".
 //   All text comes from t() (English / Kiswahili), except the offer box.
 // =============================================================
 
@@ -114,14 +112,14 @@ export default function VehicleDetail() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-zinc-400">
-                  <span className="text-3xl font-extrabold text-zinc-400">
+                <div className="w-full h-full flex flex-col items-center justify-center text-zinc-500">
+                  <span className="text-3xl font-extrabold text-zinc-500">
                     {vehicle.make}
                   </span>
                   <span className="mt-1 text-sm text-zinc-500">
                     {vehicle.model}
                   </span>
-                  <span className="mt-6 text-[10px] uppercase tracking-widest text-zinc-400">
+                  <span className="mt-6 text-[10px] uppercase tracking-widest text-zinc-500">
                     {t('card.photosSoon')}
                   </span>
                 </div>

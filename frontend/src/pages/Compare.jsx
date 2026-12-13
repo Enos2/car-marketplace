@@ -88,7 +88,7 @@ export default function Compare() {
           <table className="w-full min-w-[640px] border-collapse text-left">
             <thead>
               <tr className="border-b border-ivory-200">
-                <th className="px-4 py-3 w-32" />
+                <th className="px-4 py-3 w-32"><span className="sr-only">{t('cmp.specHeader')}</span></th>
                 {state.data.map((v) => {
                   const img = (v.images || []).find((i) => i.isPrimary) || (v.images || [])[0];
                   return (

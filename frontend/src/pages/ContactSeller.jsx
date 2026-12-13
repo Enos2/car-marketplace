@@ -212,7 +212,7 @@ export default function ContactSeller() {
               placeholder={t('contact.placeholder')}
               className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-brand-500 resize-y"
             />
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-zinc-500">
               {form.message.length} / 2000
             </p>
           </div>
@@ -268,4 +268,5 @@ function Field({ id, label, type = 'text', value, onChange, required, ...rest })
 
 // =============================================================
 // END OF FILE: frontend/src/pages/ContactSeller.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

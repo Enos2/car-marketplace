@@ -12,7 +12,7 @@
 //   fake stock URLs.
 // =============================================================
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { vehicleApi } from '../services/api';
 import HistoryFields from '../components/HistoryFields';
@@ -325,10 +325,10 @@ export default function EditListing() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
+          <label htmlFor="el-1" className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
             Description
           </label>
-          <textarea
+          <textarea id="el-1"
             value={form.description}
             onChange={update('description')}
             rows={5}
@@ -337,10 +337,10 @@ export default function EditListing() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
+          <label htmlFor="el-2" className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
             Features (comma-separated)
           </label>
-          <input
+          <input id="el-2"
             type="text"
             value={form.features}
             onChange={update('features')}
@@ -381,10 +381,12 @@ export default function EditListing() {
 }
 
 function Field({ label, type = 'text', value, onChange, required }) {
+  const id = useId();
   return (
     <div>
-      <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">{label}</label>
+      <label htmlFor={id} className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">{label}</label>
       <input
+        id={id}
         type={type}
         value={value}
         onChange={onChange}
@@ -396,10 +398,12 @@ function Field({ label, type = 'text', value, onChange, required }) {
 }
 
 function SelectField({ label, value, onChange, options }) {
+  const id = useId();
   return (
     <div>
-      <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">{label}</label>
+      <label htmlFor={id} className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">{label}</label>
       <select
+        id={id}
         value={value}
         onChange={onChange}
         className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
@@ -412,4 +416,5 @@ function SelectField({ label, value, onChange, options }) {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/EditListing.jsx
+// PROJECT: Rotavo Motors
 // =============================================================
