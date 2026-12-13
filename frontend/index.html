@@ -11,6 +11,8 @@
          Inter (interface and body text)
        The strict Content-Security-Policy that protects the live
        site is sent as an HTTP header from firebase.json.
+       A short English and Kiswahili <noscript> message is shown to anyone
+       who has JavaScript turned off.
      ============================================================= -->
 <!doctype html>
 <html lang="en">
@@ -46,6 +48,11 @@
     <title>Rotavo Motors | Find the right car. Buy with confidence.</title>
   </head>
   <body>
+    <noscript>
+      <h1>Rotavo Motors</h1>
+      <p>Rotavo Motors needs JavaScript to work. Please turn on JavaScript in your browser settings and reload this page.</p>
+      <p>Rotavo Motors inahitaji JavaScript ili ifanye kazi. Tafadhali washa JavaScript kwenye mipangilio ya kivinjari chako kisha upakie ukurasa upya.</p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

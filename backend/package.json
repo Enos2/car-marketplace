@@ -11,6 +11,7 @@
     "check:env": "node scripts/checkEnv.js",
     "check:live": "node scripts/checkLive.js",
     "test:email": "node scripts/testEmail.js",
+    "check:secrets": "node scripts/scanSecrets.js",
     "seed:demo": "node src/jobs/seedDemo.js",
     "smoke": "node scripts/smokeTest.js",
     "audit:prod": "npm audit --omit=dev",

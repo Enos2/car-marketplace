@@ -343,7 +343,7 @@ export default function Layout() {
             </div>
 
             <div>
-              <h4 className="text-white mb-5">{t('footer.browse')}</h4>
+              <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.06em] text-white mb-5">{t('footer.browse')}</h2>
               <ul className="space-y-3 text-sm">
                 <li><Link to="/vehicles" className="hover:text-white">{t('footer.allVehicles')}</Link></li>
                 <li><Link to="/auctions" className="hover:text-white">{t('footer.liveAuctions')}</Link></li>
@@ -355,7 +355,7 @@ export default function Layout() {
             </div>
 
             <div>
-              <h4 className="text-white mb-5">{t('footer.sell')}</h4>
+              <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.06em] text-white mb-5">{t('footer.sell')}</h2>
               <ul className="space-y-3 text-sm">
                 <li><Link to="/signup" className="hover:text-white">{t('footer.listVehicle')}</Link></li>
                 <li><Link to="/seller/auctions/new" className="hover:text-white">{t('footer.submitAuction')}</Link></li>
@@ -365,7 +365,7 @@ export default function Layout() {
             </div>
 
             <div>
-              <h4 className="text-white mb-5">{t('footer.company')}</h4>
+              <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.06em] text-white mb-5">{t('footer.company')}</h2>
               <ul className="space-y-3 text-sm">
                 <li><Link to="/about" className="hover:text-white">{t('footer.about')}</Link></li>
                 <li><Link to="/help" className="hover:text-white">{t('footer.help')}</Link></li>
@@ -375,7 +375,7 @@ export default function Layout() {
             </div>
           </div>
 
-          <div className="mt-12 pt-6 border-t border-graphite-700 flex flex-wrap items-center justify-between gap-4 text-xs text-zinc-500">
+          <div className="mt-12 pt-6 border-t border-graphite-700 flex flex-wrap items-center justify-between gap-4 text-xs text-zinc-400">
             <span>© {new Date().getFullYear()} Rotavo Motors</span>
             <span>{t('footer.warning')}</span>
           </div>

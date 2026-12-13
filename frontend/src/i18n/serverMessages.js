@@ -8,10 +8,13 @@
 //   The server and services/api.js write these in English. When the visitor
 //   reads the site in Kiswahili, localizeMessage() swaps an EXACT known
 //   English message for its Kiswahili twin, localizeDetails() does the same
-//   for field-by-field form problems, and localizeNotificationTitle() for
+//   for field-by-field form problems, localizeNotificationTitle() for
 //   notification titles (including the three that carry a rating or a car
-//   name). Anything not in the list is shown unchanged, so a new server
-//   message never breaks; it simply stays English until someone adds it here.
+//   name) and localizeNotificationBody() for the text under the title of the
+//   buyer-facing alerts (outbid, auction won, saved-search match, price drop,
+//   watched car sold, viewing cancelled, new sign-in). Anything not in the
+//   list is shown unchanged, so a new server message never breaks; it simply
+//   stays English until someone adds it here.
 //
 //   Why a lookup by exact text: it needs no change on the server and can
 //   never hide a message. The language is read from <html lang>, which
@@ -97,7 +100,6 @@ export const SERVER_MESSAGES = {
   'Too many bids. Slow down.': 'Zabuni nyingi mno. Punguza kasi.',
   'Too many review actions. Try again later.': 'Vitendo vingi mno vya maoni. Jaribu tena baadaye.',
   'Too many offer actions. Try again later.': 'Vitendo vingi mno vya ofa. Jaribu tena baadaye.',
-
   // ----- notification titles (the notification page uses localizeNotificationTitle) -----
   'Your listing is paused for review': 'Tangazo lako limesimamishwa kwa ukaguzi',
   'Your viewing was cancelled': 'Ziara yako ya kutazama imeghairiwa',
@@ -123,7 +125,7 @@ export const SERVER_MESSAGES = {
   'You won the auction': 'Umeshinda mnada',
   'Your auction has a winner': 'Mnada wako una mshindi',
   'Your auction ended without a winner': 'Mnada wako umeisha bila mshindi',
-
+  'New sign-in to your account': 'Ingizo jipya kwenye akaunti yako',
   // ----- sign-up, password and form checks (shown beside the form) -----
   'Password is required': 'Nywila inahitajika.',
   'Password must be 10-128 characters': 'Nywila lazima iwe na herufi 10 hadi 128.',
@@ -168,7 +170,7 @@ export function localizeDetails(details, lang) {
 /**
  * Notification titles: fixed titles come from the table above; the three that
  * carry a car name or a rating are matched by their pattern. Anything else is
- * returned unchanged. (The notification text underneath stays English.)
+ * returned unchanged. (The text underneath is handled by localizeNotificationBody.)
  */
 export function localizeNotificationTitle(title, lang) {
   if (typeof title !== 'string') return title;
@@ -181,6 +183,38 @@ export function localizeNotificationTitle(title, lang) {
   m = /^Price drop: (.+)$/.exec(title);
   if (m) return `Bei imeshuka: ${m[1]}`;
   return localizeMessage(title, current);
+}
+
+/**
+ * The text under a notification title, for the buyer-facing alerts whose wording
+ * is fixed apart from a car name, a price, a date or a device. Each pattern keeps
+ * those parts exactly as the server sent them. A body that matches nothing is
+ * returned unchanged (still English), so nothing is ever lost or invented.
+ */
+const BODY_PATTERNS = [
+  [/^Matches your saved search "(.*)" at (.+)\.$/s, (m) => `Inalingana na utafutaji wako uliohifadhiwa "${m[1]}" kwa ${m[2]}.`],
+  [/^Now (.+), down (\d+(?:\.\d+)?)% from (.+)\.$/s, (m) => `Sasa ${m[1]}, imeshuka ${m[2]}% kutoka ${m[3]}.`],
+  [/^Someone placed a higher bid on "(.*)"\.$/s, (m) => `Mtu ameweka zabuni ya juu zaidi kwenye "${m[1]}".`],
+  [/^Your bid won "(.*)"\. The seller will be in touch to complete the sale\.$/s, (m) => `Zabuni yako imeshinda "${m[1]}". Muuzaji atawasiliana nawe kukamilisha mauzo.`],
+  [/^(.+) is no longer available\.$/s, (m) => `${m[1]} halipatikani tena.`],
+  [/^The seller cancelled viewing (\S+) on (\S+) at (\S+)\.$/, (m) => `Muuzaji ameghairi ziara ${m[1]} ya tarehe ${m[2]} saa ${m[3]}.`],
+  [/^The (.+) is now reserved for another buyer\.$/s, (m) => `${m[1]} sasa limehifadhiwa kwa mnunuzi mwingine.`],
+  [/^About (.+?): (.*)$/s, (m) => `Kuhusu ${m[1]}: ${m[2]}`],
+  [
+    /^Your account was signed in from (.+) \(address (.+)\) at (.+), a device we have not seen for you before\.$/s,
+    (m) => `Akaunti yako iliingiwa kutoka ${m[1]} (anwani ${m[2]}) saa ${m[3]}, kifaa ambacho hatujakiona kwako hapo awali.`,
+  ],
+];
+
+export function localizeNotificationBody(body, lang) {
+  if (typeof body !== 'string') return body;
+  const current = lang || (typeof document !== 'undefined' ? document.documentElement.lang : 'en');
+  if (current !== 'sw') return body;
+  for (const [re, build] of BODY_PATTERNS) {
+    const m = re.exec(body);
+    if (m) return build(m);
+  }
+  return body;
 }
 
 // =============================================================

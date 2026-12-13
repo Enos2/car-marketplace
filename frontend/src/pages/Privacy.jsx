@@ -3,11 +3,15 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 
+// Update this date whenever the policy text changes (it used to show today's date,
+// which made the page claim it was rewritten every day).
+const PRIVACY_DATE = '26 November 2026';
+
 export default function Privacy() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-4xl font-extrabold text-zinc-900">Privacy Policy</h1>
-      <p className="mt-2 text-xs text-zinc-400">Last updated: {new Date().toLocaleDateString()}</p>
+      <p className="mt-2 text-xs text-zinc-500">Last updated {PRIVACY_DATE}</p>
 
       <div className="mt-8 space-y-6 text-sm text-zinc-700 leading-relaxed">
         <section>
@@ -60,4 +64,5 @@ export default function Privacy() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/Privacy.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -46,7 +46,7 @@ export default function About() {
             <li key={n}>{t(`ab.s${n}`)}</li>
           ))}
         </ul>
-        <p className="mt-6 text-xs text-zinc-500">{t('ab.risk')}</p>
+        <p className="mt-6 text-xs text-zinc-400">{t('ab.risk')}</p>
       </div>
     </div>
   );

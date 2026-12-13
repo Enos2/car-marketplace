@@ -36,8 +36,9 @@ reads.
 |---|---|---|
 | `npm test` (backend) | Runs all backend tests. All must pass | No |
 | `npm run check:env` (backend) | Says in plain words whether your settings are ready for a live server. Add `-- --file path\to\file.env` to check another file, `-- --production` to judge as live | No |
+| `npm run check:secrets` (backend) | Looks through the project's git-tracked files for passwords, keys, tokens and `.env` files that should not be on GitHub. Prints file and line only, never the value. Does not read old commits | No |
 | `npm run test:email -- you@example.com` (backend) | Sends one test email and explains any mail-server problem | Sends one email |
-| `npm run lint`, `npm run check:i18n`, `npm run build` (frontend) | Code style, English/Kiswahili completeness, and a full build. All must pass | No |
+| `npm test`, `npm run lint`, `npm run check:i18n`, `npm run build` (frontend) | Helper tests, code style, English/Kiswahili completeness, and a full build. All must pass | No |
 | `npm run make:icons` (frontend) | Draws the phone-home-screen icons into `public`. Run once, then commit them | Files only |
 | `npm run audit:prod` (backend) | Lists known security problems in the packages the live server uses | No |
 | `node scripts/syncIndexes.js` (backend) | Reports missing or extra database indexes. Add `--apply` to create the missing ones | Only with `--apply` |
@@ -69,12 +70,13 @@ reads.
 
 ## A good order for a release
 
-1. `npm test` (backend), then `npm run lint`, `npm run check:i18n`, `npm run build` (frontend).
+1. `npm test` and `npm run check:secrets` (backend), then `npm test`, `npm run lint`, `npm run check:i18n`, `npm run build` (frontend).
 2. `npm run check:env -- --production` with the settings you will use.
 3. `npm run backup`, then `npm run backup:verify`.
 4. Deploy (Render for the API, Firebase for the website).
 5. `npm run check:live`. Open the site on your phone and in Kiswahili.
 6. Now and then: `npm run restore:rehearse`.
+7. If anything looks wrong or a secret may have leaked: follow [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md).
 
 <!--
 =============================================================

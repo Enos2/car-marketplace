@@ -8,8 +8,7 @@
 //     - no value is empty;
 //     - the {placeholders} in each pair of texts match exactly, so a
 //       translation can never lose or rename a value;
-//     - every known server error message, form problem and notification
-//       title has a Kiswahili twin;
+//     - every known server error message has a Kiswahili twin;
 //     - every browser-tab title key exists in both languages;
 //     - translate() and pickLanguage() behave (fallback, placeholders,
 //       no prototype lookups).
@@ -28,7 +27,7 @@ import enPages5 from '../src/i18n/en.pages5.js';
 import swPages5 from '../src/i18n/sw.pages5.js';
 import { translate, pickLanguage } from '../src/i18n/translate.js';
 import { titleKeyFor, ROUTE_TITLE_KEYS } from '../src/i18n/routeTitles.js';
-import { SERVER_MESSAGES, localizeMessage, localizeNotificationTitle, localizeDetails } from '../src/i18n/serverMessages.js';
+import { SERVER_MESSAGES, localizeMessage, localizeNotificationTitle, localizeNotificationBody, localizeDetails } from '../src/i18n/serverMessages.js';
 
 // The site merges the extra files on top of en.js / sw.js (see I18nProvider.jsx).
 const en = { ...enBase, ...enPages2, ...enPages3, ...enPages4, ...enPages5 };
@@ -79,6 +78,9 @@ expect('notif title match', localizeNotificationTitle('New match: 2018 Toyota Pr
 expect('notif title drop', localizeNotificationTitle('Price drop: Mazda CX-5', 'sw'), 'Bei imeshuka: Mazda CX-5');
 expect('notif title en', localizeNotificationTitle('New message', 'en'), 'New message');
 expect('notif title unknown', localizeNotificationTitle('Something else', 'sw'), 'Something else');
+expect('notif body bid', localizeNotificationBody('Someone placed a higher bid on "2018 Prado".', 'sw'), 'Mtu ameweka zabuni ya juu zaidi kwenye "2018 Prado".');
+expect('notif body en', localizeNotificationBody('Someone placed a higher bid on "2018 Prado".', 'en'), 'Someone placed a higher bid on "2018 Prado".');
+expect('notif body unknown', localizeNotificationBody('Something unexpected happened.', 'sw'), 'Something unexpected happened.');
 expect('details sw', localizeDetails([{ field: 'email', message: 'Enter a valid email' }], 'sw')[0].message, 'Weka barua pepe halali.');
 expect('details en', localizeDetails([{ field: 'email', message: 'Enter a valid email' }], 'en')[0].message, 'Enter a valid email');
 expect('details null', localizeDetails(null, 'sw'), null);

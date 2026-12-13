@@ -4,8 +4,9 @@
 # =============================================================
 # Purpose:
 #   Automatic checks on GitHub for every push and pull request:
-#     backend   install, run all tests, audit production dependencies
-#               for known HIGH or CRITICAL vulnerabilities
+#     backend   install, run all tests, look for committed secrets, audit
+#               production dependencies for known HIGH or CRITICAL
+#               vulnerabilities
 #     frontend  install, lint, helper tests, English/Kiswahili text check,
 #               production build
 #   A red cross on a pull request means something broke; nothing is
@@ -43,6 +44,8 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: Look for committed secrets
+        run: npm run check:secrets
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 

@@ -52,7 +52,9 @@
   /* Accents and text */
   --color-champagne: #c59a55;
   --color-champagne-dark: #8a6a2e;
-  --color-slate: #68717d;
+  --color-slate: #5f6873;
+  /* Tailwind's default zinc-500 is a hair too light for small text on ivory (4.4:1); this is 5.4:1 */
+  --color-zinc-500: #636370;
 
   /* Status */
   --color-success: #0f7a55;
@@ -328,4 +330,5 @@ h4 {
 
 /* =============================================================
    END OF FILE: frontend/src/index.css
+   PROJECT: Rotavo Motors
    ============================================================= */

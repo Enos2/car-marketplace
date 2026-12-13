@@ -14,15 +14,13 @@
 //     - "Choose what you get" opens /notifications/preferences.
 //     - Links are only followed when they are in-app paths, so a
 //       tampered notification can never send a user to another site.
-//     - Titles follow the site language (i18n/serverMessages.js); the text
-//       under each title is written by the server and stays English.
 // =============================================================
 
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { notificationApi } from '../services/api';
 import useI18n from '../i18n/useI18n';
-import { localizeNotificationTitle } from '../i18n/serverMessages';
+import { localizeNotificationTitle, localizeNotificationBody } from '../i18n/serverMessages';
 
 function safePath(link) {
   if (typeof link !== 'string') return null;
@@ -164,7 +162,7 @@ export default function Notifications() {
                       </span>
                       <span className="text-xs text-slate">{timeAgo(n.createdAt, t, lang)}</span>
                     </span>
-                    {n.body && <span className="block mt-1 text-sm text-graphite-700 leading-relaxed">{n.body}</span>}
+                    {n.body && <span className="block mt-1 text-sm text-graphite-700 leading-relaxed">{localizeNotificationBody(n.body, lang)}</span>}
                   </span>
                 </button>
               </li>
