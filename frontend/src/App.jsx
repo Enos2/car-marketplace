@@ -19,6 +19,7 @@
 //   /seller/import, /seller/reviews and /seller/payments (payment history).
 //   Offers: /offers (buyer) and /seller/offers (seller).
 //   The 404 page is pages/NotFound.jsx (translated).
+//   A "you are offline" notice is components/OfflineBanner.jsx.
 //   Browser-tab titles come from components/RouteTitle.jsx; scrolling to the
 //   top and moving focus on each page change is components/ScrollAndFocus.jsx.
 //   Public pages include /dealers/:slug, /sellers/:id, /compare and
@@ -40,6 +41,7 @@ import Layout from './components/Layout';
 import Home from './pages/Home';
 import CompareBar from './components/CompareBar';
 import ServerWakingBanner from './components/ServerWakingBanner';
+import OfflineBanner from './components/OfflineBanner';
 import RouteTitle from './components/RouteTitle';
 import ScrollAndFocus from './components/ScrollAndFocus';
 import { useAuth } from './context/AuthContext';
@@ -245,6 +247,7 @@ export default function App() {
     <ScrollAndFocus />
     <CompareBar />
     <ServerWakingBanner />
+    <OfflineBanner />
     </>
   );
 }

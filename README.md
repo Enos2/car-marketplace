@@ -142,7 +142,10 @@ On first sign-in an administrator is sent to **Account → Security** to set up 
 cd backend  && npm test          # backend tests
 cd frontend && npm run lint      # code quality
 cd frontend && npm run build     # production build
+cd frontend && npm run check:i18n  # English and Kiswahili texts match
 ```
+
+Every command in the project, and whether it changes data, is listed in [`docs/COMMANDS.md`](docs/COMMANDS.md). Uptime monitoring is explained in [`docs/MONITORING.md`](docs/MONITORING.md).
 
 ## Deploying
 
@@ -175,18 +178,21 @@ firebase deploy --only hosting
 
 ## Before you take real users or money
 
-- [ ] Real backups of MongoDB and the photo bucket (`npm run backup` / `restore` in `backend/` exist: run both once and check the restored data), and a tested restore
-- [ ] Set `ALERT_EMAIL` (project-root `.env`) so server-error bursts reach you, and add an outside uptime check on `/api/health`
+- [ ] Real backups of MongoDB and the photo bucket: run `npm run backup`, then `npm run backup:verify`, then `npm run restore:rehearse` (restores into a scratch database, never the live one) and keep the passing output
+- [ ] Set `ALERT_EMAIL` and SMTP in the project-root `.env`, then run `npm run test:email` to prove a real message arrives
+- [ ] Add an outside uptime check on `/api/health` and `/api/ready` (see `docs/MONITORING.md`)
+- [ ] Run `npm run check:env` and `npm run check:live` against production and fix every warning
 - [ ] Legal review of Terms and Privacy; confirm public contact details (`VITE_CONTACT_*`)
 - [ ] Define what "Verified seller" means and what evidence an administrator checks before using that badge
 - [ ] Do **not** switch on paid viewings or checkout until payment provider integration, signed webhook validation, idempotent state changes, refunds and reconciliation are built and tested
 
 ## Roadmap
 
-Next: SMS saved-search alerts, SEO landing pages, server error messages in Kiswahili, Kiswahili for the remaining buyer pages and for the seller and admin pages, and a native-speaker review of all Kiswahili text.
+Next: SMS saved-search alerts, SEO landing pages, notification texts in Kiswahili, Kiswahili for the seller and admin pages and a legal-reviewed Kiswahili Terms and Privacy, and a native-speaker review of all Kiswahili text.
 
-Already built: vehicle comparison, seller verification, in-app messaging with scam warnings, CSV bulk import, dealer pages and seller reviews, price offers, paid promotions (M-Pesa, `mock` provider for testing), price drops and "Best match" ranking, a seller price guide, email saved-search alerts, database backup and restore scripts, English and Kiswahili for the main buyer pages (including saved vehicles, notifications and messages), a signed-in Call / WhatsApp button for sellers who choose to share a number, a Share button, photo ordering, seller-stated vehicle history and inspection details, dealer team accounts (owner invites staff by email; staff manage listings but cannot promote, delete or see payments), duplicate listing, seller quick replies, CSV export of own listings, bulk price change, audit-log filter and CSV download, automatic hold after repeated trusted reports, server-error alert emails, stronger password rules, a public "usually replies within…" line, seller away mode, and Kiswahili for compare, offers, viewings, saved searches, account recovery and the public seller page.
+Already built: vehicle comparison, seller verification, in-app messaging with scam warnings, CSV bulk import, dealer pages and seller reviews, price offers, paid promotions (M-Pesa, `mock` provider for testing), price drops and "Best match" ranking, a seller price guide, email saved-search alerts, database backup and restore scripts, English and Kiswahili for the main buyer pages (including saved vehicles, notifications and messages), a signed-in Call / WhatsApp button for sellers who choose to share a number, a Share button, photo ordering, seller-stated vehicle history and inspection details, dealer team accounts (owner invites staff by email; staff manage listings but cannot promote, delete or see payments), duplicate listing, seller quick replies, CSV export of own listings, bulk price change, audit-log filter and CSV download, automatic hold after repeated trusted reports, server-error alert emails, stronger password rules, a public "usually replies within…" line, seller away mode, and Kiswahili for compare, offers, viewings, saved searches, account recovery and the public seller page, plus Kiswahili for server messages, notification titles, auction countdowns and browser-tab titles, a "server is waking up" notice, Add to Home screen support, and the operations tools `check:env`, `check:live`, `test:email`, `backup:verify` and `restore:rehearse`.
 
 <!-- =============================================================
      END OF FILE: README.md   (project root)
+     PROJECT: Rotavo Motors
      ============================================================= -->

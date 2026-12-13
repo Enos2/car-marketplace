@@ -7,8 +7,7 @@
 // =============================================================
 // Purpose:
 //   Full auction page. Live countdown, current bid, bid history,
-//   bid form. Uses POST /auctions/:id/bids. Texts are translated
-//   (English / Kiswahili); server error messages stay English.
+//   bid form. Uses POST /auctions/:id/bids.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -190,7 +189,7 @@ export default function AuctionDetail() {
                   {ended ? t('au.closed') : t('ad.closesIn')}
                 </p>
                 <p className="mt-1 text-2xl font-extrabold text-zinc-900 tabular-nums">
-                  {formatCountdown(auction.endsAt, now)}
+                  {formatCountdown(auction.endsAt, now, t)}
                 </p>
               </div>
 

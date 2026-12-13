@@ -1,0 +1,41 @@
+/* =============================================================
+   FILE: frontend/src/print.css
+   PROJECT: Rotavo Motors
+   =============================================================
+   Purpose:
+     What the site looks like when a page is printed or saved as a PDF
+     (a car's details, a viewing receipt). The menu, footer, sticky bars and
+     notices are hidden, colours are made printer-friendly and photos are not
+     split across pages. Nothing here changes the screen.
+   ============================================================= */
+
+@media print {
+  @page { margin: 14mm; }
+
+  html, body { background: #fff !important; color: #000 !important; }
+
+  /* Navigation and floating UI: useless on paper */
+  header, footer, nav, .skip-link,
+  [role="status"], [role="region"][aria-label],
+  .no-print, .fixed {
+    display: none !important;
+  }
+
+  main { padding: 0 !important; }
+
+  /* Keep blocks and photos whole */
+  img, figure, tr, li, .card { break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; }
+
+  /* Drop shadows and dark panels waste ink */
+  * { box-shadow: none !important; text-shadow: none !important; }
+  .on-dark, .panel-dark { background: #fff !important; color: #000 !important; }
+
+  /* Show where a link goes, but not for in-page or script links */
+  main a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.8em; word-break: break-all; }
+}
+
+/* =============================================================
+   END OF FILE: frontend/src/print.css
+   PROJECT: Rotavo Motors
+   ============================================================= */

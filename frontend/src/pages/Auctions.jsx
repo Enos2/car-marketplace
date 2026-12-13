@@ -6,8 +6,7 @@
 // =============================================================
 // Purpose:
 //   Public grid of live auctions. Each card links to the detail
-//   page. Live countdown updates every second. Texts are translated
-//   (English / Kiswahili).
+//   page. Live countdown updates every second.
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -120,7 +119,7 @@ function AuctionCard({ auction, now }) {
         </span>
 
         <span className="absolute top-3 right-3 text-[11px] font-semibold bg-zinc-900/80 text-white rounded px-2 py-1">
-          {ended ? t('au.closed') : formatCountdown(auction.endsAt, now)}
+          {ended ? t('au.closed') : formatCountdown(auction.endsAt, now, t)}
         </span>
       </div>
 
@@ -142,7 +141,8 @@ function AuctionCard({ auction, now }) {
   );
 }
 
-export function formatCountdown(endsAt, now) {
+/** Time left. Pass t (from useI18n) so the day/hour/minute words follow the site language. */
+export function formatCountdown(endsAt, now, t) {
   const diff = new Date(endsAt).getTime() - now;
   if (diff <= 0) return '00:00:00';
   const s = Math.floor(diff / 1000);
@@ -150,8 +150,8 @@ export function formatCountdown(endsAt, now) {
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+  if (d > 0) return t ? t('au.cd.dh', { d, h }) : `${d}d ${h}h`;
+  if (h > 0) return t ? t('au.cd.hm', { h, m: String(m).padStart(2, '0') }) : `${h}h ${String(m).padStart(2, '0')}m`;
   return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 }
 

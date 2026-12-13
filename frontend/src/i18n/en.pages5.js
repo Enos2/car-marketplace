@@ -3,15 +3,19 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   English texts added after en.pages4.js (the "server is waking up" notice
-//   and the browser-tab titles). Merged on top of the other English files in
-//   I18nProvider.jsx and scripts/checkI18n.mjs. Every key needs a Kiswahili
-//   twin in sw.pages5.js.
+//   English texts added after en.pages4.js (the "server is waking up" and
+//   "you are offline" notices, auction countdown words and the browser-tab
+//   titles). Merged on top of the other English files in I18nProvider.jsx and
+//   scripts/checkI18n.mjs. Every key needs a Kiswahili twin in sw.pages5.js.
 // =============================================================
 
 const enPages5 = {
   'wake.title': 'Waking up the server…',
   'wake.text': 'After a quiet period the first request can take up to a minute. Please wait; nothing is lost.',
+  'offline.title': 'You are offline',
+  'offline.text': 'Check your internet connection. Pages and forms will work again as soon as you are back online.',
+  'au.cd.dh': '{d}d {h}h',
+  'au.cd.hm': '{h}h {m}m',
   'title.vehicles': 'Cars for sale in Kenya',
   'title.auctions': 'Car auctions',
   'title.auction': 'Auction',
