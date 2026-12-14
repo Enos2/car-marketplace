@@ -10,13 +10,14 @@
 //   account notices are not listed because they can never be switched off.
 //   A separate switch turns on EMAIL copies of important alerts (saved
 //   search matches, price drops, outbid, enquiries, messages, offers,
-//   viewings). It is off by default and only works with a verified email
-//   address; message, enquiry and offer emails never contain the text itself.
+//   viewings) and the weekly email about saved cars (price drops and
+//   sales, sent on Saturdays by backend/src/jobs/buyerDigestCron.js; the
+//   page says so under the switch). It is off by default and only works
+//   with a verified email address; message, enquiry and offer emails never
+//   contain the text itself.
 //   Uses GET and PUT /api/notifications/preferences. The list of types
 //   comes from the server, so a new type appears without a code change
-//   (unknown types fall back to their raw name). The titles and
-//   descriptions are translated (English / Kiswahili) through the
-//   np.t.<type>.title / .desc keys in en.pages4.js and sw.pages4.js.
+//   (unknown types fall back to their raw name).
 // =============================================================
 
 import { useEffect, useState } from 'react';
@@ -126,6 +127,9 @@ export default function NotificationPreferences() {
               <span className="block text-sm font-semibold text-graphite-900">{t('np.email')}</span>
               <span className="block text-xs text-slate">
                 {t('np.emailDesc')}
+              </span>
+              <span className="mt-1 block text-xs text-slate">
+                {t('np.emailWeekly')}
               </span>
             </span>
             <input

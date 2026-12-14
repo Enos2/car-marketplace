@@ -140,12 +140,23 @@ On first sign-in an administrator is sent to **Account → Security** to set up 
 
 ```bash
 cd backend  && npm test          # backend tests
+cd backend  && npm run check:secrets  # looks for passwords or keys committed by mistake
 cd frontend && npm run lint      # code quality
+cd frontend && npm test          # frontend tests
 cd frontend && npm run build     # production build
 cd frontend && npm run check:i18n  # English and Kiswahili texts match
 ```
 
-Every command in the project, and whether it changes data, is listed in [`docs/COMMANDS.md`](docs/COMMANDS.md). Uptime monitoring is explained in [`docs/MONITORING.md`](docs/MONITORING.md).
+Every command in the project, and whether it changes data, is listed in [`docs/COMMANDS.md`](docs/COMMANDS.md). Uptime monitoring is explained in [`docs/MONITORING.md`](docs/MONITORING.md). If the site is down, a secret leaks or an account is taken over, follow [`docs/INCIDENT_RESPONSE.md`](docs/INCIDENT_RESPONSE.md).
+
+### Emails sent on a schedule
+
+Both go only to people who switched on "Also email me important alerts" and have a verified email, at most once a week each, and every email says how to stop. Both are on by default; to switch one off set the variable to `false` in the host's dashboard.
+
+| Email | When | Variable |
+|-------|------|----------|
+| Seller digest (enquiries, offers, things needing attention) | Mondays 08:00 Nairobi | `SELLER_DIGEST_ENABLED` |
+| Buyer digest (saved cars that dropped in price or sold) | Saturdays 09:00 Nairobi | `BUYER_DIGEST_ENABLED` |
 
 ## Deploying
 
@@ -188,9 +199,9 @@ firebase deploy --only hosting
 
 ## Roadmap
 
-Next: SMS saved-search alerts, SEO landing pages, notification texts in Kiswahili, Kiswahili for the seller and admin pages and a legal-reviewed Kiswahili Terms and Privacy, and a native-speaker review of all Kiswahili text.
+Next: SMS saved-search alerts, SEO landing pages, Kiswahili for the remaining notification texts, Kiswahili for the seller and admin pages and a legal-reviewed Kiswahili Terms and Privacy, and a native-speaker review of all Kiswahili text.
 
-Already built: vehicle comparison, seller verification, in-app messaging with scam warnings, CSV bulk import, dealer pages and seller reviews, price offers, paid promotions (M-Pesa, `mock` provider for testing), price drops and "Best match" ranking, a seller price guide, email saved-search alerts, database backup and restore scripts, English and Kiswahili for the main buyer pages (including saved vehicles, notifications and messages), a signed-in Call / WhatsApp button for sellers who choose to share a number, a Share button, photo ordering, seller-stated vehicle history and inspection details, dealer team accounts (owner invites staff by email; staff manage listings but cannot promote, delete or see payments), duplicate listing, seller quick replies, CSV export of own listings, bulk price change, audit-log filter and CSV download, automatic hold after repeated trusted reports, server-error alert emails, stronger password rules, a public "usually replies within…" line, seller away mode, and Kiswahili for compare, offers, viewings, saved searches, account recovery and the public seller page, plus Kiswahili for server messages, notification titles, auction countdowns and browser-tab titles, a "server is waking up" notice, Add to Home screen support, and the operations tools `check:env`, `check:live`, `test:email`, `backup:verify` and `restore:rehearse`.
+Already built: vehicle comparison, seller verification, in-app messaging with scam warnings, CSV bulk import, dealer pages and seller reviews, price offers, paid promotions (M-Pesa, `mock` provider for testing), price drops and "Best match" ranking, a seller price guide, email saved-search alerts, database backup and restore scripts, English and Kiswahili for the main buyer pages (including saved vehicles, notifications and messages), a signed-in Call / WhatsApp button for sellers who choose to share a number, a Share button, photo ordering, seller-stated vehicle history and inspection details, dealer team accounts (owner invites staff by email; staff manage listings but cannot promote, delete or see payments), duplicate listing, seller quick replies, CSV export of own listings, bulk price change, audit-log filter and CSV download, automatic hold after repeated trusted reports, server-error alert emails, stronger password rules, a public "usually replies within…" line, seller away mode, and Kiswahili for compare, offers, viewings, saved searches, account recovery and the public seller page, plus Kiswahili for server messages, notification titles, auction countdowns and browser-tab titles, a "server is waking up" notice, an "you are offline" notice, print-friendly pages, Add to Home screen support, accessibility fixes found with an automatic checker, a weekly email to buyers about saved cars, a secret scanner (`check:secrets`), an incident response guide, and the operations tools `check:env`, `check:live`, `test:email`, `backup:verify` and `restore:rehearse`.
 
 <!-- =============================================================
      END OF FILE: README.md   (project root)

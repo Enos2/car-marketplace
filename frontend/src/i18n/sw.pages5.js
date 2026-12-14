@@ -4,7 +4,7 @@
 // =============================================================
 // Purpose:
 //   Kiswahili texts added after sw.pages4.js (the "server is waking up"
-//   notice, the hidden compare-table heading, auction countdown words and the browser-tab titles). Same keys and {placeholders} as en.pages5.js.
+//   notice, the weekly saved-cars email note, the hidden compare-table heading, auction countdown words and the browser-tab titles). Same keys and {placeholders} as en.pages5.js.
 //   Wording needs a native speaker's review.
 // =============================================================
 
@@ -13,6 +13,7 @@ const swPages5 = {
   'wake.text': 'Baada ya muda wa utulivu, ombi la kwanza linaweza kuchukua hadi dakika moja. Tafadhali subiri; hakuna kinachopotea.',
   'offline.title': 'Huna intaneti',
   'offline.text': 'Angalia muunganisho wako wa intaneti. Kurasa na fomu zitafanya kazi tena mara tu utakaporudi mtandaoni.',
+  'np.emailWeekly': 'Mara moja kwa wiki (Jumamosi asubuhi) tunakutumia pia barua pepe kuhusu yaliyobadilika kwenye magari uliyohifadhi: bei kushuka na magari yaliyouzwa. Hakuna kinachotumwa kama hakuna mabadiliko.',
   'cmp.specHeader': 'Vipimo',
   'au.cd.dh': 'siku {d} saa {h}',
   'au.cd.hm': 'saa {h} dak {m}',
