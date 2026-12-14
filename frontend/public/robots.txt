@@ -17,6 +17,8 @@ Disallow: /favorites
 Disallow: /saved-searches
 Disallow: /reset-password
 Disallow: /verify-email
+Disallow: /unsubscribe
+Disallow: /team
 Allow: /
 
 Sitemap: https://car-marketplace-api-sw94.onrender.com/api/seo/sitemap.xml

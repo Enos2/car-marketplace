@@ -7,8 +7,9 @@
 #     backend   install, run all tests, look for committed secrets, audit
 #               production dependencies for known HIGH or CRITICAL
 #               vulnerabilities
-#     frontend  install, lint, helper tests, English/Kiswahili text check,
-#               production build
+#     frontend  install, lint, tests (helpers and security headers),
+#               English/Kiswahili text check, audit of production
+#               dependencies, production build
 #   A red cross on a pull request means something broke; nothing is
 #   deployed by this file. The tests need no database or secrets. Node 22 is
 #   used because "node --test" only understands file patterns from Node 21.
@@ -67,6 +68,8 @@ jobs:
       - run: npm test
       - name: English and Kiswahili texts match
         run: npm run check:i18n
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run build
 
 # =============================================================
