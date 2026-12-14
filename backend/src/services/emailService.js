@@ -17,6 +17,9 @@
 //
 //   buttonEmail() builds a consistent text + HTML message with a
 //   single call-to-action button. All dynamic text is escaped.
+//   The weekly digests also pass unsubscribeUrl, which adds a
+//   List-Unsubscribe header (listUnsubscribeHeaders) so mail apps can
+//   show their own "Unsubscribe" link.
 // =============================================================
 
 'use strict';
@@ -54,6 +57,20 @@ function getTransport() {
   return transporter;
 }
 
+/**
+ * Headers that make Gmail, Apple Mail and others show their own "Unsubscribe"
+ * link next to the sender. Only a plain https address (or http on localhost) is
+ * accepted, and anything that could break out of the header (angle brackets,
+ * spaces, line breaks) is refused, so a bad value can never inject a header.
+ * @returns {object|undefined}
+ */
+function listUnsubscribeHeaders(url) {
+  const value = String(url || '');
+  if (value.length > 500 || /[<>\s]/.test(value)) return undefined;
+  if (!/^https:\/\/[^/]+\//.test(value) && !/^http:\/\/localhost(:\d+)?\//.test(value)) return undefined;
+  return { 'List-Unsubscribe': `<${value}>` };
+}
+
 function escapeHtml(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -65,10 +82,10 @@ function escapeHtml(value) {
 
 /**
  * Send a transactional email.
- * @param {{to: string, subject: string, text: string, html?: string}} params
+ * @param {{to: string, subject: string, text: string, html?: string, headers?: object}} params
  * @returns {Promise<{ok: boolean, transport: string, error?: string}>}
  */
-async function send({ to, subject, text, html }) {
+async function send({ to, subject, text, html, headers }) {
   if (!to) {
     return { ok: false, transport: 'none', error: 'Missing recipient' };
   }
@@ -94,7 +111,7 @@ async function send({ to, subject, text, html }) {
   }
 
   try {
-    await transport.sendMail({ from: env.EMAIL_FROM, to, subject, text, html });
+    await transport.sendMail({ from: env.EMAIL_FROM, to, subject, text, html, ...(headers ? { headers } : {}) });
     return { ok: true, transport: 'smtp' };
   } catch (err) {
     logger.warn('Email delivery failed', { subject, reason: err.message });
@@ -104,9 +121,10 @@ async function send({ to, subject, text, html }) {
 
 /**
  * Build and send a message with one call-to-action button.
- * @param {{ to: string, subject: string, heading: string, paragraphs: string[], ctaLabel?: string, ctaUrl?: string, footnote?: string }} params
+ * @param {{ to: string, subject: string, heading: string, paragraphs: string[], ctaLabel?: string, ctaUrl?: string, footnote?: string, unsubscribeUrl?: string }} params
+ *   unsubscribeUrl (optional): adds a List-Unsubscribe header so mail apps show their own "Unsubscribe" link.
  */
-async function buttonEmail({ to, subject, heading, paragraphs, ctaLabel, ctaUrl, footnote }) {
+async function buttonEmail({ to, subject, heading, paragraphs, ctaLabel, ctaUrl, footnote, unsubscribeUrl }) {
   const textParts = [heading, '', ...paragraphs];
   if (ctaUrl) textParts.push('', `${ctaLabel || 'Open'}: ${ctaUrl}`);
   if (footnote) textParts.push('', footnote);
@@ -129,10 +147,10 @@ async function buttonEmail({ to, subject, heading, paragraphs, ctaLabel, ctaUrl,
     `<h1 style="margin:0 0 16px;font-size:22px;color:#15191f">${escapeHtml(heading)}</h1>` +
     `${htmlParas}${button}${foot}</div></div>`;
 
-  return send({ to, subject, text: textParts.join('\n'), html });
+  return send({ to, subject, text: textParts.join('\n'), html, headers: listUnsubscribeHeaders(unsubscribeUrl) });
 }
 
-module.exports = { send, buttonEmail, smtpConfigured };
+module.exports = { send, buttonEmail, smtpConfigured, listUnsubscribeHeaders };
 
 // =============================================================
 // END OF FILE: backend/src/services/emailService.js

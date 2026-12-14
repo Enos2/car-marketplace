@@ -24,8 +24,10 @@
 //   Consent: only buyers who opted in to email alerts, and every email says
 //   how to stop (a one-click link made by services/unsubscribeToken.js when
 //   the job passes makeUnsubscribeUrl, plus the notification settings page).
-//   Only public listing facts are included (car name, price, link). Nothing
-//   about other buyers, and no phone numbers.
+//   The same link is passed to the sender as unsubscribeUrl, which adds the
+//   List-Unsubscribe header that mail apps use for their own "Unsubscribe"
+//   link. Only public listing facts are included (car name, price, link).
+//   Nothing about other buyers, and no phone numbers.
 // =============================================================
 
 'use strict';
@@ -69,7 +71,7 @@ function pickChanges(vehicles, now = new Date()) {
 
 /**
  * @param {{ drops: object[], sold: object[], name?: string, base: string, unsubscribeUrl?: string }} p
- * @returns {null | { subject: string, heading: string, paragraphs: string[], ctaLabel: string, ctaUrl: string, footnote: string }}
+ * @returns {null | { subject: string, heading: string, paragraphs: string[], ctaLabel: string, ctaUrl: string, unsubscribeUrl?: string, footnote: string }}
  */
 function buildBuyerDigest({ drops = [], sold = [], name, base, unsubscribeUrl }) {
   if (!drops.length && !sold.length) return null;
@@ -98,6 +100,7 @@ function buildBuyerDigest({ drops = [], sold = [], name, base, unsubscribeUrl })
     paragraphs,
     ctaLabel: 'See my saved cars',
     ctaUrl: `${root}/favorites`,
+    unsubscribeUrl: unsubscribeUrl || undefined,
     footnote: `You get this email because you turned on email alerts. ${unsubscribeUrl ? `Stop these emails with one click: ${unsubscribeUrl}\nOr change` : 'Turn it off any time in'} your notification settings: ${root}/notifications/preferences`,
   };
 }

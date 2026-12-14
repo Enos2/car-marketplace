@@ -21,7 +21,9 @@
 //   Consent: the digest goes only to people who opted in to email alerts
 //   in their notification settings, and every email says how to stop (a
 //   one-click link made by services/unsubscribeToken.js when the job passes
-//   makeUnsubscribeUrl, plus the notification settings page).
+//   makeUnsubscribeUrl, plus the notification settings page). The same link
+//   is passed to the sender as unsubscribeUrl, which adds the List-Unsubscribe
+//   header that mail apps use for their own "Unsubscribe" link.
 //   Only counts are included: no buyer names, emails or phone numbers.
 // =============================================================
 
@@ -50,7 +52,7 @@ function plural(n, one, many) {
 
 /**
  * @param {{ summary: object, name?: string, base: string, unsubscribeUrl?: string }} p
- * @returns {null | { subject: string, heading: string, paragraphs: string[], ctaLabel: string, ctaUrl: string, footnote: string }}
+ * @returns {null | { subject: string, heading: string, paragraphs: string[], ctaLabel: string, ctaUrl: string, unsubscribeUrl?: string, footnote: string }}
  */
 function buildDigest({ summary, name, base, unsubscribeUrl }) {
   if (!summary) return null;
@@ -78,6 +80,7 @@ function buildDigest({ summary, name, base, unsubscribeUrl }) {
     paragraphs,
     ctaLabel: 'Open my dashboard',
     ctaUrl: `${root}/seller`,
+    unsubscribeUrl: unsubscribeUrl || undefined,
     footnote: `You get this email because you turned on email alerts. ${unsubscribeUrl ? `Stop these emails with one click: ${unsubscribeUrl}\nOr change` : 'Turn it off any time in'} your notification settings: ${root}/notifications/preferences`,
   };
 }
