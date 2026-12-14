@@ -45,6 +45,7 @@ const reviewRoutes = require('./reviewRoutes');
 const offerRoutes = require('./offerRoutes');
 const paymentRoutes = require('./paymentRoutes');
 const financeRoutes = require('./financeRoutes');
+const unsubscribeRoutes = require('./unsubscribeRoutes');
 
 const { createInquiry } = require('../controllers/inquiryController');
 const { createOffer } = require('../controllers/offerController');
@@ -106,6 +107,7 @@ router.use('/offers', offerRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/team', teamRoutes);
 router.use('/finance', financeRoutes);
+router.use('/unsubscribe', unsubscribeRoutes);
 
 // Seller sub-routes before generic /:id
 router.use('/sellers/me', sellerViewingRoutes);

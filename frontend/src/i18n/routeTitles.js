@@ -38,6 +38,7 @@ const EXACT = {
   '/forgot-password': 'title.forgot',
   '/reset-password': 'title.reset',
   '/verify-email': 'title.verify',
+  '/unsubscribe': 'title.unsubscribe',
 };
 
 // Patterns for addresses with an id in them, and whole areas.

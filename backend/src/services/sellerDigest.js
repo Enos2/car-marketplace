@@ -19,7 +19,9 @@
 //                        passed in, so it is tested without a database.
 //
 //   Consent: the digest goes only to people who opted in to email alerts
-//   in their notification settings, and every email says how to stop.
+//   in their notification settings, and every email says how to stop (a
+//   one-click link made by services/unsubscribeToken.js when the job passes
+//   makeUnsubscribeUrl, plus the notification settings page).
 //   Only counts are included: no buyer names, emails or phone numbers.
 // =============================================================
 
@@ -47,10 +49,10 @@ function plural(n, one, many) {
 }
 
 /**
- * @param {{ summary: object, name?: string, base: string }} p
+ * @param {{ summary: object, name?: string, base: string, unsubscribeUrl?: string }} p
  * @returns {null | { subject: string, heading: string, paragraphs: string[], ctaLabel: string, ctaUrl: string, footnote: string }}
  */
-function buildDigest({ summary, name, base }) {
+function buildDigest({ summary, name, base, unsubscribeUrl }) {
   if (!summary) return null;
   const { week, attention = [], promotions = {}, spend = {} } = summary;
   const quiet = !week.enquiries && !week.offers && !week.sold && attention.length === 0;
@@ -76,7 +78,7 @@ function buildDigest({ summary, name, base }) {
     paragraphs,
     ctaLabel: 'Open my dashboard',
     ctaUrl: `${root}/seller`,
-    footnote: `You get this email because you turned on email alerts. Turn it off any time in your notification settings: ${root}/notifications/preferences`,
+    footnote: `You get this email because you turned on email alerts. ${unsubscribeUrl ? `Stop these emails with one click: ${unsubscribeUrl}\nOr change` : 'Turn it off any time in'} your notification settings: ${root}/notifications/preferences`,
   };
 }
 
@@ -86,10 +88,11 @@ function buildDigest({ summary, name, base }) {
  * @param {object} d.Inquiry @param {object} d.Offer @param {object} d.Payment
  * @param {Function} d.buttonEmail  sends one email; resolves { ok }
  * @param {string} d.base           site address
+ * @param {Function} [d.makeUnsubscribeUrl]  (userId) => one-click "stop" link put in the footnote
  * @param {Date} [d.now]
  * @returns {Promise<{ examined: number, sent: number, skipped: number, failed: number }>}
  */
-async function sendWeeklyDigests({ User, DigestLog, Vehicle, Inquiry, Offer, Payment, buttonEmail, base, now = new Date() }) {
+async function sendWeeklyDigests({ User, DigestLog, Vehicle, Inquiry, Offer, Payment, buttonEmail, base, makeUnsubscribeUrl, now = new Date() }) {
   const week = isoWeek(now);
   const sellers = await User.find({
     role: 'seller',
@@ -113,7 +116,7 @@ async function sendWeeklyDigests({ User, DigestLog, Vehicle, Inquiry, Offer, Pay
         throw err;
       }
       const summary = await buildSummary({ Vehicle, Inquiry, Offer, Payment, sellerId: s._id, now });
-      const mail = buildDigest({ summary, name: s.name, base });
+      const mail = buildDigest({ summary, name: s.name, base, unsubscribeUrl: makeUnsubscribeUrl ? makeUnsubscribeUrl(s._id) : undefined });
       if (!mail) { out.skipped += 1; continue; }
       const r = await buttonEmail({ to: s.email, ...mail });
       if (r && r.ok) {

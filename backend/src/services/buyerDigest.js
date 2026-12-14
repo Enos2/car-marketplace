@@ -22,8 +22,10 @@
 //                               in, so it is tested without a database.
 //
 //   Consent: only buyers who opted in to email alerts, and every email says
-//   how to stop. Only public listing facts are included (car name, price,
-//   link). Nothing about other buyers, and no phone numbers.
+//   how to stop (a one-click link made by services/unsubscribeToken.js when
+//   the job passes makeUnsubscribeUrl, plus the notification settings page).
+//   Only public listing facts are included (car name, price, link). Nothing
+//   about other buyers, and no phone numbers.
 // =============================================================
 
 'use strict';
@@ -66,10 +68,10 @@ function pickChanges(vehicles, now = new Date()) {
 }
 
 /**
- * @param {{ drops: object[], sold: object[], name?: string, base: string }} p
+ * @param {{ drops: object[], sold: object[], name?: string, base: string, unsubscribeUrl?: string }} p
  * @returns {null | { subject: string, heading: string, paragraphs: string[], ctaLabel: string, ctaUrl: string, footnote: string }}
  */
-function buildBuyerDigest({ drops = [], sold = [], name, base }) {
+function buildBuyerDigest({ drops = [], sold = [], name, base, unsubscribeUrl }) {
   if (!drops.length && !sold.length) return null;
   const root = String(base || '').replace(/\/+$/, '');
   const paragraphs = [`${name ? `Hi ${String(name).split(' ')[0]}, ` : ''}here is what changed on the cars you saved this week.`];
@@ -96,7 +98,7 @@ function buildBuyerDigest({ drops = [], sold = [], name, base }) {
     paragraphs,
     ctaLabel: 'See my saved cars',
     ctaUrl: `${root}/favorites`,
-    footnote: `You get this email because you turned on email alerts. Turn it off any time in your notification settings: ${root}/notifications/preferences`,
+    footnote: `You get this email because you turned on email alerts. ${unsubscribeUrl ? `Stop these emails with one click: ${unsubscribeUrl}\nOr change` : 'Turn it off any time in'} your notification settings: ${root}/notifications/preferences`,
   };
 }
 
@@ -105,10 +107,11 @@ function buildBuyerDigest({ drops = [], sold = [], name, base }) {
  * @param {object} d.User @param {object} d.Favorite @param {object} d.Vehicle @param {object} d.BuyerDigestLog
  * @param {Function} d.buttonEmail  sends one email; resolves { ok }
  * @param {string} d.base           site address
+ * @param {Function} [d.makeUnsubscribeUrl]  (userId) => one-click "stop" link put in the footnote
  * @param {Date} [d.now]
  * @returns {Promise<{ examined: number, sent: number, skipped: number, failed: number }>}
  */
-async function sendBuyerDigests({ User, Favorite, Vehicle, BuyerDigestLog, buttonEmail, base, now = new Date() }) {
+async function sendBuyerDigests({ User, Favorite, Vehicle, BuyerDigestLog, buttonEmail, base, makeUnsubscribeUrl, now = new Date() }) {
   const week = isoWeek(now);
   const buyers = await User.find({
     role: 'buyer',
@@ -136,7 +139,7 @@ async function sendBuyerDigests({ User, Favorite, Vehicle, BuyerDigestLog, butto
       const cars = await Vehicle.find({ _id: { $in: ids }, status: { $in: ['published', 'sold'] } })
         .select('year make model status priceAmount priceCurrency priceDroppedAt priceDropPercent soldAt')
         .lean();
-      const mail = buildBuyerDigest({ ...pickChanges(cars, now), name: b.name, base });
+      const mail = buildBuyerDigest({ ...pickChanges(cars, now), name: b.name, base, unsubscribeUrl: makeUnsubscribeUrl ? makeUnsubscribeUrl(b._id) : undefined });
       if (!mail) { out.skipped += 1; continue; }
       const r = await buttonEmail({ to: b.email, ...mail });
       if (r && r.ok) {

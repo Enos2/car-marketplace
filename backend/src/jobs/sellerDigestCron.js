@@ -5,9 +5,11 @@
 // Purpose:
 //   Sends the weekly seller digest email (services/sellerDigest.js) every
 //   Monday at 08:00 Nairobi time, to sellers who turned on email alerts.
-//   Switch it off with SELLER_DIGEST_ENABLED=false. Safe with several API
-//   instances: a database lock lets one run the job, and a unique row per
-//   seller per week stops any double sending even if the job runs twice.
+//   Each email carries that seller's own one-click "stop" link
+//   (services/unsubscribeToken.js). Switch the job off with
+//   SELLER_DIGEST_ENABLED=false. Safe with several API instances: a
+//   database lock lets one run the job, and a unique row per seller per
+//   week stops any double sending even if the job runs twice.
 // =============================================================
 
 'use strict';
@@ -25,6 +27,7 @@ const emailService = require('../services/emailService');
 const notificationEmail = require('../services/notificationEmailService');
 const { sendWeeklyDigests } = require('../services/sellerDigest');
 const { withLock } = require('../services/jobLockService');
+const { signUnsubscribeToken } = require('../services/unsubscribeToken');
 
 const LOCK_TTL_MS = 30 * 60 * 1000;
 
@@ -39,11 +42,13 @@ function start() {
     '0 8 * * 1',
     async () => {
       try {
+        const base = notificationEmail.baseUrl(env.CLIENT_ORIGINS);
         const out = await withLock('seller-digest', LOCK_TTL_MS, () =>
           sendWeeklyDigests({
             User, DigestLog, Vehicle, Inquiry, Offer, Payment,
             buttonEmail: emailService.buttonEmail,
-            base: notificationEmail.baseUrl(env.CLIENT_ORIGINS),
+            base,
+            makeUnsubscribeUrl: (userId) => `${base}/unsubscribe?t=${signUnsubscribeToken(userId)}`,
           })
         );
         if (out.ran) logger.info('Seller digest completed', out.result);
