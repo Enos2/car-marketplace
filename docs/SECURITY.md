@@ -1,0 +1,90 @@
+<!--
+=============================================================
+FILE: docs/SECURITY.md
+PROJECT: Rotavo Motors
+=============================================================
+Purpose:
+  The security policy: how to report a problem, what protections exist,
+  which automatic checks guard them, and what is NOT covered yet. GitHub
+  shows this file as the repository's "Security policy". Keep it honest:
+  only list protections that exist in the code, and update it when they
+  change. This is a practical description, not a legal document.
+=============================================================
+-->
+
+# Rotavo Motors: security policy
+
+## Reporting a problem
+
+If you think you found a security problem in Rotavo Motors, please tell us
+privately **before** telling anyone else, and do not post details in a public
+issue.
+
+- On GitHub, use **Security → Report a vulnerability** on this repository
+  (the owner must switch "Private vulnerability reporting" on once in the
+  repository settings).
+- A contact email address for security reports has not been published yet. The
+  owner should add one here, and show it on the site by setting
+  `VITE_CONTACT_EMAIL`, before real users arrive.
+
+Please include what you did, what you saw, and the address of the page. Do not
+read, change or delete other people's data, do not run automated attacks that
+slow the site down, and do not test with real customers' accounts. We will
+answer as fast as a small team can, fix the problem, and thank you.
+
+## What is protected, and how
+
+| Area | Protection | Guarded by an automatic check |
+|---|---|---|
+| Sign-in | bcrypt passwords, strong password rules, lockout after 5 failures, optional authenticator-app two-factor (required for administrators in production), rotating refresh tokens with theft detection | backend tests |
+| Who may call what | Every data-changing API route needs a signed-in user except a short written list; every admin route checks the administrator role | `backend/tests/routeGuards.test.js` |
+| Screens | Admin, seller and private buyer pages are wrapped in guards | `frontend/tests/routes.test.js` |
+| Browser protections | Content Security Policy (scripts only from the site itself), HSTS, no framing, permissions switched off | `frontend/tests/hosting.test.js` and `npm run check:live` |
+| Cross-site requests | Allowed-origin check plus a signed CSRF token on every data-changing request | backend tests |
+| Secrets | Never stored in the repository; settings live in the project-root `.env` or the host's dashboard | `npm run check:secrets` (also run in CI) |
+| Libraries | Known-vulnerability check of production libraries on every push; automatic update proposals | CI (`npm audit`) and Dependabot |
+| Photos | Type and size limits, decoded and re-encoded, metadata removed | backend tests |
+| Email links | One-click "stop these emails" links are signed, expire after 60 days and can only switch alerts off | `backend/tests/unsubscribe.test.js` |
+| Moderation | Reports from trusted accounts hold a listing for review; reporters are never shown to sellers | backend tests |
+| Monitoring | Alert email for bursts of server errors; uptime checks on `/api/health` and `/api/ready` | `docs/MONITORING.md` |
+| Backups | Backup, verify and a restore rehearsal into a scratch database | `npm run backup:verify`, `npm run restore:rehearse` |
+
+## What we keep, and for how long
+
+- Account details (name, email, optional phone), listings, photos, messages,
+  offers, viewings, saved cars and searches: until the person deletes them or
+  deletes their account.
+- Security log of sign-ins and admin actions: kept as an append-only audit log.
+- Weekly-email send records: only a user id and a week label, deleted
+  automatically after 90 days.
+- Short-lived items (one-time email tokens, view counters) delete themselves
+  automatically.
+- Phone numbers are never shown on public pages. A seller's number is only
+  shown to signed-in buyers when the seller chooses to share it.
+
+## Known limits (please read)
+
+- Paid viewings and checkout are switched off in the code until refunds and
+  reconciliation are built and tested. Paid promotions (M-Pesa) have signed
+  result callbacks, but they have only been tested with the `mock` provider
+  and have not yet been tested end to end with real money.
+- Rate limits are counted in server memory unless `REDIS_URL` is set. With more
+  than one API server, set it.
+- The website is rendered in the browser, so search engines see less of it than
+  a server-rendered site.
+- Kiswahili wording needs a native speaker's review, and the Terms and Privacy
+  pages are English only until a lawyer has reviewed a Kiswahili version.
+- Automatic checks find mistakes that were thought of in advance. They do not
+  replace a penetration test by an independent expert, which is recommended
+  before taking real money.
+
+## If something goes wrong
+
+Follow [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md).
+
+<!--
+=============================================================
+END OF FILE: docs/SECURITY.md
+PROJECT: Rotavo Motors
+=============================================================
+-->
