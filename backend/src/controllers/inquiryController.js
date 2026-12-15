@@ -7,6 +7,9 @@
 //   a new enquiry is created the seller gets an in-app notification
 //   and a best-effort email. Sellers cannot enquire on their own
 //   listings. Seller inbox updates only accept known status values.
+//   Privacy: what a seller gets back (inbox list and status updates) never
+//   includes the anti-spam data (hashed IP address, browser name) or the
+//   photo fingerprints of the car; see forSeller().
 // =============================================================
 
 'use strict';
@@ -26,6 +29,22 @@ const { notify } = require('../services/notificationService');
 
 function hashIp(ip) {
   return crypto.createHash('sha256').update(String(ip || '')).digest('hex').slice(0, 32);
+}
+
+/** An enquiry as the seller may see it: no anti-spam data, no photo fingerprints. */
+function forSeller(inquiry) {
+  const o = inquiry && typeof inquiry.toObject === 'function' ? inquiry.toObject() : { ...inquiry };
+  delete o.meta;
+  if (o.vehicle && typeof o.vehicle === 'object' && Array.isArray(o.vehicle.images)) {
+    o.vehicle = {
+      ...o.vehicle,
+      images: o.vehicle.images.map((img) => {
+        const { sha256, phash, storageKey, ...rest } = img; // eslint-disable-line no-unused-vars
+        return rest;
+      }),
+    };
+  }
+  return o;
 }
 
 const createInquiry = asyncHandler(async (req, res) => {
@@ -131,7 +150,7 @@ const listMyInquiries = asyncHandler(async (req, res) => {
     Inquiry.countDocuments(filter),
   ]);
 
-  res.json(paginatedResponse(items, total, p));
+  res.json(paginatedResponse(items.map(forSeller), total, p));
 });
 
 const updateInquiry = asyncHandler(async (req, res) => {
@@ -149,11 +168,12 @@ const updateInquiry = asyncHandler(async (req, res) => {
   }
 
   await inquiry.save();
-  res.json({ data: inquiry });
+  res.json({ data: forSeller(inquiry) });
 });
 
-module.exports = { createInquiry, listMyInquiries, updateInquiry };
+module.exports = { createInquiry, listMyInquiries, updateInquiry, _internal: { forSeller } };
 
 // =============================================================
 // END OF FILE: backend/src/controllers/inquiryController.js
+// PROJECT: Rotavo Motors
 // =============================================================

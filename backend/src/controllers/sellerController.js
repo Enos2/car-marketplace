@@ -17,7 +17,11 @@
 //   GET /api/vehicles/:id/seller-contact, when the seller chose to share
 //   it), and listings go through the same toPublic() as the main listing
 //   search, so the full VIN, moderation notes and promotion details stay
-//   private.
+//   private. The seller's own dashboard never includes anti-spam data or
+//   photo fingerprints either, and the seller's own profile never carries the
+//   private verification record (the administrators' review notes, who
+//   reviewed it, the documents): the verification page has its own endpoint
+//   (GET /api/sellers/me/verification) that shows only what the seller may see.
 // =============================================================
 
 'use strict';
@@ -32,7 +36,8 @@ const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const env = require('../config/env');
 const { sellerSummary } = require('./reviewController');
-const { toPublic } = require('./vehicleController')._internal;
+const { toPublic, stripImages } = require('./vehicleController')._internal;
+const { forSeller } = require('./inquiryController')._internal;
 const { checkQuota } = require('../services/storageQuotaService');
 const { responseStats } = require('../services/leadService');
 const { responsiveness } = require('../services/responsivenessService');
@@ -110,6 +115,14 @@ const getPublicSellerVehicles = asyncHandler(async (req, res) => {
 
 // -------- own profile ----------------------------------------
 
+/** The seller's own profile without the private verification record. */
+function ownProfile(profile) {
+  if (!profile) return profile;
+  const o = typeof profile.toObject === 'function' ? profile.toObject() : { ...profile };
+  delete o.verification;
+  return o;
+}
+
 const getMyProfile = asyncHandler(async (req, res) => {
   const [profile, user] = await Promise.all([
     SellerProfile.findOne({ user: req.userId }).lean(),
@@ -118,7 +131,7 @@ const getMyProfile = asyncHandler(async (req, res) => {
   // The seller's own sharing choices travel with the profile so the settings
   // page can show them (showPhone, showEmail, whatsappEnabled, ...).
   const contactPreferences = (user && user.contactPreferences) || {};
-  res.json({ data: profile ? { ...profile, contactPreferences } : { contactPreferences } });
+  res.json({ data: profile ? { ...ownProfile(profile), contactPreferences } : { contactPreferences } });
 });
 
 const updateMyProfile = asyncHandler(async (req, res) => {
@@ -154,7 +167,7 @@ const updateMyProfile = asyncHandler(async (req, res) => {
     }
   }
 
-  res.json({ data: profile });
+  res.json({ data: ownProfile(profile) });
 });
 
 // -------- dashboard analytics (spec §9) ----------------------
@@ -250,8 +263,8 @@ const getMyStats = asyncHandler(async (req, res) => {
         total: totalViewings,
         active: pendingViewings,
       },
-      topListings,
-      recentEnquiries,
+      topListings: topListings.map((v) => ({ ...v, images: stripImages(v.images) })),
+      recentEnquiries: recentEnquiries.map(forSeller),
     },
   });
 });
@@ -262,6 +275,7 @@ module.exports = {
   getMyProfile,
   updateMyProfile,
   getMyStats,
+  _internal: { ownProfile },
 };
 
 // =============================================================

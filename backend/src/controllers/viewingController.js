@@ -8,6 +8,10 @@
 //
 //   Never accepts a status value from the client. The service
 //   layer decides all transitions.
+//
+//   What comes back goes through services/viewingView.js, so the
+//   administrators' internal note and the internal slot keys are never
+//   shown to buyers or sellers.
 // =============================================================
 
 'use strict';
@@ -19,6 +23,7 @@ const ApiError = require('../utils/ApiError');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const viewingService = require('../services/viewingService');
 const receiptService = require('../services/receiptService');
+const { forParticipant } = require('../services/viewingView');
 
 // -------- GET /api/vehicles/:id/viewing-slots?date=YYYY-MM-DD
 const getViewingSlots = asyncHandler(async (req, res) => {
@@ -83,7 +88,7 @@ const listMyViewings = asyncHandler(async (req, res) => {
     Viewing.countDocuments(filter),
   ]);
 
-  res.json(paginatedResponse(items, total, p));
+  res.json(paginatedResponse(items.map((v) => forParticipant(v)), total, p));
 });
 
 // -------- GET /api/viewings/:id
@@ -105,7 +110,7 @@ const getMyViewing = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('Not your viewing');
   }
 
-  res.json({ data: viewing });
+  res.json({ data: forParticipant(viewing, { admin: isAdmin }) });
 });
 
 // -------- GET /api/viewings/:id/receipt
@@ -183,4 +188,5 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/controllers/viewingController.js
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -14,7 +14,8 @@
 //   race between buyer and seller cannot apply twice. Accepting reserves
 //   the listing (also conditional) and declines the car's other open
 //   offers. Offers are only visible to the buyer and the seller; emails
-//   and phone numbers are never included. Only verified emails can offer.
+//   and phone numbers are never included, and neither are the photo
+//   fingerprints or storage keys of the car. Only verified emails can offer.
 // =============================================================
 
 'use strict';
@@ -35,6 +36,19 @@ function label(v) {
   return [v && v.year, v && v.make, v && v.model].filter(Boolean).join(' ') || 'your listing';
 }
 
+/** The car as shown inside an offer: photos without fingerprints and storage keys. */
+function shapeVehicle(v) {
+  if (!v || !v._id) return { _id: v };
+  if (!Array.isArray(v.images)) return v;
+  return {
+    ...v,
+    images: v.images.map((img) => {
+      const { sha256, phash, storageKey, ...rest } = img; // eslint-disable-line no-unused-vars
+      return rest;
+    }),
+  };
+}
+
 /** Plain shape for the client; the other side only shows a display name. */
 function shape(o, role) {
   return {
@@ -51,7 +65,7 @@ function shape(o, role) {
     expiresAt: o.expiresAt,
     respondedAt: o.respondedAt,
     createdAt: o.createdAt,
-    vehicle: o.vehicle && o.vehicle._id ? o.vehicle : { _id: o.vehicle },
+    vehicle: shapeVehicle(o.vehicle),
     buyer: role === 'seller' && o.buyer && o.buyer.name ? { _id: o.buyer._id, name: o.buyer.name } : undefined,
     seller: role === 'buyer' && o.seller && o.seller.name ? { _id: o.seller._id, name: o.seller.name } : undefined,
   };

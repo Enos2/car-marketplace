@@ -38,6 +38,7 @@ answer as fast as a small team can, fix the problem, and thank you.
 |---|---|---|
 | Sign-in | bcrypt passwords, strong password rules, lockout after 5 failures, optional authenticator-app two-factor (required for administrators in production), rotating refresh tokens with theft detection | backend tests |
 | Who may call what | Every data-changing API route needs a signed-in user except a short written list; every admin route checks the administrator role | `backend/tests/routeGuards.test.js` |
+| What each person can see | Public pages, sellers, buyers and administrators each get a cleaned view: no fraud flags or risk score, no photo fingerprints, no full VIN, no phone numbers on public pages, no administrator notes, no hashed IP addresses, and no private verification record for sellers. A new database field with a secret-looking name fails a test until a person reviews it | `backend/tests/publicVehicle.test.js`, `publicSeller.test.js`, `publicAuction.test.js`, `sellerInquiryPrivacy.test.js`, `viewingView.test.js`, `sellerOwnProfile.test.js`, `offerPrivacy.test.js`, `insightPrivacy.test.js`, `secretFields.test.js` |
 | Screens | Admin, seller and private buyer pages are wrapped in guards | `frontend/tests/routes.test.js` |
 | Browser protections | Content Security Policy (scripts only from the site itself), HSTS, no framing, permissions switched off | `frontend/tests/hosting.test.js` and `npm run check:live` |
 | Cross-site requests | Allowed-origin check plus a signed CSRF token on every data-changing request | backend tests |
@@ -82,6 +83,9 @@ answer as fast as a small team can, fix the problem, and thank you.
   a server-rendered site.
 - Kiswahili wording needs a native speaker's review, and the Terms and Privacy
   pages are English only until a lawyer has reviewed a Kiswahili version.
+- The privacy tests use made-up records and stand-in database calls, not the live
+  database, so they prove the cleaning code works, not that every live record is
+  clean. Check a real response by hand now and then.
 - Automatic checks find mistakes that were thought of in advance. They do not
   replace a penetration test by an independent expert, which is recommended
   before taking real money.

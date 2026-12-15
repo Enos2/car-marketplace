@@ -12,6 +12,8 @@
 //   Availability is validated: times must be real HH:mm values, each
 //   window must end after it starts, windows must not overlap. A
 //   viewing fee cannot be set while paid viewings are disabled.
+//   The bookings a seller gets back never include the administrators'
+//   internal note or internal slot keys (services/viewingView.js).
 // =============================================================
 
 'use strict';
@@ -25,6 +27,7 @@ const ApiError = require('../utils/ApiError');
 const slots = require('../utils/slots');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const { notify } = require('../services/notificationService');
+const { forParticipant } = require('../services/viewingView');
 
 // -------- GET /api/sellers/me/availability
 const getMyAvailability = asyncHandler(async (req, res) => {
@@ -84,7 +87,7 @@ const listMyViewings = asyncHandler(async (req, res) => {
       .lean(),
     Viewing.countDocuments(filter),
   ]);
-  res.json(paginatedResponse(items, total, p));
+  res.json(paginatedResponse(items.map((v) => forParticipant(v)), total, p));
 });
 
 // -------- POST /api/sellers/me/viewings/:id/cancel
@@ -130,4 +133,5 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/controllers/sellerViewingController.js
+// PROJECT: Rotavo Motors
 // =============================================================
