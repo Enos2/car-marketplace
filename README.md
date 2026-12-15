@@ -147,7 +147,7 @@ cd frontend && npm run build     # production build
 cd frontend && npm run check:i18n  # English and Kiswahili texts match
 ```
 
-Every command in the project, and whether it changes data, is listed in [`docs/COMMANDS.md`](docs/COMMANDS.md). Uptime monitoring is explained in [`docs/MONITORING.md`](docs/MONITORING.md). If the site is down, a secret leaks or an account is taken over, follow [`docs/INCIDENT_RESPONSE.md`](docs/INCIDENT_RESPONSE.md).
+Every command in the project, and whether it changes data, is listed in [`docs/COMMANDS.md`](docs/COMMANDS.md). Uptime monitoring is explained in [`docs/MONITORING.md`](docs/MONITORING.md). If the site is down, a secret leaks or an account is taken over, follow [`docs/INCIDENT_RESPONSE.md`](docs/INCIDENT_RESPONSE.md). How to report a security problem, what is protected and what data we keep is in [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ### Emails sent on a schedule
 

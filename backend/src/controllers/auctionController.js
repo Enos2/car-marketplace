@@ -27,7 +27,8 @@
 //   Public bid history shows masked bidder names. The reserve price
 //   is visible only to the seller and administrators. Auctions that
 //   are not live/ended/settled are visible only to their seller and
-//   administrators.
+//   administrators. The photos of the car never include the fraud
+//   fingerprints (sha256, phash) or the internal storage key.
 // =============================================================
 
 'use strict';
@@ -62,6 +63,18 @@ function isMoney(n) {
   return Number.isSafeInteger(n) && n >= 0 && n <= MAX_MINOR;
 }
 
+/** The car's photos without fraud fingerprints and the internal storage key. */
+function publicVehicle(v) {
+  if (!v || typeof v !== 'object' || !Array.isArray(v.images)) return v;
+  return {
+    ...v,
+    images: v.images.map((img) => {
+      const { sha256, phash, storageKey, ...rest } = img; // eslint-disable-line no-unused-vars
+      return rest;
+    }),
+  };
+}
+
 function serialize(a) {
   return {
     _id: a._id,
@@ -75,7 +88,7 @@ function serialize(a) {
     status: a.status,
     startsAt: a.startsAt,
     endsAt: a.endsAt,
-    vehicle: a.vehicle,
+    vehicle: publicVehicle(a.vehicle),
     seller: a.seller,
   };
 }
@@ -416,8 +429,10 @@ module.exports = {
   placeBid,
   listMyAuctions,
   cancelMyAuction,
+  _internal: { serialize, publicVehicle },
 };
 
 // =============================================================
 // END OF FILE: backend/src/controllers/auctionController.js
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -51,9 +51,17 @@ answer as fast as a small team can, fix the problem, and thank you.
 
 ## What we keep, and for how long
 
-- Account details (name, email, optional phone), listings, photos, messages,
-  offers, viewings, saved cars and searches: until the person deletes them or
-  deletes their account.
+- Account details (name, email, optional phone), listings, photos, saved cars
+  and searches, notifications, quick replies and team links: until the person
+  closes their account. Closing it erases them, and listing photos are removed
+  from storage. Closing needs the password, the typed word DELETE and, if
+  two-factor is on, a two-factor sign-in. It is blocked while there is a live
+  auction, an unsettled bid or an upcoming viewing.
+- Messages, enquiries and viewings: the text and contact details the person
+  wrote are blanked or replaced ("Deleted user"), but the rows stay so the
+  other side's history still makes sense.
+- Bids, auctions, reports, soft-deleted listings and the audit log: kept, with
+  the person's details anonymised, so history and fraud checks stay consistent.
 - Security log of sign-ins and admin actions: kept as an append-only audit log.
 - Weekly-email send records: only a user id and a week label, deleted
   automatically after 90 days.

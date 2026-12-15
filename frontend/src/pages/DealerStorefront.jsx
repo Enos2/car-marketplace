@@ -6,8 +6,9 @@
 //   Public seller page at /dealers/:slug, or /sellers/:id for sellers
 //   who have not chosen an address (used by the "rate this seller"
 //   link on completed viewings). Shows the seller's name,
-//   verified badge, average rating, location, about text, public
-//   contact details (only if the seller chose to show them), an "Away until
+//   verified badge, average rating, location, about text, the public
+//   email (only if the seller chose to show it; phone numbers are never on
+//   this page, signed-in buyers get them on the listing page), an "Away until
 //   ..." notice when the seller set one, a "Usually
 //   replies within ..." line when the seller has earned one, and their
 //   published listings. Uses GET /api/sellers/by-slug/:slug and
@@ -97,10 +98,9 @@ export default function DealerStorefront() {
           </p>
         )}
         {seller.about && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-graphite-700">{seller.about}</p>}
-        {(seller.publicPhone || seller.publicEmail) && (
+        {seller.publicEmail && (
           <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-            {seller.publicPhone && <li><a className="text-brand-500 font-semibold" href={`tel:${seller.publicPhone.replace(/\s+/g, '')}`}>{seller.publicPhone}</a></li>}
-            {seller.publicEmail && <li><a className="text-brand-500 font-semibold" href={`mailto:${seller.publicEmail}`}>{seller.publicEmail}</a></li>}
+            <li><a className="text-brand-500 font-semibold" href={`mailto:${seller.publicEmail}`}>{seller.publicEmail}</a></li>
           </ul>
         )}
       </header>

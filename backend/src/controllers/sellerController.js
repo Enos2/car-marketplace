@@ -12,6 +12,12 @@
 //   behind it are not public. A seller can also set "away until <date>"
 //   with a short note (services/awayService.js); the public profile shows it
 //   until that day ends.
+//   Privacy rules for these public reads: the seller's phone number is
+//   NEVER in the public profile (signed-in buyers get it only through
+//   GET /api/vehicles/:id/seller-contact, when the seller chose to share
+//   it), and listings go through the same toPublic() as the main listing
+//   search, so the full VIN, moderation notes and promotion details stay
+//   private.
 // =============================================================
 
 'use strict';
@@ -26,6 +32,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const env = require('../config/env');
 const { sellerSummary } = require('./reviewController');
+const { toPublic } = require('./vehicleController')._internal;
 const { checkQuota } = require('../services/storageQuotaService');
 const { responseStats } = require('../services/leadService');
 const { responsiveness } = require('../services/responsivenessService');
@@ -77,7 +84,6 @@ const getPublicSeller = asyncHandler(async (req, res) => {
       about: profile.about,
       location: profile.location,
       publicEmail: cp.showEmail ? profile.publicEmail : '',
-      publicPhone: cp.showPhone ? profile.publicPhone : '',
       whatsappEnabled: !!cp.whatsappEnabled,
     },
   });
@@ -99,7 +105,7 @@ const getPublicSellerVehicles = asyncHandler(async (req, res) => {
       .lean(),
     Vehicle.countDocuments(filter),
   ]);
-  res.json(paginatedResponse(items, total, p));
+  res.json(paginatedResponse(items.map(toPublic), total, p));
 });
 
 // -------- own profile ----------------------------------------
