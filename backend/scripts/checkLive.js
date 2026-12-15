@@ -5,6 +5,8 @@
 // Purpose:
 //   `npm run check:live` checks the DEPLOYED site (see
 //   services/liveCheck.js). Needs no password or secret.
+//   It also reads the public car, auction and seller pages and fails when
+//   one carries a private field (fraud flags, full VIN, phone number, ...).
 //
 //   Usage:
 //     npm run check:live

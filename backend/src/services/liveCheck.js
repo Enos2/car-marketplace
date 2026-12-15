@@ -26,6 +26,12 @@
 //                         framing, and (on https) HSTS and nosniff
 //     manifest            the "Add to Home screen" file loads and lists
 //                         the 192 and 512 pixel icons
+//     public data         the public car list, one car, the auction list, one
+//                         seller and that seller's cars contain none of the
+//                         private fields (fraud flags, photo fingerprints,
+//                         full VIN, phone number, administrator notes, ...).
+//                         Only the NAMES of fields are looked at and shown,
+//                         never the values.
 //   Only GET requests plus ONE write request that must be refused (it has
 //   no CSRF token and no sign-in, so it can never change anything).
 //   The fetch function is passed in so this is tested without a network.
@@ -50,6 +56,28 @@ async function call(fetchFn, url, options = {}) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Field names that must never appear in a public answer.
+const PRIVATE_KEYS = [
+  'flags', 'riskScore', 'riskLevel', 'riskReasons', 'moderation', 'sha256', 'phash', 'storageKey',
+  'vin', 'publicPhone', 'adminNote', 'slotKeys', 'passwordHash', 'ipHash', 'userAgent',
+  'promotedUntil', 'promotedAt', 'reserveMinor', 'currentBidder', 'verification', 'tokenHash',
+  'secretEnc', 'backupCodeHashes', 'tokenVersion',
+];
+
+/** Names (never values) of private fields found anywhere inside a parsed answer. */
+function findPrivateKeys(value, found = new Set(), depth = 0) {
+  if (depth > 12 || value === null || typeof value !== 'object') return [...found].sort();
+  if (Array.isArray(value)) {
+    for (const item of value) findPrivateKeys(item, found, depth + 1);
+  } else {
+    for (const [k, v] of Object.entries(value)) {
+      if (PRIVATE_KEYS.includes(k)) found.add(k);
+      findPrivateKeys(v, found, depth + 1);
+    }
+  }
+  return [...found].sort();
 }
 
 const header = (r, name) => (r.ok && r.headers && r.headers.get ? r.headers.get(name) : null);
@@ -157,6 +185,39 @@ async function runLiveChecks({ apiBase, siteBase, fetchFn = fetch }) {
   const manifestOk = !!manifest && !!manifest.name && sizes.includes('192x192') && sizes.includes('512x512');
   add('web-app manifest with 192 and 512 icons', 'warn', manifestOk, man.ok ? (manifestOk ? 'found' : (manifest ? 'manifest lacks a name or the 192x192 / 512x512 icons (run npm run make:icons)' : 'missing or not JSON')) : `no answer: ${man.error}`);
 
+  // 13. public data must not carry private fields (reads only; field names only)
+  const idOf = (x) => (x && typeof x === 'object' ? x._id || x.id : x);
+  const json = (r) => { try { return JSON.parse(r.body); } catch { return null; } };
+  const cars = await call(fetchFn, join(apiBase, '/vehicles?limit=5'));
+  const carList = cars.ok && cars.status === 200 ? json(cars) : null;
+  const firstCar = carList && Array.isArray(carList.data) ? carList.data[0] : null;
+  if (!firstCar) {
+    add('public data: no private fields', 'fail', cars.ok && cars.status === 200, cars.ok ? (cars.status === 200 ? 'no cars are listed yet, so there was nothing to check' : `GET /vehicles returned ${cars.status}`) : `no answer: ${cars.error}`);
+  } else {
+    const carId = idOf(firstCar);
+    const sellerId = idOf(firstCar.seller);
+    const pages = [['/vehicles?limit=5', carList]];
+    const wanted = [
+      [`/vehicles/${carId}`, '/vehicles/:id'],
+      ['/auctions?limit=5', '/auctions'],
+    ];
+    if (sellerId) {
+      wanted.push([`/sellers/${sellerId}`, '/sellers/:id'], [`/sellers/${sellerId}/vehicles`, '/sellers/:id/vehicles']);
+    }
+    const labels = { '/vehicles?limit=5': '/vehicles' };
+    for (const [path, label] of wanted) {
+      const r = await call(fetchFn, join(apiBase, path));
+      if (r.ok && r.status === 200) { pages.push([path, json(r)]); labels[path] = label; }
+    }
+    const bad = pages
+      .map(([path, body]) => ({ label: labels[path] || path, keys: findPrivateKeys(body) }))
+      .filter((x) => x.keys.length);
+    add('public data: no private fields', 'fail', bad.length === 0,
+      bad.length === 0
+        ? `${pages.length} public answers checked, none carries a private field`
+        : bad.map((x) => `GET ${x.label} contains: ${x.keys.join(', ')}`).join('; '));
+  }
+
   return results;
 }
 
@@ -167,7 +228,7 @@ function summarize(results) {
   return { failed: failed.length, warned: warned.length, passed: results.length - failed.length - warned.length };
 }
 
-module.exports = { runLiveChecks, summarize, EVIL_ORIGIN };
+module.exports = { runLiveChecks, summarize, findPrivateKeys, PRIVATE_KEYS, EVIL_ORIGIN };
 
 // =============================================================
 // END OF FILE: backend/src/services/liveCheck.js

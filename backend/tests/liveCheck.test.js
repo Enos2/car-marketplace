@@ -6,14 +6,16 @@
 //   Tests for services/liveCheck.js with a fake website and API (no network):
 //   a healthy deployment passes, each kind of problem is reported at the
 //   right level, only one write is ever made, and the website checks (CSP,
-//   framing, HSTS, manifest) catch weak or missing protections.
+//   framing, HSTS, manifest) catch weak or missing protections, and the
+//   public-data check finds private field names (never values) in public
+//   answers.
 // =============================================================
 
 'use strict';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { runLiveChecks, summarize, EVIL_ORIGIN } = require('../src/services/liveCheck');
+const { runLiveChecks, summarize, findPrivateKeys, EVIL_ORIGIN } = require('../src/services/liveCheck');
 
 const API = 'https://api.example.test/api';
 const SITE = 'https://site.example.test';
@@ -183,6 +185,60 @@ test('a manifest without the large icons is reported with the fix', async () => 
   const c = byName(r, 'web-app manifest with 192 and 512 icons');
   assert.equal(c.ok, false);
   assert.match(c.detail, /make:icons/);
+});
+
+// ---- public data: no private fields ----------------------------------
+
+const CAR = { _id: 'car1', make: 'Toyota', seller: { _id: 'sel1', name: 'Sam' } };
+function withCars(extra = {}) {
+  return server({
+    'GET /vehicles': (origin) => res(200, { 'cache-control': 'no-store', ...(origin === SITE ? { 'access-control-allow-origin': SITE, 'access-control-allow-credentials': 'true' } : {}) }, JSON.stringify({ data: [CAR] })),
+    'GET /vehicles/car1': res(200, {}, JSON.stringify({ data: CAR })),
+    'GET /auctions': res(200, {}, JSON.stringify({ data: [] })),
+    'GET /sellers/sel1': res(200, {}, JSON.stringify({ data: { _id: 'sel1', name: 'Sam' } })),
+    'GET /sellers/sel1/vehicles': res(200, {}, JSON.stringify({ data: [CAR] })),
+    ...extra,
+  });
+}
+
+test('findPrivateKeys: finds names anywhere, never reports values, handles odd input', () => {
+  const found = findPrivateKeys({ data: [{ a: 1, nested: { vin: 'SECRETVALUE', images: [{ sha256: 'SHA' }] } }], flags: {} });
+  assert.deepEqual(found, ['flags', 'sha256', 'vin']);
+  assert.ok(!JSON.stringify(found).includes('SECRETVALUE'));
+  assert.deepEqual(findPrivateKeys(null), []);
+  assert.deepEqual(findPrivateKeys('text'), []);
+  assert.deepEqual(findPrivateKeys({ vinMasked: 'x', publicEmail: 'y' }), []);
+});
+
+test('public data: clean answers pass and the five public pages are read', async () => {
+  const fn = withCars();
+  const r = await runLiveChecks({ apiBase: API, siteBase: SITE, fetchFn: fn });
+  const c = byName(r, 'public data: no private fields');
+  assert.equal(c.ok, true);
+  assert.match(c.detail, /5 public answers/);
+  assert.equal(fn.seen.filter((x) => x.method !== 'GET').length, 1);
+});
+
+test('public data: a leaked field is a failure that names the page and the field, not the value', async () => {
+  const leaky = { ...CAR, vin: 'VINVALUE123', flags: { riskScore: 77 } };
+  const r = await runLiveChecks({ apiBase: API, siteBase: SITE, fetchFn: withCars({ 'GET /vehicles/car1': res(200, {}, JSON.stringify({ data: leaky })) }) });
+  const c = byName(r, 'public data: no private fields');
+  assert.equal(c.ok, false);
+  assert.equal(c.level, 'fail');
+  assert.match(c.detail, /GET \/vehicles\/:id contains: flags, riskScore, vin/);
+  assert.equal(c.detail.includes('VINVALUE123'), false);
+});
+
+test('public data: a leak on the dealer page is found too', async () => {
+  const r = await runLiveChecks({ apiBase: API, siteBase: SITE, fetchFn: withCars({ 'GET /sellers/sel1': res(200, {}, JSON.stringify({ data: { _id: 'sel1', publicPhone: '0712' } })) }) });
+  assert.match(byName(r, 'public data: no private fields').detail, /GET \/sellers\/:id contains: publicPhone/);
+});
+
+test('public data: no cars listed yet is not a failure', async () => {
+  const r = await runLiveChecks({ apiBase: API, siteBase: SITE, fetchFn: server() });
+  const c = byName(r, 'public data: no private fields');
+  assert.equal(c.ok, true);
+  assert.match(c.detail, /nothing to check/);
 });
 
 // =============================================================
