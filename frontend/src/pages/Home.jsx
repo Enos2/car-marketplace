@@ -321,7 +321,7 @@ export default function Home() {
                 <li>{t('home.safe3')}</li>
                 <li>{t('home.safe4')}</li>
               </ul>
-              <Link to="/help" className="btn btn-outline mt-8">{t('home.safeCta')}</Link>
+              <Link to="/help#safety" className="btn btn-outline mt-8">{t('home.safeCta')}</Link>
             </div>
           </Reveal>
         </div>

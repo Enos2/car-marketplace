@@ -36,9 +36,12 @@ answer as fast as a small team can, fix the problem, and thank you.
 
 | Area | Protection | Guarded by an automatic check |
 |---|---|---|
-| Sign-in | bcrypt passwords, strong password rules, lockout after 5 failures, optional authenticator-app two-factor (required for administrators in production), rotating refresh tokens with theft detection | backend tests |
+| Sign-in | bcrypt passwords, strong password rules, lockout after 5 failures, optional authenticator-app two-factor (required for administrators in production), rotating refresh tokens with theft detection. Sign-in and password-reset answers are the same whether or not an account exists, so they cannot be used to guess who has one | backend tests, `backend/tests/loginUniformity.test.js` |
 | Who may call what | Every data-changing API route needs a signed-in user except a short written list; every admin route checks the administrator role | `backend/tests/routeGuards.test.js` |
 | What each person can see | Public pages, sellers, buyers and administrators each get a cleaned view: no fraud flags or risk score, no photo fingerprints, no full VIN, no phone numbers on public pages, no administrator notes, no hashed IP addresses, and no private verification record for sellers. A new database field with a secret-looking name fails a test until a person reviews it | `backend/tests/publicVehicle.test.js`, `publicSeller.test.js`, `publicAuction.test.js`, `sellerInquiryPrivacy.test.js`, `viewingView.test.js`, `sellerOwnProfile.test.js`, `offerPrivacy.test.js`, `insightPrivacy.test.js`, `secretFields.test.js` |
+| Guessing and spam | Every open route that changes data has a rate limiter, and the password and two-factor routes use the strict ones. A new open route with no limiter fails a test | `backend/tests/rateLimitCoverage.test.js` |
+| Injection | Query strings are read flat, so database operators such as `status[$ne]=x` cannot arrive as objects; request bodies lose `$` and `.` keys; the public search filter only builds plain values | `backend/tests/queryInjection.test.js` |
+| Error answers | In production an unexpected server error says only "Server error": no internal message, system code, details or stack. Duplicate-record errors never repeat the value | `backend/tests/errorHandler.test.js` |
 | Screens | Admin, seller and private buyer pages are wrapped in guards | `frontend/tests/routes.test.js` |
 | Browser protections | Content Security Policy (scripts only from the site itself), HSTS, no framing, permissions switched off | `frontend/tests/hosting.test.js` and `npm run check:live` |
 | Cross-site requests | Allowed-origin check plus a signed CSRF token on every data-changing request | backend tests |
@@ -77,6 +80,11 @@ answer as fast as a small team can, fix the problem, and thank you.
   reconciliation are built and tested. Paid promotions (M-Pesa) have signed
   result callbacks, but they have only been tested with the `mock` provider
   and have not yet been tested end to end with real money.
+- The rate-limit test checks that a limiter is attached to each route, not how
+  strict the limits are.
+- Registering with an email that already has an account says so, which tells a
+  stranger that the email is registered. This is a deliberate trade-off for a
+  clearer sign-up.
 - Rate limits are counted in server memory unless `REDIS_URL` is set. With more
   than one API server, set it.
 - The website is rendered in the browser, so search engines see less of it than

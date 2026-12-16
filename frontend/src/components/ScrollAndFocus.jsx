@@ -9,7 +9,7 @@
 //   would be left on the link they used, and the Back button would drop you
 //   at the top of the list you were browsing. On every change of page this:
 //     - scrolls to the top (or to the part named in the address after "#",
-//       when that exists);
+//       waiting up to 2 seconds for it when the page is still loading);
 //     - moves keyboard focus to the main content, unless the visitor is
 //       already typing in a field or the page has taken focus itself;
 //     - on Back / Forward, returns to where you were on that page. The
@@ -45,6 +45,26 @@ function restoreScroll(y, isCancelled) {
     window.scrollTo(0, y);
     tries += 1;
     if (!tallEnough && tries < RETRY_TIMES) setTimeout(attempt, RETRY_MS);
+  };
+  attempt();
+}
+
+/**
+ * Scroll to the element named in the address after "#". A page that loads in
+ * a moment (lazy pages, data) does not have the element yet, so retry for about
+ * 2 seconds; give up quietly by staying at the top.
+ */
+function scrollToHash(id, isCancelled) {
+  let tries = 0;
+  const attempt = () => {
+    if (isCancelled()) return;
+    const target = document.getElementById(id);
+    if (target) {
+      target.scrollIntoView();
+      return;
+    }
+    tries += 1;
+    if (tries < RETRY_TIMES) setTimeout(attempt, RETRY_MS);
   };
   attempt();
 }
@@ -94,12 +114,19 @@ export default function ScrollAndFocus() {
       restoreScroll(positions.current.get(key), isCancelled);
       return () => { cancelled = true; };
     }
-    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    let hashId = '';
+    try { hashId = hash ? decodeURIComponent(hash.slice(1)) : ''; } catch { hashId = ''; }
+    const target = hashId ? document.getElementById(hashId) : null;
     if (target) {
       target.scrollIntoView();
       return undefined;
     }
     window.scrollTo(0, 0);
+    // The part named after "#" may not be on screen yet (the page is still loading): keep looking.
+    if (hashId) {
+      scrollToHash(hashId, isCancelled);
+      return () => { cancelled = true; };
+    }
     const main = document.getElementById('main');
     if (main && focusIsFree()) {
       // The main area is not a control, so it needs no focus ring (it would be one big box).

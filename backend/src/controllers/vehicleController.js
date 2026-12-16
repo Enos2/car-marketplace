@@ -42,7 +42,8 @@
 //   an advisory risk score for moderators (listingRiskService).
 //   Sellers never receive that score, the fraud flags, or photo
 //   fingerprints and storage keys: every seller-facing response goes
-//   through forOwner()/stripImages().
+//   through forOwner()/stripImages(). Public responses also drop the
+//   promotion and reminder bookkeeping fields (toPublic).
 //
 //   Security rules enforced here:
 //     - Sellers can only write the fields in WRITABLE_FIELDS. They
@@ -213,6 +214,9 @@ function toPublic(vehicle) {
   delete v.moderation;
   delete v.promotedUntil;
   delete v.promotedAt;
+  // Internal bookkeeping for reminder emails: no use to a buyer.
+  delete v.expiryReminderSentAt;
+  delete v.promoReminderSentAt;
   // The public only sees a masked VIN, so nobody can copy it into a fake listing.
   if (v.vin) v.vinMasked = vinService.mask(v.vin);
   delete v.vin;

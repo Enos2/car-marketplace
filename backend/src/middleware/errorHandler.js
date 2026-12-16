@@ -6,7 +6,8 @@
 //   Centralised error handler for Rotavo Motors. Converts known
 //   error shapes (ApiError, Mongoose, JWT, body-parser) into safe
 //   JSON responses. Never leaks stack traces, query details or
-//   database values in production.
+//   database values in production: an unexpected 5xx there is a plain
+//   "Server error" with no internal code or details.
 //
 //   Response shape: { error: string, code?: string, details?: any,
 //   requestId?: string }
@@ -115,7 +116,13 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
       method: req.method,
     });
     // Do not reveal internal messages for unexpected failures in production.
-    if (env.isProd && !err.isApiError) message = 'Server error';
+    // Same for a driver or system error code (ECONNREFUSED, a Mongo code name)
+    // and for any details object it carries: both can name internal hosts.
+    if (env.isProd && !err.isApiError) {
+      message = 'Server error';
+      code = undefined;
+      details = undefined;
+    }
   }
 
   const body = { error: message };
@@ -131,4 +138,5 @@ module.exports = errorHandler;
 
 // =============================================================
 // END OF FILE: backend/src/middleware/errorHandler.js
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -5,7 +5,7 @@
 // Purpose:
 //   Guards what the public (and the seller) can see of a listing:
 //   - toPublic never returns fraud flags, moderator notes, the full VIN,
-//     promotion bookkeeping or photo fingerprints / storage keys.
+//     promotion bookkeeping, reminder timestamps or photo fingerprints / storage keys.
 //   - forOwner never returns the fraud flags or photo fingerprints.
 //   - Every field of the Vehicle model is either public-safe or was
 //     looked at by a person: adding a field whose name suggests contact
@@ -34,9 +34,9 @@ function fullListing() {
   return doc;
 }
 
-test('toPublic: removes fraud flags, moderator notes, promotion bookkeeping and the full VIN', () => {
+test('toPublic: removes fraud flags, moderator notes, promotion and reminder bookkeeping and the full VIN', () => {
   const out = toPublic(fullListing());
-  for (const key of ['flags', 'moderation', 'promotedUntil', 'promotedAt', 'vin']) {
+  for (const key of ['flags', 'moderation', 'promotedUntil', 'promotedAt', 'expiryReminderSentAt', 'promoReminderSentAt', 'vin']) {
     assert.equal(key in out, false, `${key} must not be public`);
   }
   assert.ok(out.vinMasked && !out.vinMasked.includes('1HGCM82633A004352'));
