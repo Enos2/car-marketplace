@@ -192,7 +192,7 @@ export default function EditListing() {
       </Link>
       <div className="mt-2 flex items-center justify-between gap-4 flex-wrap">
         <h1 className="text-3xl font-extrabold text-zinc-900">
-          {listing.year} {listing.make} {listing.model}
+          {[listing.year, listing.make, listing.model].filter(Boolean).join(' ') || 'Edit listing'}
         </h1>
         <span className="text-xs font-semibold uppercase tracking-wider rounded px-2 py-1 bg-zinc-100 text-zinc-700">
           {listing.status}
@@ -263,6 +263,7 @@ export default function EditListing() {
         <div className="mt-5">
           <input
             ref={fileInputRef}
+            aria-label="Add photos (JPEG, PNG or WebP)"
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple
@@ -416,5 +417,4 @@ function SelectField({ label, value, onChange, options }) {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/EditListing.jsx
-// PROJECT: Rotavo Motors
 // =============================================================

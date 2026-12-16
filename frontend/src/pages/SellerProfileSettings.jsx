@@ -5,9 +5,7 @@
 // Purpose:
 //   Seller page at /seller/profile. Two forms:
 //     1. Public profile: seller type (private or dealer), business
-//        name, county, city, about text, public email and phone, what
-//        buyers can see, and away mode (the day you will be back plus a
-//        short note, shown as a notice on your public page).
+//        name, county, city, about text, public email and phone.
 //        Uses GET and PATCH /api/sellers/me.
 //     2. Dealer page address: the short name in /dealers/<name>.
 //        Uses GET and PUT /api/sellers/me/slug. Shows a suggestion
@@ -168,8 +166,9 @@ export default function SellerProfileSettings() {
             <input id="publicEmail" type="email" className="field" value={form.publicEmail} onChange={set('publicEmail')} autoComplete="off" />
           </div>
           <div>
-            <label className="label" htmlFor="publicPhone">Public phone</label>
-            <input id="publicPhone" type="tel" className="field" value={form.publicPhone} onChange={set('publicPhone')} autoComplete="off" />
+            <label className="label" htmlFor="publicPhone">Phone number for buyers</label>
+            <input id="publicPhone" type="tel" className="field" value={form.publicPhone} onChange={set('publicPhone')} autoComplete="off" aria-describedby="publicPhoneHint" />
+            <p id="publicPhoneHint" className="field-hint">Never shown on public pages. Only signed-in buyers see it, and only if you tick the box below.</p>
           </div>
         </div>
         <fieldset className="rounded-lg border border-ivory-200 p-4">
@@ -177,7 +176,7 @@ export default function SellerProfileSettings() {
           <div className="space-y-3 text-sm text-graphite-800">
             <label className="flex items-start gap-3">
               <input type="checkbox" className="mt-1 h-4 w-4" checked={sharing.showPhone} onChange={toggle('showPhone')} />
-              <span>Show my phone number to signed-in buyers (a Call button on my cars and my dealer page).</span>
+              <span>Show my phone number to signed-in buyers (a Call button on my car pages, never on public pages).</span>
             </label>
             <label className="flex items-start gap-3">
               <input type="checkbox" className="mt-1 h-4 w-4" checked={sharing.whatsappEnabled} onChange={toggle('whatsappEnabled')} disabled={!sharing.showPhone} />
