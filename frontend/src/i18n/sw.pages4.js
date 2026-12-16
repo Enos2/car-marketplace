@@ -4,8 +4,7 @@
 // =============================================================
 // Purpose:
 //   Kiswahili texts for en.pages4.js (the auctions pages, notification
-//   settings, the receipt page, Help, About, the 404 page, the error page
-//   and seller reviews).
+//   settings, the receipt page, Help, About, the 404 page, the error page and seller reviews).
 //   Merged on top of the other dictionaries (see I18nProvider.jsx).
 //   Keys and {placeholders} must match between en.pages4.js and
 //   sw.pages4.js (`npm run check:i18n`). Wording needs a native speaker's review.
@@ -96,6 +95,27 @@ const swPages4 = {
   'hp.a4': 'Wauzaji huwasilisha gari kwa mnada wakiwa na bei ya kuanzia na muda wa kuisha. Minada iliyoidhinishwa huanza. Yeyote aliyeingia anaweza kuweka zabuni. Zabuni ya juu zaidi wakati mnada unafungwa hushinda ikiwa bei ya chini inayokubalika imefikiwa.',
   'hp.q5': 'Je, taarifa zangu binafsi ziko salama?',
   'hp.a5': 'Ndiyo. Taarifa zako za mawasiliano hushirikiwa na muuzaji pale tu unapochagua kutuma swali. Nywila huhifadhiwa kwa njia iliyosimbwa, vipindi vya kuingia hutumia vidakuzi, na ufikiaji wa akaunti unalindwa.',
+  'hp.safeTitle': 'Kaa salama unaponunua au kuuza',
+  'hp.safeSub': 'Mikataba mingi huenda vizuri. Tabia hizi huifanya iendelee hivyo.',
+  'hp.safeBuyerTitle': 'Ikiwa unanunua',
+  'hp.sb1': 'Tazama gari ana kwa ana, mchana, mahali pa watu wengi, na uje na mtu.',
+  'hp.sb2': 'Usitume kamwe amana, ada ya kuhifadhi au ada ya usafirishaji kwa mtu ambaye hujakutana naye. Muuzaji wa kweli atakusubiri.',
+  'hp.sb3': 'Linganisha kitabu cha usajili na kitambulisho cha muuzaji, na uhakikishe nambari ya chasi kwenye gari inalingana na nyaraka. Matangazo huonyesha sehemu yake tu.',
+  'hp.sb4': 'Kuwa mwangalifu na bei ya chini mno kuliko magari yanayofanana, au muuzaji aliye nje ya nchi, asiyeweza kukutana nawe, au anayekuharakisha.',
+  'hp.sb5': 'Lipa kwa njia unayoweza kufuatilia, kama uhamisho wa benki au M-Pesa, na ulipe tu unaposhika funguo na fomu za uhamisho.',
+  'hp.sb6': 'Endelea na mazungumzo ndani ya Rotavo Motors ili kuwe na kumbukumbu. Muuzaji anayetaka kuhamia programu nyingine mara moja ni ishara ya tahadhari.',
+  'hp.safeSellerTitle': 'Ikiwa unauza',
+  'hp.ss1': 'Usilipe kamwe ili upokee pesa. Mnunuzi anayetuma hundi, au anayekuomba urudishe pesa za ziada, ni tapeli.',
+  'hp.ss2': 'Kutana mahali pa watu wengi. Kwa majaribio ya kuendesha, ambatana na mnunuzi na ubaki na kitabu cha usajili.',
+  'hp.ss3': 'Hakikisha pesa ziko kwenye akaunti yako kabla ya kukabidhi gari. Picha ya skrini au ujumbe mfupi unaweza kughushiwa.',
+  'hp.ss4': 'Tumia picha zako mwenyewe. Picha zilizonakiliwa kutoka kwa muuzaji mwingine huwekewa alama ya kukaguliwa.',
+  'hp.ss5': 'Usishiriki picha za kitabu chako cha usajili au nambari ya kitambulisho kwenye mazungumzo.',
+  'hp.safeWeTitle': 'Tunachofanya',
+  'hp.sw1': 'Kila tangazo hukaguliwa kabla ya kuonekana.',
+  'hp.sw2': 'Nambari za simu hazionyeshwi kamwe kwenye kurasa za umma, na ni sehemu tu ya nambari ya chasi huonyeshwa.',
+  'hp.sw3': 'Ripoti kutoka kwa akaunti zinazoaminika huzuia tangazo likaguliwe. Muuzaji hajui kamwe nani aliyeripoti.',
+  'hp.sw4': 'Hatukuombi kamwe nywila yako, msimbo wa kuingia au PIN yako ya M-Pesa kwa ujumbe au simu. Yeyote anayeomba si sisi.',
+  'hp.safeReport': 'Umeona kitu kisicho sawa? Tumia kitufe cha Ripoti kwenye tangazo.',
   'ab.eyebrow': 'Kuhusu sisi',
   'ab.title': 'Kuhusu Rotavo Motors',
   'ab.p1': 'Rotavo Motors ni soko la magari la Kenya linalowaunganisha wanunuzi na wauzaji wa kampuni na wa binafsi. Vinjari matangazo, linganisha bei, zungumza na muuzaji, hifadhi ziara ya kutazama na uweke zabuni kwenye minada, yote mahali pamoja.',
