@@ -4,7 +4,7 @@
 // =============================================================
 // Purpose:
 //   Kiswahili texts added after sw.pages4.js (the "server is waking up"
-//   notice, the weekly saved-cars email note, the "stop these emails" page, the hidden compare-table heading, auction countdown words and the browser-tab titles). Same keys and {placeholders} as en.pages5.js.
+//   notice, auction countdown words and the browser-tab titles). Same keys and {placeholders} as en.pages5.js.
 //   Wording needs a native speaker's review.
 // =============================================================
 
@@ -59,6 +59,7 @@ const swPages5 = {
   'title.adminArea': 'Eneo la msimamizi',
   'title.unsubscribe': 'Acha barua pepe',
   'title.notFound': 'Ukurasa haujapatikana',
+  'contact.safetyMore': 'Vidokezo zaidi vya usalama',
 };
 
 export default swPages5;

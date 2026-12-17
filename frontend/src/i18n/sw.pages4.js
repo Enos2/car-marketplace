@@ -115,7 +115,7 @@ const swPages4 = {
   'hp.sw2': 'Nambari za simu hazionyeshwi kamwe kwenye kurasa za umma, na ni sehemu tu ya nambari ya chasi huonyeshwa.',
   'hp.sw3': 'Ripoti kutoka kwa akaunti zinazoaminika huzuia tangazo likaguliwe. Muuzaji hajui kamwe nani aliyeripoti.',
   'hp.sw4': 'Hatukuombi kamwe nywila yako, msimbo wa kuingia au PIN yako ya M-Pesa kwa ujumbe au simu. Yeyote anayeomba si sisi.',
-  'hp.safeReport': 'Umeona kitu kisicho sawa? Tumia kitufe cha Ripoti kwenye tangazo.',
+  'hp.safeReport': "Umeona kitu kisicho sawa? Fungua ukurasa wa gari na utumie \"Ripoti tangazo hili\".",
   'ab.eyebrow': 'Kuhusu sisi',
   'ab.title': 'Kuhusu Rotavo Motors',
   'ab.p1': 'Rotavo Motors ni soko la magari la Kenya linalowaunganisha wanunuzi na wauzaji wa kampuni na wa binafsi. Vinjari matangazo, linganisha bei, zungumza na muuzaji, hifadhi ziara ya kutazama na uweke zabuni kwenye minada, yote mahali pamoja.',

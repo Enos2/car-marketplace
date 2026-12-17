@@ -81,7 +81,10 @@ export default function SellerContact({ vehicle }) {
               {t('contact.whatsapp')}
             </a>
           )}
-          <p className="text-xs text-zinc-500">{t('contact.safety')}</p>
+          <p className="text-xs text-zinc-500">
+            {t('contact.safety')}{' '}
+            <Link to="/help#safety" className="font-semibold text-brand-500 underline">{t('contact.safetyMore')}</Link>
+          </p>
         </div>
       )}
     </div>

@@ -9,7 +9,8 @@
 //     /messages/:id    one conversation with a reply box
 //   Uses /api/messages/threads. Messages are plain text (React escapes
 //   them), the receiver sees a warning on messages with wording common
-//   in advance-payment scams, and a user can block the other person.
+//   in advance-payment scams (with a link to the safety guide), and a user
+//   can block the other person.
 //   Sellers also get their saved quick replies above the reply box.
 //   Guest enquiries (no account) cannot be answered here.
 // =============================================================
@@ -185,7 +186,8 @@ function Conversation({ id }) {
               <p className="whitespace-pre-wrap break-words">{m.body}</p>
               {m.warning === 'scam' && (
                 <p className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-900" role="alert">
-                  {t('msg.scam')}
+                  {t('msg.scam')}{' '}
+                  <Link to="/help#safety" className="font-semibold underline">{t('contact.safetyMore')}</Link>
                 </p>
               )}
               <p className={`mt-1 text-xs ${m.mine ? 'text-zinc-300' : 'text-slate'}`}>{when(m.createdAt, lang)}</p>

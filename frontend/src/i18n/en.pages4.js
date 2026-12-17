@@ -115,7 +115,7 @@ const enPages4 = {
   'hp.sw2': 'Phone numbers are never shown on public pages, and only part of the chassis number is.',
   'hp.sw3': 'Reports from trusted accounts hold a listing for review. The seller never sees who reported it.',
   'hp.sw4': 'We never ask for your password, a sign-in code or your M-Pesa PIN by message or phone. Anyone who does is not us.',
-  'hp.safeReport': 'See something wrong? Use the Report button on the listing.',
+  'hp.safeReport': "See something wrong? Open the car's page and use \"Report this listing\".",
   'ab.eyebrow': 'About us',
   'ab.title': 'About Rotavo Motors',
   'ab.p1': 'Rotavo Motors is a Kenyan vehicle marketplace that connects buyers with dealers and private sellers. Browse listings, compare prices, speak to the seller, book a viewing and bid on auctions, all in one place.',

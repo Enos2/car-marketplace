@@ -10,11 +10,17 @@
 //       translation can never lose or rename a value;
 //     - every known server error message has a Kiswahili twin;
 //     - every browser-tab title key exists in both languages;
+//     - every text the pages ask for by name, t('some.key'), exists in both
+//       languages, and every t(`prefix${x}`) has at least one key with that
+//       prefix, so a typo never shows a raw key on screen;
 //     - translate() and pickLanguage() behave (fallback, placeholders,
 //       no prototype lookups).
 //   Exits with code 1 and lists the problems when anything is wrong.
 // =============================================================
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import enBase from '../src/i18n/en.js';
 import swBase from '../src/i18n/sw.js';
 import enPages2 from '../src/i18n/en.pages2.js';
@@ -52,6 +58,30 @@ for (const key of Object.keys(en)) {
     problems.push(`placeholders differ: ${key}  en[${placeholders(en[key])}] sw[${placeholders(sw[key])}]`);
   }
 }
+
+// Every text a page asks for by name must exist. Scans src/ (not the dictionaries themselves).
+const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
+function sourceFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    if (e.isDirectory()) return e.name === 'i18n' ? [] : sourceFiles(path.join(dir, e.name));
+    return /\.jsx?$/.test(e.name) ? [path.join(dir, e.name)] : [];
+  });
+}
+let namedKeys = 0;
+for (const file of sourceFiles(SRC)) {
+  const text = fs.readFileSync(file, 'utf8');
+  const where = path.relative(SRC, file);
+  for (const m of text.matchAll(/(?<![\w.])t\(\s*(['"])([A-Za-z][\w.-]*)\1/g)) {
+    namedKeys += 1;
+    if (!(m[2] in en)) problems.push(`${where}: t('${m[2]}') is not in the English texts`);
+    else if (!(m[2] in sw)) problems.push(`${where}: t('${m[2]}') is not in the Kiswahili texts`);
+  }
+  for (const m of text.matchAll(/(?<![\w.])t\(\s*`([A-Za-z][\w.-]*)\$\{/g)) {
+    namedKeys += 1;
+    if (!Object.keys(en).some((k) => k.startsWith(m[1]))) problems.push(`${where}: t(\`${m[1]}\${...}\`) matches no English text`);
+  }
+}
+if (namedKeys < 200) problems.push(`self-check failed: only ${namedKeys} named texts found in src/ (scan broken?)`);
 
 const dicts = { en: { a: 'Hi {name}', only: 'English only' }, sw: { a: 'Habari {name}' } };
 const expect = (label, actual, wanted) => { if (actual !== wanted) problems.push(`self-check failed: ${label} (got ${JSON.stringify(actual)})`); };

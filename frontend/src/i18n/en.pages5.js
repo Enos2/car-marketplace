@@ -3,7 +3,7 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   English texts added after en.pages4.js (the "server is waking up" and "you are offline" notices, the weekly saved-cars email note, the "stop these emails" page, the hidden compare-table heading, auction countdown words and the browser-tab titles).
+//   English texts added after en.pages4.js (the "server is waking up" and "you are offline" notices, auction countdown words and the browser-tab titles).
 //   Merged on top of the other English files in I18nProvider.jsx and
 //   scripts/checkI18n.mjs. Every key needs a Kiswahili twin in sw.pages5.js.
 // =============================================================
@@ -59,6 +59,7 @@ const enPages5 = {
   'title.adminArea': 'Admin area',
   'title.unsubscribe': 'Stop emails',
   'title.notFound': 'Page not found',
+  'contact.safetyMore': 'More safety tips',
 };
 
 export default enPages5;
