@@ -17,6 +17,9 @@
 //     3. Change password (signs out all other devices).
 //     4. Active sessions: every device that is signed in, with a
 //        button to end any of them, and "Sign out everywhere".
+//     5. Recent activity: the last security events of this account
+//        (sign-ins, wrong passwords, password and two-factor changes),
+//        with the ones the person did not cause highlighted.
 //
 //   Administrators are required to use two-factor authentication
 //   before they can open any admin page.
@@ -59,6 +62,7 @@ export default function AccountSecurity() {
         <TwoFactorCard user={user} isAdmin={isAdmin} refresh={refresh} />
         <PasswordCard />
         <SessionsCard logoutEverywhere={logoutEverywhere} refresh={refresh} />
+        <ActivityCard />
       </div>
     </div>
   );
@@ -498,6 +502,60 @@ function SessionsCard({ logoutEverywhere, refresh }) {
   );
 }
 
+// ---------- 5. Recent activity --------------------------------
+function ActivityCard() {
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    authApi
+      .activity()
+      .then((res) => alive && setItems(res.data || []))
+      .catch((err) => alive && setError(err.message || 'Could not load your recent activity.'));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const attention = items ? items.filter((i) => i.attention).length : 0;
+
+  return (
+    <Card
+      title="Recent activity"
+      description="The latest security events on your account. If something here was not you, change your password and sign out everywhere."
+    >
+      {error && <div className="notice notice-error mb-4" role="alert">{error}</div>}
+      {!items && !error && <div className="skeleton h-16 w-full" aria-hidden="true" />}
+      {items && items.length === 0 && <p className="text-sm text-slate">No activity recorded yet.</p>}
+      {items && attention > 0 && (
+        <p className="notice notice-warn mb-4" role="status">
+          {attention} {attention === 1 ? 'event needs' : 'events need'} your attention (marked below).
+        </p>
+      )}
+      {items && items.length > 0 && (
+        <ul className="divide-y divide-ivory-200">
+          {items.map((i, n) => (
+            <li key={`${i.at}-${n}`} className="py-3 flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-graphite-900 flex flex-wrap items-center gap-2">
+                  {i.label}
+                  {i.attention && <span className="badge badge-pending">Check this</span>}
+                </p>
+                <p className="mt-0.5 text-xs text-slate">
+                  {[i.device, i.address && `address ${i.address}`].filter(Boolean).join(' · ') || 'No device details'}
+                </p>
+              </div>
+              <p className="text-xs text-slate whitespace-nowrap">{formatWhen(i.at)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 // =============================================================
 // END OF FILE: frontend/src/pages/AccountSecurity.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -60,6 +60,7 @@ const enPages5 = {
   'title.unsubscribe': 'Stop emails',
   'title.notFound': 'Page not found',
   'contact.safetyMore': 'More safety tips',
+  'nav.accountMenu': 'Account menu',
 };
 
 export default enPages5;

@@ -128,7 +128,7 @@ export default function Layout() {
       <header className="sticky top-0 z-30 bg-graphite-900 on-dark border-b border-graphite-700">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 h-[68px] flex items-center justify-between gap-4">
           <Link to="/" className="shrink-0" aria-label={t('nav.homeLabel')}>
-            <Logo tone="light" />
+            <Logo tone="light" compactOnPhone={!!user} />
           </Link>
 
           <nav className="hidden md:flex items-center gap-7" aria-label={t('nav.main')}>
@@ -177,6 +177,7 @@ export default function Layout() {
                     onClick={() => setAccountOpen((v) => !v)}
                     aria-expanded={accountOpen}
                     aria-haspopup="menu"
+                    aria-label={t('nav.accountMenu')}
                     className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-zinc-200 hover:bg-graphite-800"
                   >
                     <span className="w-8 h-8 rounded-full bg-champagne text-graphite-950 text-sm font-bold flex items-center justify-center" aria-hidden="true">

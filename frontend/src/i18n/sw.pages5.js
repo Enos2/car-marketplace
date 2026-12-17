@@ -60,6 +60,7 @@ const swPages5 = {
   'title.unsubscribe': 'Acha barua pepe',
   'title.notFound': 'Ukurasa haujapatikana',
   'contact.safetyMore': 'Vidokezo zaidi vya usalama',
+  'nav.accountMenu': 'Menyu ya akaunti',
 };
 
 export default swPages5;

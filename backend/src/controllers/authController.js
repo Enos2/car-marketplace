@@ -130,6 +130,23 @@ async function loadWithMfaSecrets(userId) {
 async function registerFailure(user) {
   user.registerFailedLogin();
   await user.save(VALIDATE_MODIFIED);
+  alertIfJustLocked(user);
+}
+
+/**
+ * Tell the owner once when repeated wrong guesses lock the account.
+ * The counter keeps rising while locked and only a good sign-in resets it,
+ * so this fires exactly once per streak: an attacker cannot use it to flood
+ * the owner's inbox. The wrong-guess response itself is unchanged.
+ */
+function alertIfJustLocked(user) {
+  if (user.failedLoginAttempts === 5 && user.isLocked()) {
+    sendSecurityAlert(
+      user,
+      'Your account was temporarily locked',
+      'There were 5 wrong password or code attempts, so sign-in is paused for 15 minutes.'
+    );
+  }
 }
 
 async function bumpTokenVersion(userId) {
@@ -596,10 +613,12 @@ const mfaRegenerateBackupCodes = asyncHandler(async (req, res) => {
   await User.updateOne({ _id: user._id }, { $set: { 'mfa.backupCodeHashes': hashes } });
 
   await audit(req, user._id, 'auth.mfa.backup_codes.regenerated', user._id);
+  sendSecurityAlert(user, 'Your backup codes were replaced', 'New two-factor backup codes were generated. The old ones no longer work.');
   res.json({ ok: true, backupCodes: plain });
 });
 
 module.exports = {
+  _internal: { registerFailure },
   csrf,
   register,
   login,
@@ -623,4 +642,5 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/controllers/authController.js
+// PROJECT: Rotavo Motors
 // =============================================================

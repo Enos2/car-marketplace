@@ -13,6 +13,7 @@
 
 const express = require('express');
 const c = require('../controllers/authController');
+const activity = require('../controllers/accountActivityController');
 const v = require('../validators/authValidators');
 const validate = require('../middleware/validate');
 const { requireAuth } = require('../middleware/auth');
@@ -45,6 +46,7 @@ router.post('/resend-verification', requireAuth, passwordResetLimiter, c.resendV
 router.post('/change-password', requireAuth, authLimiter, v.changePasswordRules, validate, c.changePassword);
 
 router.get('/sessions', requireAuth, c.listMySessions);
+router.get('/activity', requireAuth, activity.listMyActivity);
 router.delete('/sessions/:id', requireAuth, v.sessionIdRule, validate, c.revokeMySession);
 
 router.post('/mfa/setup', requireAuth, authLimiter, v.mfaSetupRules, validate, c.mfaSetup);
@@ -56,4 +58,5 @@ module.exports = router;
 
 // =============================================================
 // END OF FILE: backend/src/routes/authRoutes.js
+// PROJECT: Rotavo Motors
 // =============================================================

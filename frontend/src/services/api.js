@@ -19,8 +19,8 @@
 //     3. If the session cannot be renewed, a "rm:session-expired"
 //        browser event is fired so AuthContext can sign the user out.
 //     4. Errors are normalised to { status, code, message, details }.
-//        Known English messages (and form problems in details) are swapped
-//        for Kiswahili when the site is in Kiswahili (i18n/serverMessages.js).
+//        Known English messages are swapped for Kiswahili when the site
+//        is in Kiswahili (i18n/serverMessages.js).
 //
 //   Tokens are kept in memory only (never localStorage), so they
 //   cannot be read by injected scripts after a page reload.
@@ -278,6 +278,7 @@ export const authApi = {
     }),
 
   sessions: () => api.get('/auth/sessions').then((r) => r.data),
+  activity: () => api.get('/auth/activity').then((r) => r.data),
   revokeSession: (id) => api.delete(`/auth/sessions/${encodeURIComponent(id)}`).then((r) => r.data),
 
   mfaSetup: (password) => api.post('/auth/mfa/setup', { password }).then((r) => r.data),
