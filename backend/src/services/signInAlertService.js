@@ -20,6 +20,9 @@
 //   The alert goes by email and as an in-app notification, in the
 //   background, and never fails or slows the sign-in.
 //
+//   Also here: the alert for a replayed (possibly stolen) session token,
+//   sent once per session when sessionService ends that session.
+//
 //   The history model and the sender are passed in so the logic can be
 //   tested without a database.
 // =============================================================
@@ -123,7 +126,41 @@ function sendAlert({ user, userAgent, ip, sendEmail, notify, appName }) {
   }
 }
 
-module.exports = { parseDevice, deviceLabel, isNewDevice, maskIp, detectNewDevice, buildAlert, sendAlert, HISTORY_DAYS };
+/** The words of the "old sign-in token was reused" alert. No token or id is ever included. */
+function buildReuseAlert({ userAgent, ip, now = new Date() }) {
+  const device = deviceLabel(userAgent);
+  const when = now.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+  return {
+    heading: 'A sign-in on your account was ended for safety',
+    detail: `An old sign-in token for your account was used again from ${device} (address ${maskIp(ip)}) at ${when}. That can mean a copy of it was stolen, so that device was signed out.`,
+  };
+}
+
+/**
+ * Tell the owner a replayed session token was detected and that session ended. Never throws.
+ * @param {{ user: object, userAgent: string, ip: string, sendEmail: Function, notify: Function, appName: string }} p
+ */
+function sendReuseAlert({ user, userAgent, ip, sendEmail, notify, appName }) {
+  try {
+    const { heading, detail } = buildReuseAlert({ userAgent, ip });
+    Promise.resolve(
+      sendEmail({
+        to: user.email,
+        subject: `${appName} security alert`,
+        heading,
+        paragraphs: [
+          detail,
+          'If you did not expect this, change your password now, then use "Sign out everywhere" in your account security settings.',
+        ],
+      })
+    ).catch(() => {});
+    Promise.resolve(notify(user._id, { type: 'security.alert', title: heading, body: detail, link: '/account/security' })).catch(() => {});
+  } catch {
+    /* an alert must never break a request */
+  }
+}
+
+module.exports = { parseDevice, deviceLabel, isNewDevice, maskIp, detectNewDevice, buildAlert, sendAlert, buildReuseAlert, sendReuseAlert, HISTORY_DAYS };
 
 // =============================================================
 // END OF FILE: backend/src/services/signInAlertService.js

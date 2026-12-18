@@ -21,6 +21,9 @@
 //   New-device alert: when a NEW sign-in (not a refresh) comes from a
 //   browser and operating system the account has not used in 90 days, the
 //   owner is told by email and in the app (services/signInAlertService.js).
+//   Replay alert: when a rotated token is replayed and the session is ended,
+//   the owner is told the same way, once per session (a second replay finds
+//   nothing left to end, so it sends nothing).
 // =============================================================
 
 'use strict';
@@ -157,10 +160,29 @@ function reissueAccessCookie(res, user, { mfa, sid }) {
 
 // ---------- rotate --------------------------------------------
 async function revokeFamily(family, reason) {
-  await RefreshToken.updateMany(
+  const result = await RefreshToken.updateMany(
     { family, revokedAt: null },
     { $set: { revokedAt: new Date(), revokedReason: reason } }
   );
+  return (result && (result.modifiedCount || result.nModified)) || 0;
+}
+
+/** Tell the owner about a replayed token. Never throws and never delays the answer. */
+async function alertReuse(req, userId) {
+  try {
+    const user = await User.findById(userId).select('email name');
+    if (!user) return;
+    signInAlert.sendReuseAlert({
+      user,
+      userAgent: (req.get('user-agent') || '').slice(0, 300),
+      ip: req.ip || '',
+      sendEmail: buttonEmail,
+      notify,
+      appName: env.APP_NAME,
+    });
+  } catch (err) {
+    logger.warn('Reuse alert failed', { reason: err && err.message });
+  }
 }
 
 /**
@@ -189,7 +211,7 @@ async function rotateSession({ req, res }) {
     if (seen && seen.revokedReason === 'rotated' && seen.revokedAt) {
       if (now.getTime() - new Date(seen.revokedAt).getTime() > ROTATION_GRACE_MS) {
         // A token that was already rotated is being replayed: assume theft.
-        await revokeFamily(seen.family, 'reuse-detected');
+        const ended = await revokeFamily(seen.family, 'reuse-detected');
         await AuditLog.create({
           actor: seen.user,
           action: 'auth.refresh.reuse_detected',
@@ -202,6 +224,7 @@ async function rotateSession({ req, res }) {
         logger.warn('Refresh token reuse detected; session family revoked', {
           user: String(seen.user),
         });
+        if (ended > 0) await alertReuse(req, seen.user);
         clearAuthCookies(res);
         throw ApiError.unauthorized('Your session ended for security reasons. Please sign in again.')
           .withCode('SESSION_REVOKED');
@@ -304,4 +327,5 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/services/sessionService.js
+// PROJECT: Rotavo Motors
 // =============================================================
