@@ -37,6 +37,8 @@ const auditLogSchema = new Schema(
 );
 
 auditLogSchema.index({ createdAt: -1 });
+// "Recent activity" on the Security page: one person's newest events, newest first.
+auditLogSchema.index({ actor: 1, createdAt: -1 });
 
 // ----- Append-only enforcement -----------------------------------
 const BLOCKED_QUERY_OPS = [
@@ -68,4 +70,5 @@ module.exports = mongoose.model('AuditLog', auditLogSchema);
 
 // =============================================================
 // END OF FILE: backend/src/models/AuditLog.js
+// PROJECT: Rotavo Motors
 // =============================================================

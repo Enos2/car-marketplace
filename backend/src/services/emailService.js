@@ -6,7 +6,9 @@
 //   Transactional email for Rotavo Motors.
 //
 //   - Development without SMTP: the email is printed to the
-//     console so flows can be tested without credentials.
+//     console so flows can be tested without credentials. This is
+//     never done on a hosting service (env.isHosted), even if
+//     NODE_ENV was forgotten.
 //   - Production without SMTP: nothing is printed (messages can
 //     contain secret links) and send() reports failure so callers
 //     can degrade gracefully.
@@ -17,9 +19,6 @@
 //
 //   buttonEmail() builds a consistent text + HTML message with a
 //   single call-to-action button. All dynamic text is escaped.
-//   The weekly digests also pass unsubscribeUrl, which adds a
-//   List-Unsubscribe header (listUnsubscribeHeaders) so mail apps can
-//   show their own "Unsubscribe" link.
 // =============================================================
 
 'use strict';
@@ -91,7 +90,8 @@ async function send({ to, subject, text, html, headers }) {
   }
 
   if (!smtpConfigured) {
-    if (env.isDev) {
+    // Never print a message (it can hold a reset link) on a hosting service, even if NODE_ENV was forgotten.
+    if (env.isDev && !env.isHosted) {
       logger.info('Email (dev mode, not sent)', { to, subject });
       console.log('\n----- EMAIL (dev) -----');
       console.log(`To:      ${to}`);
@@ -154,4 +154,5 @@ module.exports = { send, buttonEmail, smtpConfigured, listUnsubscribeHeaders };
 
 // =============================================================
 // END OF FILE: backend/src/services/emailService.js
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -19,6 +19,9 @@
 //     - Paid promotions: PROMOTION_PRICE_KES (0 = free), PAYMENT_PROVIDER
 //       ('mpesa' or development-only 'mock'), the M-Pesa credentials and
 //       the callback address. The mock provider is refused in production.
+//     - isHosted: true on Render, Heroku, Fly, Cloud Run, Railway or
+//       Vercel. Hosted without NODE_ENV=production gives a loud warning
+//       and keeps development-only behaviour (printing emails) off.
 // =============================================================
 
 'use strict';
@@ -149,6 +152,18 @@ function loadEnv() {
 
   const isProd = process.env.NODE_ENV === 'production';
   const warnings = [];
+
+  // Running on a hosting service (Render, Heroku, Fly, Cloud Run, Railway, Vercel)
+  // without NODE_ENV=production means development behaviour on a public server.
+  const isHosted = ['RENDER', 'DYNO', 'FLY_APP_NAME', 'K_SERVICE', 'RAILWAY_ENVIRONMENT', 'VERCEL'].some(
+    (k) => !!process.env[k]
+  );
+  if (isHosted && !isProd) {
+    warnings.push(
+      'This looks like a hosting service but NODE_ENV is not "production". Development behaviour is active: ' +
+        'looser cookies and secret checks. Set NODE_ENV=production in the host\'s Environment tab now.'
+    );
+  }
 
   // ---- secrets sanity ------------------------------------------
   const secretKeys = ['JWT_ACCESS_SECRET', 'SESSION_SECRET'];
@@ -338,6 +353,7 @@ function loadEnv() {
 
     isProd,
     isDev: !isProd,
+    isHosted,
   };
 
   if (isProd && env.RECEIPT_SIGNED_URL_SECRET === env.SESSION_SECRET) {
@@ -355,4 +371,5 @@ module.exports = loadEnv();
 
 // =============================================================
 // END OF FILE: backend/src/config/env.js
+// PROJECT: Rotavo Motors
 // =============================================================
