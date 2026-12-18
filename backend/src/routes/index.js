@@ -46,6 +46,7 @@ const offerRoutes = require('./offerRoutes');
 const paymentRoutes = require('./paymentRoutes');
 const financeRoutes = require('./financeRoutes');
 const unsubscribeRoutes = require('./unsubscribeRoutes');
+const clientErrorRoutes = require('./clientErrorRoutes');
 
 const { createInquiry } = require('../controllers/inquiryController');
 const { createOffer } = require('../controllers/offerController');
@@ -108,6 +109,7 @@ router.use('/payments', paymentRoutes);
 router.use('/team', teamRoutes);
 router.use('/finance', financeRoutes);
 router.use('/unsubscribe', unsubscribeRoutes);
+router.use('/client-errors', clientErrorRoutes);
 
 // Seller sub-routes before generic /:id
 router.use('/sellers/me', sellerViewingRoutes);
@@ -123,4 +125,5 @@ module.exports = router;
 
 // =============================================================
 // END OF FILE: backend/src/routes/index.js
+// PROJECT: Rotavo Motors
 // =============================================================

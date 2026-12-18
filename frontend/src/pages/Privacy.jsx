@@ -15,7 +15,7 @@ import { Link } from 'react-router-dom';
 
 // Update this date whenever the policy text changes (it used to show today's date,
 // which made the page claim it was rewritten every day).
-const PRIVACY_DATE = '16 December 2026';
+const PRIVACY_DATE = '18 December 2026';
 
 export default function Privacy() {
   return (
@@ -33,7 +33,8 @@ export default function Privacy() {
             viewing bookings, saved cars and saved searches. For security we
             also record sign-ins and important account actions, with the time,
             the address (IP address) and the type of browser or device they came
-            from.
+            from. You can see the latest of these events for your own account,
+            and where you are signed in, under Account, Security.
           </p>
         </section>
 

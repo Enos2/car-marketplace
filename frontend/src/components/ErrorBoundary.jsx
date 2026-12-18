@@ -12,10 +12,15 @@
 //   another page always clears the error.
 //   The message itself lives in PageError.jsx (translated).
 //   Only the error NAME is logged to the console, never page data.
+//   The error name, a short message and the page path (no query, no
+//   hash) are also sent to the server log through reportCrash.js, so a
+//   crash in someone's browser does not go unnoticed. Nothing about
+//   the visitor is sent.
 // =============================================================
 
 import { Component } from 'react';
 import PageError from './PageError';
+import { reportCrash } from '../services/reportCrash';
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -29,6 +34,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error) {
     console.error('Page failed to render:', error && error.name);
+    reportCrash(error, window.location.pathname);
   }
 
   render() {

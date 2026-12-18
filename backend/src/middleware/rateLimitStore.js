@@ -1,64 +1,186 @@
 // =============================================================
-// FILE: backend/src/middleware/rateLimitStore.js
+// FILE: backend/src/middleware/rateLimiters.js
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Lets rate limits be SHARED between several API servers by keeping
-//   the counters in Redis. Without a shared store each server counts on
-//   its own, so spreading requests over servers would weaken the limits.
+//   Per-route rate limits for Rotavo Motors.
+//     authLimiter           register and login
+//     mfaLimiter            second-factor codes (6-digit codes are
+//                           guessable, so this is tight)
+//     passwordResetLimiter  forgot/reset password and email links
+//     refreshLimiter        session refresh
+//     uploadLimiter, inquiryLimiter, bookingLimiter,
+//     bidLimiter, markViewedLimiter
+//     accountLimiter        data export and account deletion (5/hour)
 //
-//   - No REDIS_URL set      -> returns undefined; express-rate-limit then
-//                              uses its in-memory counters (single server).
-//   - REDIS_URL set         -> every limiter gets a Redis store with its
-//                              own key prefix. Needs the optional packages
-//                              "ioredis" and "rate-limit-redis".
-//   If REDIS_URL is set but the packages are missing, start-up stops
-//   with a clear message instead of silently running unprotected.
-//   If Redis goes down while running, limiters FAIL OPEN (requests are
-//   allowed and an error is logged) so an outage does not take the site
-//   down. The sign-in lockout on the user account still applies.
+//     importLimiter         bulk CSV import (10/hour)
+//     contactRevealLimiter  seller phone lookups (30/hour)
+//     offerLimiter          price offers and replies (30/hour)
+//     clientErrorLimiter    crashed-page reports from the website (20/10 min)
+//
+//   Counters live in this server's memory unless REDIS_URL is set, in
+//   which case they are shared through Redis (see rateLimitStore.js) so
+//   several API servers enforce the same limits.
 // =============================================================
 
 'use strict';
 
-const logger = require('../utils/logger');
+const rateLimit = require('express-rate-limit');
 
-let client = null;
+const { makeStore } = require('./rateLimitStore');
 
-function loadDeps(requireFn = require) {
-  try {
-    return { Redis: requireFn('ioredis'), RedisStore: requireFn('rate-limit-redis').RedisStore || requireFn('rate-limit-redis') };
-  } catch (err) {
-    throw new Error('REDIS_URL is set but the packages "ioredis" and "rate-limit-redis" are not installed. Run: npm install ioredis rate-limit-redis');
-  }
+// Counters are shared through Redis when REDIS_URL is set (several servers),
+// otherwise kept in this server's memory. If Redis fails, requests pass.
+function limiter(name, opts) {
+  return rateLimit({ ...opts, store: makeStore(name), passOnStoreError: true });
 }
 
-/**
- * @param {string} prefix short name of the limiter, for example "auth"
- * @param {{ url?: string, requireFn?: Function }} [opts] injectable for tests
- * @returns {object|undefined} a store, or undefined for in-memory counting
- */
-function makeStore(prefix, { url = process.env.REDIS_URL, requireFn } = {}) {
-  if (!url) return undefined;
-  const { Redis, RedisStore } = loadDeps(requireFn);
-  if (!client) {
-    client = new Redis(url, { maxRetriesPerRequest: 2, enableOfflineQueue: false });
-    client.on('error', (err) => logger.error('Redis (rate limits) error', { message: err.message }));
-  }
-  return new RedisStore({
-    prefix: `rotavo:rl:${prefix}:`,
-    sendCommand: (...args) => client.call(...args),
-  });
-}
+const base = {
+  standardHeaders: true,
+  legacyHeaders: false,
+};
 
-/** Test helper */
-function _reset() {
-  client = null;
-}
+const authLimiter = limiter('auth', {
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many attempts. Try again later.' },
+  ...base,
+});
 
-module.exports = { makeStore, loadDeps, _reset };
+const mfaLimiter = limiter('mfa', {
+  windowMs: 15 * 60 * 1000,
+  max: 8,
+  message: { error: 'Too many verification attempts. Try again later.' },
+  ...base,
+});
+
+const passwordResetLimiter = limiter('passwordReset', {
+  windowMs: 60 * 60 * 1000,
+  max: 6,
+  message: { error: 'Too many requests. Try again later.' },
+  ...base,
+});
+
+const refreshLimiter = limiter('refresh', {
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: { error: 'Too many session refresh attempts.' },
+  ...base,
+});
+
+const uploadLimiter = limiter('upload', {
+  windowMs: 60 * 60 * 1000,
+  max: 60,
+  message: { error: 'Upload limit reached.' },
+  ...base,
+});
+
+const inquiryLimiter = limiter('inquiry', {
+  windowMs: 60 * 60 * 1000,
+  max: 15,
+  message: { error: 'Too many enquiries.' },
+  ...base,
+});
+
+const bookingLimiter = limiter('booking', {
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  message: { error: 'Too many booking attempts.' },
+  ...base,
+});
+
+const bidLimiter = limiter('bid', {
+  windowMs: 60 * 1000,
+  max: 20,
+  message: { error: 'Too many bids. Slow down.' },
+  ...base,
+});
+
+const markViewedLimiter = limiter('markViewed', {
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  message: { error: 'Too many requests.' },
+  ...base,
+});
+
+const messageLimiter = limiter('message', {
+  windowMs: 10 * 60 * 1000,
+  max: 40,
+  message: { error: 'You are sending messages too fast. Slow down.' },
+  ...base,
+});
+
+const reviewLimiter = limiter('review', {
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  message: { error: 'Too many review actions. Try again later.' },
+  ...base,
+});
+
+const offerLimiter = limiter('offer', {
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  message: { error: 'Too many offer actions. Try again later.' },
+  ...base,
+});
+
+// Phone numbers are shown to signed-in buyers only, a few at a time.
+const contactRevealLimiter = limiter('contactReveal', {
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  message: { error: 'Too many contact requests. Try again later.' },
+  ...base,
+});
+
+const importLimiter = limiter('import', {
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many imports. Try again later.' },
+  ...base,
+});
+
+const accountLimiter = limiter('account', {
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many account requests. Try again later.' },
+  ...base,
+});
+
+const teamLimiter = limiter('team', {
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  message: { error: 'Too many team requests. Try again later.' },
+  ...base,
+});
+
+// Crashed-page reports: enough for a real bug, too few to flood the log.
+const clientErrorLimiter = limiter('clientError', {
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  message: { error: 'Too many reports. Try again later.' },
+  ...base,
+});
+
+module.exports = {
+  clientErrorLimiter,
+  teamLimiter,
+  contactRevealLimiter,
+  accountLimiter,
+  importLimiter,
+  offerLimiter,
+  reviewLimiter,
+  messageLimiter,
+  authLimiter,
+  mfaLimiter,
+  passwordResetLimiter,
+  refreshLimiter,
+  uploadLimiter,
+  inquiryLimiter,
+  bookingLimiter,
+  bidLimiter,
+  markViewedLimiter,
+};
 
 // =============================================================
-// END OF FILE: backend/src/middleware/rateLimitStore.js
-// PROJECT: Rotavo Motors
+// END OF FILE: backend/src/middleware/rateLimiters.js
 // =============================================================

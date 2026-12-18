@@ -34,6 +34,7 @@ reads.
 
 | Command | What it does | Changes data? |
 |---|---|---|
+| `node scripts/checkAll.mjs` (project root) | Runs every automatic check in one go: backend tests, secret scan, frontend lint, tests, English/Kiswahili texts and the production build. Prints one line per check and a clear pass or fail; never stops at the first failure. Add `--quick` to skip the build | No |
 | `npm test` (backend) | Runs all backend tests. All must pass | No |
 | `npm run check:env` (backend) | Says in plain words whether your settings are ready for a live server. Add `-- --file path\to\file.env` to check another file, `-- --production` to judge as live | No |
 | `npm run check:secrets` (backend) | Looks through the project's git-tracked files for passwords, keys, tokens and `.env` files that should not be on GitHub. Prints file and line only, never the value. Does not read old commits | No |
@@ -48,7 +49,7 @@ reads.
 
 | Command | What it does | Changes data? |
 |---|---|---|
-| `npm run check:live` (backend) | Visits your deployed site and API and checks health, database, CORS, CSRF, sign-in rules, error pages, the site's security headers and the phone manifest. Needs no password. Add `-- --api <url> --site <url>` for another address | No (one test write that must be refused) |
+| `npm run check:live` (backend) | Visits your deployed site and API and checks health, database, CORS, CSRF, sign-in rules, error pages, the site's security headers, the phone manifest, and that the public car, auction and seller pages contain no private fields (it looks at field names only and never prints a value). Needs no password. Add `-- --api <url> --site <url>` for another address | No (one test write that must be refused) |
 | `npm run smoke` (backend) | A full test of a running API with the demo accounts: sign-in, roles, promotions. Use it on a local or test server only | Test data |
 
 ## Backups (do these on a schedule)
@@ -70,7 +71,7 @@ reads.
 
 ## A good order for a release
 
-1. `npm test` and `npm run check:secrets` (backend), then `npm test`, `npm run lint`, `npm run check:i18n`, `npm run build` (frontend).
+1. `node scripts/checkAll.mjs` from the project root (or, one by one: `npm test` and `npm run check:secrets` in backend, then `npm test`, `npm run lint`, `npm run check:i18n`, `npm run build` in frontend).
 2. `npm run check:env -- --production` with the settings you will use.
 3. `npm run backup`, then `npm run backup:verify`.
 4. Deploy (Render for the API, Firebase for the website).
