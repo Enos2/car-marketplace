@@ -27,6 +27,9 @@ const OPTIONAL_SECRETS = ['RECEIPT_SIGNED_URL_SECRET', 'MFA_ENCRYPTION_KEY'];
 const S3_NEEDED = ['S3_BUCKET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY', 'S3_PUBLIC_BASE_URL'];
 const MPESA_NEEDED = ['MPESA_CONSUMER_KEY', 'MPESA_CONSUMER_SECRET', 'MPESA_SHORTCODE', 'MPESA_PASSKEY', 'PAYMENT_CALLBACK_BASE_URL'];
 
+// Same rule as config/env.js: one plain address.
+const SINGLE_ADDRESS = /^[^\s@,;<>"]{1,64}@[^\s@,;<>"]{1,200}\.[^\s@,;<>"]{2,}$/;
+
 const text = (vars, key) => (typeof vars[key] === 'string' ? vars[key].trim() : '');
 
 function checkEnv(vars, options = {}) {
@@ -104,6 +107,9 @@ function checkEnv(vars, options = {}) {
   if (production) {
     if (!text(v, 'SMTP_HOST')) warn('SMTP_HOST', 'Not set, so verification, password-reset and alert emails cannot be sent.');
     if (!text(v, 'ALERT_EMAIL')) warn('ALERT_EMAIL', 'Not set, so a burst of server errors will only be written to the log.');
+    const support = text(v, 'SUPPORT_EMAIL');
+    if (!support) warn('SUPPORT_EMAIL', 'Not set, so account emails (suspended, account closed) tell people to find the contact on the website instead of giving an address.');
+    else if (!SINGLE_ADDRESS.test(support)) warn('SUPPORT_EMAIL', 'It is not one plain address (no spaces, no list, no name in angle brackets), so the server ignores it.');
   }
 
   // ---- payments ----

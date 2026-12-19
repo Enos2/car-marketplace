@@ -22,6 +22,9 @@
 //     - isHosted: true on Render, Heroku, Fly, Cloud Run, Railway or
 //       Vercel. Hosted without NODE_ENV=production gives a loud warning
 //       and keeps development-only behaviour (printing emails) off.
+//     - SUPPORT_EMAIL (optional): the contact address given in account
+//       emails. Only one plain address is accepted; anything else is
+//       ignored (so it can never inject mail headers).
 // =============================================================
 
 'use strict';
@@ -294,6 +297,11 @@ function loadEnv() {
     SMTP_PASS: process.env.SMTP_PASS || '',
     SMTP_SECURE: parseBool(process.env.SMTP_SECURE, false),
     EMAIL_FROM: process.env.EMAIL_FROM || `${process.env.APP_NAME} <no-reply@localhost>`,
+    // Where people can reach the team. Optional; shown in account emails. A value that is
+    // not a plain address (spaces, line breaks, several addresses) is ignored.
+    SUPPORT_EMAIL: /^[^\s@,;<>"]{1,64}@[^\s@,;<>"]{1,200}\.[^\s@,;<>"]{2,}$/.test((process.env.SUPPORT_EMAIL || '').trim())
+      ? process.env.SUPPORT_EMAIL.trim()
+      : '',
 
     // ---- Exchange rates -----------------------------------------
     EXCHANGE_RATE_API_KEY: process.env.EXCHANGE_RATE_API_KEY || '',

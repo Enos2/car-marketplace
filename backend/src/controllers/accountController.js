@@ -21,6 +21,8 @@
 //       tokens and internal fraud fingerprints are never included.
 //     - Each collection is capped at EXPORT_LIMIT rows.
 //     - Recorded in the audit log.
+//     - The owner is also emailed that their data was downloaded, so a
+//       stranger who got into the account cannot copy it unnoticed.
 //
 //   Deletion rules (every one is enforced on the server):
 //     - Needs the current password AND the word DELETE typed in.
@@ -65,9 +67,12 @@ const AuditLog = require('../models/AuditLog');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const logger = require('../utils/logger');
+const env = require('../config/env');
 const { randomToken } = require('../utils/crypto');
 const sessions = require('../services/sessionService');
 const imageService = require('../services/imageService');
+const { buttonEmail } = require('../services/emailService');
+const { supportHint } = require('../services/supportContact');
 const { clearCsrfCookie } = require('../middleware/csrf');
 
 const EXPORT_LIMIT = 2000;
@@ -88,6 +93,23 @@ async function audit(req, userId, action, metadata = {}) {
     });
   } catch (err) {
     logger.error('Audit log write failed', { action, reason: err.message });
+  }
+}
+
+/** Email the owner about a sensitive action on their account. Never throws, never waits. */
+function tellOwner(email, heading, detail, advice) {
+  if (!email || typeof email !== 'string') return;
+  try {
+    Promise.resolve(
+      buttonEmail({
+        to: email,
+        subject: `${env.APP_NAME} security alert`,
+        heading,
+        paragraphs: [detail, advice],
+      })
+    ).catch(() => {});
+  } catch {
+    /* an alert must never break the request */
   }
 }
 
@@ -146,6 +168,12 @@ const exportMyData = asyncHandler(async (req, res) => {
   };
 
   await audit(req, userId, 'account.exported');
+  tellOwner(
+    user && user.email,
+    'Your data was downloaded',
+    `A copy of the data held in your ${env.APP_NAME} account was downloaded at ${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC.`,
+    'If this was you, no action is needed. If it was not, reset your password immediately, then use "Sign out everywhere" in your account security settings.'
+  );
 
   const stamp = new Date().toISOString().slice(0, 10);
   res.setHeader('Content-Disposition', `attachment; filename="rotavo-motors-data-${stamp}.json"`);
@@ -249,6 +277,7 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('Two-factor authentication is required to close this account').withCode('MFA_REQUIRED');
   }
 
+  const ownerEmail = user.email; // the erase below replaces it, so keep it for the confirmation
   const blockers = await findDeletionBlockers(user._id);
   if (blockers.length > 0) {
     throw new ApiError(409, 'Finish these first, then try again', blockers, 'ACCOUNT_HAS_ACTIVE_ACTIVITY');
@@ -337,6 +366,12 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
   sessions.clearAuthCookies(res);
   clearCsrfCookie(res);
   await audit(req, user._id, 'account.deleted', { role: req.user.role });
+  tellOwner(
+    ownerEmail,
+    'Your account was closed',
+    `Your ${env.APP_NAME} account was closed and your personal data erased at ${now.toISOString().replace('T', ' ').slice(0, 16)} UTC. It can never be signed in to again.`,
+    `If you did not do this, ${supportHint()} right away. This is the only message we will send to this address about it.`
+  );
 
   res.json({ ok: true });
 });
@@ -344,9 +379,10 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
 module.exports = {
   exportMyData,
   deleteMyAccount,
-  _internal: { findDeletionBlockers, DELETE_WORD, EXPORT_LIMIT },
+  _internal: { findDeletionBlockers, tellOwner, DELETE_WORD, EXPORT_LIMIT },
 };
 
 // =============================================================
 // END OF FILE: backend/src/controllers/accountController.js
+// PROJECT: Rotavo Motors
 // =============================================================
