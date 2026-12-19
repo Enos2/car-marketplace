@@ -13,6 +13,8 @@
 //   - Logs a single concise line on success (no URI, no secrets)
 //   - Logs a clear error and exits the process on failure
 //   - Reuses the same connection across hot reloads (nodemon)
+//   - Sets time and size limits (CONNECTION_OPTIONS) so a slow or
+//     unreachable database cannot leave requests hanging forever
 //
 // Security note:
 //   Never log the raw connection string — it contains credentials.
@@ -23,6 +25,20 @@
 'use strict';
 
 const mongoose = require('mongoose');
+
+// Limits for the database connection. Checked by tests/dbOptions.test.js.
+//   serverSelectionTimeoutMS  give up finding a server after 10 seconds
+//   connectTimeoutMS          give up opening a connection after 10 seconds
+//   socketTimeoutMS           a query that gets no answer for 45 seconds is dropped
+//   maxPoolSize               at most 20 open connections (Atlas free tier allows 500 in total)
+//   maxIdleTimeMS             idle connections are closed after 60 seconds
+const CONNECTION_OPTIONS = Object.freeze({
+  serverSelectionTimeoutMS: 10000,
+  connectTimeoutMS: 10000,
+  socketTimeoutMS: 45000,
+  maxPoolSize: 20,
+  maxIdleTimeMS: 60000,
+});
 
 /**
  * Connect to MongoDB.
@@ -42,10 +58,8 @@ async function connectDB() {
   mongoose.set('strictQuery', true);
 
   try {
-    await mongoose.connect(uri, {
-      // Fail quickly instead of hanging if the cluster is unreachable.
-      serverSelectionTimeoutMS: 10000,
-    });
+    // Fail quickly instead of hanging if the cluster is unreachable.
+    await mongoose.connect(uri, { ...CONNECTION_OPTIONS });
 
     console.log('[db] MongoDB connected');
     return mongoose;
@@ -69,8 +83,9 @@ async function disconnectDB() {
   }
 }
 
-module.exports = { connectDB, disconnectDB };
+module.exports = { connectDB, disconnectDB, CONNECTION_OPTIONS };
 
 // =============================================================
 // END OF FILE: backend/src/config/db.js
+// PROJECT: Rotavo Motors
 // =============================================================

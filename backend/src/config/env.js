@@ -22,6 +22,7 @@
 //     - isHosted: true on Render, Heroku, Fly, Cloud Run, Railway or
 //       Vercel. Hosted without NODE_ENV=production gives a loud warning
 //       and keeps development-only behaviour (printing emails) off.
+//     - PASSWORD_BREACH_CHECK: refuse breached passwords (on in production).
 //     - SUPPORT_EMAIL (optional): the contact address given in account
 //       emails. Only one plain address is accepted; anything else is
 //       ignored (so it can never inject mail headers).
@@ -270,6 +271,9 @@ function loadEnv() {
     MAX_SESSIONS_PER_USER: 10,
 
     ADMIN_REQUIRE_MFA: adminRequireMfa,
+    // Refuse new passwords that appear in public breaches (k-anonymity range lookup).
+    // On in production, off elsewhere unless PASSWORD_BREACH_CHECK=true.
+    PASSWORD_BREACH_CHECK: parseBool(process.env.PASSWORD_BREACH_CHECK, isProd),
     REQUIRE_VERIFIED_EMAIL: parseBool(process.env.REQUIRE_VERIFIED_EMAIL, false),
 
     // ---- Cookies ------------------------------------------------

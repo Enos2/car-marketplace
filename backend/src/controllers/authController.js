@@ -23,6 +23,9 @@
 //     - Password change/reset bumps tokenVersion and revokes every
 //       refresh token, which ends all other sessions immediately.
 //     - Security events are written to the append-only audit log.
+//     - A new password that appears in public data breaches is refused at
+//       sign-up, change and reset (services/passwordBreachService.js; only
+//       a 5-character fingerprint prefix is sent, and it fails open).
 // =============================================================
 
 'use strict';
@@ -40,6 +43,7 @@ const sessions = require('../services/sessionService');
 const totp = require('../services/totpService');
 const { createToken, consumeToken } = require('../services/oneTimeTokenService');
 const { buttonEmail } = require('../services/emailService');
+const { assertNotBreached } = require('../services/passwordBreachService');
 const { notify } = require('../services/notificationService');
 const { issueCsrfToken } = require('../middleware/csrf');
 
@@ -206,6 +210,7 @@ const register = asyncHandler(async (req, res) => {
 
   const existing = await User.findOne({ email }).lean();
   if (existing) throw ApiError.conflict('Email already registered');
+  await assertNotBreached(password);
 
   const user = await User.create({
     name,
@@ -392,6 +397,7 @@ const changePassword = asyncHandler(async (req, res) => {
   if (currentPassword === newPassword) {
     throw ApiError.badRequest('Choose a password you have not used before');
   }
+  await assertNotBreached(newPassword);
 
   user.passwordHash = newPassword; // hashed by the model's save hook
   user.passwordChangedAt = new Date();
@@ -446,6 +452,8 @@ const forgotPassword = asyncHandler(async (req, res) => {
 const resetPassword = asyncHandler(async (req, res) => {
   const { token, password } = req.body;
 
+  // Check the new password BEFORE the link is used up, so a refused password does not waste the link.
+  await assertNotBreached(password);
   const record = await consumeToken(token, 'password-reset');
   if (!record) {
     throw ApiError.badRequest('This reset link is invalid or has expired').withCode('TOKEN_INVALID');

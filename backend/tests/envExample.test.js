@@ -71,7 +71,7 @@ test('secret-named settings in .env.example hold no real-looking value', () => {
   for (const [name, value] of documented) {
     if (!SECRET_NAME.test(name)) continue;
     const v = value.replace(/^['"]|['"]$/g, '').replace(/\s+#.*$/, '');
-    if (v === '') continue;
+    if (v === '' || /^(true|false)$/i.test(v)) continue; // an on/off switch holds no secret
     if (/change|example|your|placeholder|replace|generate|xxxx|dummy|sample|test|dev/i.test(v)) continue;
     bad.push(name);
   }

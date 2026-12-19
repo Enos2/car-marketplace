@@ -20,6 +20,10 @@
 //     8. attachUser (verifies the access cookie)
 //     9. API routes, 404, and the central error handler
 //
+//   Slow-connection limits (utils/serverTimeouts.js) are set on the HTTP
+//   server, and an uncaught exception is logged (name and message only)
+//   before the process exits so the host restarts it cleanly.
+//
 //   The app is exported without listening, so tests can mount it.
 //   The HTTP server, database connection, background jobs and
 //   graceful shutdown only start when this file is run directly
@@ -52,6 +56,7 @@ const { csrfProtection } = require('./middleware/csrf');
 const { sanitizeBody } = require('./middleware/validate');
 const requestContext = require('./middleware/requestContext');
 const logger = require('./utils/logger');
+const { applyServerTimeouts } = require('./utils/serverTimeouts');
 const viewingSweepCron = require('./jobs/viewingSweepCron');
 const auctionSweepCron = require('./jobs/auctionSweepCron');
 const { makeStore } = require('./middleware/rateLimitStore');
@@ -191,6 +196,7 @@ async function start() {
       env: env.NODE_ENV,
     });
   });
+  applyServerTimeouts(server); // slow-connection limits, see utils/serverTimeouts.js
 
   viewingSweepCron.start();
   auctionSweepCron.start();
@@ -226,6 +232,16 @@ async function start() {
 
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+  // An error nobody caught leaves the program in an unknown state. Record only its name and
+  // message (never page or user data), then exit so the host starts a clean copy.
+  process.on('uncaughtException', (err) => {
+    logger.error('Uncaught exception; exiting so the host restarts the server', {
+      name: err && err.name,
+      message: err && err.message,
+    });
+    setTimeout(() => process.exit(1), 200).unref();
+  });
 
   process.on('unhandledRejection', (reason) => {
     logger.error('Unhandled promise rejection', {
