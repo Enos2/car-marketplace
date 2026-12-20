@@ -12,10 +12,12 @@
 //     uploadLimiter, inquiryLimiter, bookingLimiter,
 //     bidLimiter, markViewedLimiter
 //     accountLimiter        data export and account deletion (5/hour)
+//     languageLimiter       changing the account language (30/hour)
 //
 //     importLimiter         bulk CSV import (10/hour)
 //     contactRevealLimiter  seller phone lookups (30/hour)
 //     offerLimiter          price offers and replies (30/hour)
+//     clientErrorLimiter    crashed-page reports from the website (20/10 min)
 //
 //   Counters live in this server's memory unless REDIS_URL is set, in
 //   which case they are shared through Redis (see rateLimitStore.js) so
@@ -145,6 +147,13 @@ const accountLimiter = limiter('account', {
   ...base,
 });
 
+const languageLimiter = limiter('language', {
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  message: { error: 'Too many language changes. Try again later.' },
+  ...base,
+});
+
 const teamLimiter = limiter('team', {
   windowMs: 60 * 60 * 1000,
   max: 20,
@@ -152,10 +161,20 @@ const teamLimiter = limiter('team', {
   ...base,
 });
 
+// Crashed-page reports: enough for a real bug, too few to flood the log.
+const clientErrorLimiter = limiter('clientError', {
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  message: { error: 'Too many reports. Try again later.' },
+  ...base,
+});
+
 module.exports = {
+  clientErrorLimiter,
   teamLimiter,
   contactRevealLimiter,
   accountLimiter,
+  languageLimiter,
   importLimiter,
   offerLimiter,
   reviewLimiter,
@@ -173,4 +192,5 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/middleware/rateLimiters.js
+// PROJECT: Rotavo Motors
 // =============================================================

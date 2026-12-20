@@ -44,6 +44,8 @@ const totp = require('../services/totpService');
 const { createToken, consumeToken } = require('../services/oneTimeTokenService');
 const { buttonEmail } = require('../services/emailService');
 const { assertNotBreached } = require('../services/passwordBreachService');
+const { messagesFor } = require('../services/securityMessages');
+const { languageOf } = require('../services/languagePrefs');
 const { notify } = require('../services/notificationService');
 const { issueCsrfToken } = require('../middleware/csrf');
 
@@ -108,15 +110,18 @@ function sendVerificationEmail(user, rawToken) {
   });
 }
 
-function sendSecurityAlert(user, heading, detail) {
+/** Tell the owner about a security event, in the language saved on the account. */
+function sendSecurityAlert(user, kind, args = {}) {
+  const language = languageOf(user);
+  const m = messagesFor(language);
+  const alert = m.alerts[kind];
+  const heading = alert.heading;
+  const detail = alert.detail(args);
   sendInBackground({
     to: user.email,
-    subject: `${env.APP_NAME} security alert`,
+    subject: m.subject(env.APP_NAME),
     heading,
-    paragraphs: [
-      detail,
-      'If this was you, no action is needed. If it was not, reset your password immediately and contact support.',
-    ],
+    paragraphs: [detail, m.generalAdvice],
   });
   notify(user._id, { type: 'security.alert', title: heading, body: detail, link: '/account/security' });
 }
@@ -145,11 +150,7 @@ async function registerFailure(user) {
  */
 function alertIfJustLocked(user) {
   if (user.failedLoginAttempts === 5 && user.isLocked()) {
-    sendSecurityAlert(
-      user,
-      'Your account was temporarily locked',
-      'There were 5 wrong password or code attempts, so sign-in is paused for 15 minutes.'
-    );
+    sendSecurityAlert(user, 'lockout');
   }
 }
 
@@ -325,7 +326,7 @@ const loginMfa = asyncHandler(async (req, res) => {
 
   if (method === 'backup') {
     const remaining = Math.max(0, ((user.mfa.backupCodeHashes || []).length) - 1);
-    sendSecurityAlert(user, 'A backup code was used to sign in', `Backup codes remaining: ${remaining}.`);
+    sendSecurityAlert(user, 'backupCodeUsed', { remaining });
   }
 
   res.json({ user: publicUser(user), csrfToken });
@@ -414,7 +415,7 @@ const changePassword = asyncHandler(async (req, res) => {
   });
 
   await audit(req, user._id, 'auth.password.changed', user._id);
-  sendSecurityAlert(user, 'Your password was changed', 'Your password was just changed and other devices were signed out.');
+  sendSecurityAlert(user, 'passwordChanged');
 
   res.json({ ok: true, csrfToken });
 });
@@ -476,7 +477,7 @@ const resetPassword = asyncHandler(async (req, res) => {
   sessions.clearAuthCookies(res);
 
   await audit(req, user._id, 'auth.password.reset', user._id);
-  sendSecurityAlert(user, 'Your password was reset', 'Your password was reset using an emailed link and all devices were signed out.');
+  sendSecurityAlert(user, 'passwordReset');
 
   res.json({ ok: true });
 });
@@ -560,7 +561,7 @@ const mfaEnable = asyncHandler(async (req, res) => {
   sessions.reissueAccessCookie(res, fresh, { mfa: true, sid: req.auth && req.auth.sid });
 
   await audit(req, user._id, 'auth.mfa.enabled', user._id);
-  sendSecurityAlert(user, 'Two-factor authentication was turned on', 'Your account now requires a code from your authenticator app at sign-in.');
+  sendSecurityAlert(user, 'mfaOn');
 
   // Backup codes are shown exactly once.
   res.json({ ok: true, backupCodes: plain, user: publicUser(fresh) });
@@ -600,7 +601,7 @@ const mfaDisable = asyncHandler(async (req, res) => {
   sessions.reissueAccessCookie(res, fresh, { mfa: false, sid: req.auth && req.auth.sid });
 
   await audit(req, user._id, 'auth.mfa.disabled', user._id);
-  sendSecurityAlert(user, 'Two-factor authentication was turned off', 'Your account no longer requires an authenticator code at sign-in.');
+  sendSecurityAlert(user, 'mfaOff');
 
   res.json({ ok: true, user: publicUser(fresh) });
 });
@@ -621,7 +622,7 @@ const mfaRegenerateBackupCodes = asyncHandler(async (req, res) => {
   await User.updateOne({ _id: user._id }, { $set: { 'mfa.backupCodeHashes': hashes } });
 
   await audit(req, user._id, 'auth.mfa.backup_codes.regenerated', user._id);
-  sendSecurityAlert(user, 'Your backup codes were replaced', 'New two-factor backup codes were generated. The old ones no longer work.');
+  sendSecurityAlert(user, 'codesReplaced');
   res.json({ ok: true, backupCodes: plain });
 });
 

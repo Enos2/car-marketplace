@@ -6,6 +6,7 @@
 //   When repeated wrong guesses lock an account, the owner is told ONCE
 //   per streak (not once per further guess), using the real User methods
 //   with the email and notification senders replaced by recorders.
+//   The alert is written in the language saved on the account.
 // =============================================================
 
 'use strict';
@@ -63,6 +64,16 @@ test('the alert carries no password, code or token', async () => {
   for (let i = 0; i < 5; i += 1) await _internal.registerFailure(u);
   const text = JSON.stringify(emails[0]);
   assert.doesNotMatch(text, /passwordHash|token|secret/i);
+});
+
+test('the lockout alert is written in the language saved on the account', async () => {
+  emails.length = 0; notes.length = 0;
+  const u = makeUser();
+  u.language = 'sw';
+  for (let i = 0; i < 5; i += 1) await _internal.registerFailure(u);
+  assert.match(emails[0].heading, /imefungwa kwa muda/);
+  assert.match(emails[0].subject, /Tahadhari ya usalama/);
+  assert.match(notes[0][1].title, /imefungwa kwa muda/);
 });
 
 // =============================================================

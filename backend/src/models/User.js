@@ -14,6 +14,8 @@
 //                                           secret is encrypted and
 //                                           never returned by queries
 //                                           unless explicitly selected)
+//     - language                           (English or Kiswahili for
+//                                           emails and alerts)
 // =============================================================
 
 'use strict';
@@ -68,6 +70,9 @@ const userSchema = new Schema(
       whatsappEnabled: { type: Boolean, default: false },
       emailNotifications: { type: Boolean, default: true },
     },
+
+    // Language for emails and alerts sent to this person ('en' English, 'sw' Kiswahili)
+    language: { type: String, enum: ['en', 'sw'], default: 'en' },
 
     // Notifications the user switched off (only non-security types can be listed)
     notificationPrefs: {
@@ -181,4 +186,5 @@ module.exports = User;
 
 // =============================================================
 // END OF FILE: backend/src/models/User.js
+// PROJECT: Rotavo Motors
 // =============================================================

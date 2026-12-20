@@ -170,7 +170,7 @@ async function revokeFamily(family, reason) {
 /** Tell the owner about a replayed token. Never throws and never delays the answer. */
 async function alertReuse(req, userId) {
   try {
-    const user = await User.findById(userId).select('email name');
+    const user = await User.findById(userId).select('email name language');
     if (!user) return;
     signInAlert.sendReuseAlert({
       user,

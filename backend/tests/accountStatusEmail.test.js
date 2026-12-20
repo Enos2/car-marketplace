@@ -4,10 +4,11 @@
 // =============================================================
 // Purpose:
 //   When an administrator suspends or reactivates an account, the person
-//   is emailed. The administrator's written reason (which may come from a
-//   report) is never in the email. Refused changes send nothing and a
-//   broken mail server cannot break the admin action. Database calls are
-//   replaced by stand-ins. Run: cd backend && npm test
+//   is emailed, in the language saved on their account. The administrator's
+//   written reason (which may come from a report) is never in the email.
+//   Refused changes send nothing and a broken mail server cannot break the
+//   admin action. Database calls are replaced by stand-ins.
+//   Run: cd backend && npm test
 // =============================================================
 
 'use strict';
@@ -96,6 +97,17 @@ test('a broken mail server does not break the suspension', async () => {
   const out = await run({ status: 'suspended', reason: SECRET_REASON }, makeTarget());
   mailBroken = false;
   assert.ok(out.body, 'the admin action still succeeds');
+});
+
+test('a Kiswahili account gets the notice in Kiswahili, still without the reason', async () => {
+  emails.length = 0; mailBroken = false;
+  await run({ status: 'suspended', reason: SECRET_REASON }, makeTarget({ language: 'sw' }));
+  await run({ status: 'active' }, makeTarget({ status: 'suspended', language: 'sw' }));
+  assert.match(emails[0].heading, /imesimamishwa/);
+  assert.match(emails[0].subject, /Taarifa/);
+  assert.match(emails[0].paragraphs[1], /wasiliana nasi|tumia mawasiliano/);
+  assert.ok(!JSON.stringify(emails[0]).includes('Wanjiru'));
+  assert.match(emails[1].heading, /imerudi kuwa hai/);
 });
 
 // =============================================================

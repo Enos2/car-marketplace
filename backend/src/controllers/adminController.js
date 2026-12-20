@@ -15,8 +15,9 @@
 //     - The seller is notified of every decision with its reason.
 //     - Suspending an account immediately ends all of its sessions.
 //     - The person is emailed when their account is suspended or switched
-//       back on. The administrator's reason is never put in that email
-//       (it may come from a report, and reporters are never revealed).
+//       back on, in the language saved on their account. The administrator's
+//       reason is never put in that email (it may come from a report, and
+//       reporters are never revealed).
 //     - Administrators cannot suspend administrators or themselves.
 //     - An account the owner has closed ("deleted") cannot be
 //       reactivated; its personal data is already erased.
@@ -48,6 +49,8 @@ const { notify } = require('../services/notificationService');
 const sessions = require('../services/sessionService');
 const { buttonEmail } = require('../services/emailService');
 const { supportHint } = require('../services/supportContact');
+const { messagesFor } = require('../services/securityMessages');
+const { languageOf } = require('../services/languagePrefs');
 const { notifyMatchingSavedSearches } = require('../services/alertService');
 
 // Which source states each action may start from.
@@ -274,28 +277,23 @@ const listUsers = asyncHandler(async (req, res) => {
 });
 
 /**
- * Tell a person their account was suspended or switched back on. The
- * administrator's reason is NEVER included: it may come from a report and
- * must not reveal who reported. Never throws, never waits.
+ * Tell a person their account was suspended or switched back on, in the
+ * language saved on their account. The administrator's reason is NEVER
+ * included: it may come from a report and must not reveal who reported.
+ * Never throws, never waits.
  */
 function emailStatusChange(user, status) {
   if (!user || typeof user.email !== 'string' || !user.email) return;
-  const suspended = status === 'suspended';
   try {
+    const language = languageOf(user);
+    const m = messagesFor(language);
+    const msg = m.notice[status === 'suspended' ? 'suspended' : 'reactivated'];
     Promise.resolve(
       buttonEmail({
         to: user.email,
-        subject: `${env.APP_NAME} account notice`,
-        heading: suspended ? 'Your account was suspended' : 'Your account is active again',
-        paragraphs: suspended
-          ? [
-              `Our team suspended your ${env.APP_NAME} account, so you cannot sign in for now.`,
-              `If you think this is a mistake, ${supportHint()} and we will look at it.`,
-            ]
-          : [
-              `Your ${env.APP_NAME} account was switched back on. You can sign in again.`,
-              'If you did not expect this, change your password after signing in.',
-            ],
+        subject: m.notice.subject(env.APP_NAME),
+        heading: msg.heading,
+        paragraphs: msg.paragraphs({ appName: env.APP_NAME, support: supportHint(undefined, language) }),
       })
     ).catch(() => {});
   } catch {

@@ -7,7 +7,8 @@
 //   account is closed. The closing email goes to the address the account
 //   had BEFORE it was erased, holds no personal data, and a failing mail
 //   server cannot break either request. A refused closing (wrong
-//   password) sends nothing. Database calls are replaced by stand-ins.
+//   password) sends nothing. The emails are written in the language saved
+//   on the account. Database calls are replaced by stand-ins.
 //   Run: cd backend && npm test
 // =============================================================
 
@@ -60,16 +61,16 @@ function chain(rows) {
   return c;
 }
 
-function stubAll({ passwordOk = true } = {}) {
+function stubAll({ passwordOk = true, language } = {}) {
   const saved = [];
   const put = (obj, name, fn) => { saved.push([obj, name, obj[name]]); obj[name] = fn; };
   const doc = {
-    _id: ME, role: 'seller', mfa: {}, status: 'active', name: 'Amina', email: 'amina@example.com',
+    _id: ME, role: 'seller', mfa: {}, status: 'active', name: 'Amina', email: 'amina@example.com', language,
     verifyPassword: async () => passwordOk, set() {}, save: async () => {},
   };
   put(User, 'findById', () => ({
     select: async () => doc,
-    lean: async () => ({ _id: ME, name: 'Amina', email: 'amina@example.com', role: 'seller', mfa: {} }),
+    lean: async () => ({ _id: ME, name: 'Amina', email: 'amina@example.com', role: 'seller', mfa: {}, language }),
   }));
   for (const M of [Favorite, SavedSearch, Notification, OneTimeToken, SellerProfile, Review, Block, ReplyTemplate, TeamMember]) put(M, 'deleteMany', async () => ({}));
   for (const M of [Inquiry, Message, Viewing, Vehicle]) put(M, 'updateMany', async () => ({}));
@@ -147,6 +148,27 @@ test('a broken mail server cannot break the export or the closing', async () => 
     assert.deepEqual(closed, { ok: true });
     await settle();
   } finally { mailBroken = false; restore(); }
+});
+
+test('a Kiswahili account gets the export and closing emails in Kiswahili', async () => {
+  emails.length = 0; mailBroken = false;
+  const a = stubAll({ language: 'sw' });
+  try {
+    await call(exportMyData, baseReq);
+    await settle();
+  } finally { a.restore(); }
+  const b = stubAll({ language: 'sw' });
+  try {
+    await call(deleteMyAccount, { ...baseReq, body: { password: 'x', confirm: 'DELETE' } });
+    await settle();
+  } finally { b.restore(); }
+  assert.equal(emails.length, 2);
+  assert.match(emails[0].heading, /Data yako imepakuliwa/);
+  assert.match(emails[0].subject, /Tahadhari ya usalama/);
+  assert.match(emails[1].heading, /Akaunti yako imefungwa/);
+  assert.match(emails[1].paragraphs[1], /tumia mawasiliano|wasiliana nasi/);
+  const text = JSON.stringify(emails[1]);
+  assert.ok(!text.includes('Amina') && !text.includes('deleted.invalid'));
 });
 
 // =============================================================

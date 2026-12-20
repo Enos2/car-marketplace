@@ -23,11 +23,17 @@
 //   Also here: the alert for a replayed (possibly stolen) session token,
 //   sent once per session when sessionService ends that session.
 //
+//   The words come from securityMessages.js in the language saved on the
+//   account (English when none is saved).
+//
 //   The history model and the sender are passed in so the logic can be
 //   tested without a database.
 // =============================================================
 
 'use strict';
+
+const { messagesFor } = require('./securityMessages');
+const { languageOf } = require('./languagePrefs');
 
 const HISTORY_DAYS = 90;
 const HISTORY_LIMIT = 200;
@@ -92,13 +98,14 @@ async function detectNewDevice({ RefreshToken, userId, userAgent, now = new Date
   }
 }
 
-/** The words of the alert. */
-function buildAlert({ userAgent, ip, now = new Date() }) {
-  const device = deviceLabel(userAgent);
+/** The words of the alert, in the given language ('en' or 'sw'). */
+function buildAlert({ userAgent, ip, now = new Date(), language = 'en' }) {
+  const m = messagesFor(language).newDevice;
   const when = now.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
   return {
-    heading: 'New sign-in to your account',
-    detail: `Your account was signed in from ${device} (address ${maskIp(ip)}) at ${when}, a device we have not seen for you before.`,
+    heading: m.heading,
+    detail: m.detail({ device: deviceLabel(userAgent), address: maskIp(ip), when }),
+    advice: m.advice,
   };
 }
 
@@ -108,16 +115,14 @@ function buildAlert({ userAgent, ip, now = new Date() }) {
  */
 function sendAlert({ user, userAgent, ip, sendEmail, notify, appName }) {
   try {
-    const { heading, detail } = buildAlert({ userAgent, ip });
+    const language = languageOf(user);
+    const { heading, detail, advice } = buildAlert({ userAgent, ip, language });
     Promise.resolve(
       sendEmail({
         to: user.email,
-        subject: `${appName} security alert`,
+        subject: messagesFor(language).subject(appName),
         heading,
-        paragraphs: [
-          detail,
-          'If this was you, no action is needed. If it was not, reset your password immediately, then use "Sign out everywhere" in your account security settings.',
-        ],
+        paragraphs: [detail, advice],
       })
     ).catch(() => {});
     Promise.resolve(notify(user._id, { type: 'security.alert', title: heading, body: detail, link: '/account/security' })).catch(() => {});
@@ -127,12 +132,13 @@ function sendAlert({ user, userAgent, ip, sendEmail, notify, appName }) {
 }
 
 /** The words of the "old sign-in token was reused" alert. No token or id is ever included. */
-function buildReuseAlert({ userAgent, ip, now = new Date() }) {
-  const device = deviceLabel(userAgent);
+function buildReuseAlert({ userAgent, ip, now = new Date(), language = 'en' }) {
+  const m = messagesFor(language).reuse;
   const when = now.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
   return {
-    heading: 'A sign-in on your account was ended for safety',
-    detail: `An old sign-in token for your account was used again from ${device} (address ${maskIp(ip)}) at ${when}. That can mean a copy of it was stolen, so that device was signed out.`,
+    heading: m.heading,
+    detail: m.detail({ device: deviceLabel(userAgent), address: maskIp(ip), when }),
+    advice: m.advice,
   };
 }
 
@@ -142,16 +148,14 @@ function buildReuseAlert({ userAgent, ip, now = new Date() }) {
  */
 function sendReuseAlert({ user, userAgent, ip, sendEmail, notify, appName }) {
   try {
-    const { heading, detail } = buildReuseAlert({ userAgent, ip });
+    const language = languageOf(user);
+    const { heading, detail, advice } = buildReuseAlert({ userAgent, ip, language });
     Promise.resolve(
       sendEmail({
         to: user.email,
-        subject: `${appName} security alert`,
+        subject: messagesFor(language).subject(appName),
         heading,
-        paragraphs: [
-          detail,
-          'If you did not expect this, change your password now, then use "Sign out everywhere" in your account security settings.',
-        ],
+        paragraphs: [detail, advice],
       })
     ).catch(() => {});
     Promise.resolve(notify(user._id, { type: 'security.alert', title: heading, body: detail, link: '/account/security' })).catch(() => {});

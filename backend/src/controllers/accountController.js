@@ -43,6 +43,10 @@
 //       auctions, audit logs, reports, and soft-deleted listings.
 //     - All sessions end immediately and the account can never sign
 //       in again (status "deleted").
+//
+//   The export and closing emails are written in the language saved on
+//   the account (English or Kiswahili); the closing email is sent to the
+//   address and in the language the account had BEFORE it was erased.
 // =============================================================
 
 'use strict';
@@ -67,6 +71,8 @@ const AuditLog = require('../models/AuditLog');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const logger = require('../utils/logger');
+const { messagesFor } = require('../services/securityMessages');
+const { normaliseLanguage } = require('../services/languagePrefs');
 const env = require('../config/env');
 const { randomToken } = require('../utils/crypto');
 const sessions = require('../services/sessionService');
@@ -96,21 +102,36 @@ async function audit(req, userId, action, metadata = {}) {
   }
 }
 
-/** Email the owner about a sensitive action on their account. Never throws, never waits. */
-function tellOwner(email, heading, detail, advice) {
+/**
+ * Email the owner about a sensitive action on their account, in the language saved on the account.
+ * Never throws, never waits.
+ * @param {string} email where to send it
+ * @param {string} language 'en' or 'sw'
+ * @param {'exported'|'closed'} kind
+ * @param {object} details words for the message (for example { when })
+ */
+function tellOwner(email, language, kind, details = {}) {
   if (!email || typeof email !== 'string') return;
   try {
+    const m = messagesFor(language);
+    const msg = m.account[kind];
+    const args = { appName: env.APP_NAME, support: supportHint(undefined, normaliseLanguage(language)), ...details };
     Promise.resolve(
       buttonEmail({
         to: email,
-        subject: `${env.APP_NAME} security alert`,
-        heading,
-        paragraphs: [detail, advice],
+        subject: m.subject(env.APP_NAME),
+        heading: msg.heading,
+        paragraphs: [msg.detail(args), msg.advice(args)],
       })
     ).catch(() => {});
   } catch {
     /* an alert must never break the request */
   }
+}
+
+/** "2026-12-20 10:15 UTC" */
+function utcStamp(date = new Date()) {
+  return `${date.toISOString().replace('T', ' ').slice(0, 16)} UTC`;
 }
 
 /** Only these viewing fields are exported for a viewing the user BOOKED. */
@@ -159,6 +180,7 @@ const exportMyData = asyncHandler(async (req, res) => {
     verificationStatus: user.verificationStatus,
     status: user.status,
     contactPreferences: user.contactPreferences,
+    language: user.language,
     viewingAvailability: user.viewingAvailability,
     emailVerifiedAt: user.emailVerifiedAt,
     twoFactorEnabled: !!(user.mfa && user.mfa.enabled),
@@ -168,12 +190,7 @@ const exportMyData = asyncHandler(async (req, res) => {
   };
 
   await audit(req, userId, 'account.exported');
-  tellOwner(
-    user && user.email,
-    'Your data was downloaded',
-    `A copy of the data held in your ${env.APP_NAME} account was downloaded at ${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC.`,
-    'If this was you, no action is needed. If it was not, reset your password immediately, then use "Sign out everywhere" in your account security settings.'
-  );
+  tellOwner(user && user.email, user && user.language, 'exported', { when: utcStamp() });
 
   const stamp = new Date().toISOString().slice(0, 10);
   res.setHeader('Content-Disposition', `attachment; filename="rotavo-motors-data-${stamp}.json"`);
@@ -278,6 +295,7 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
   }
 
   const ownerEmail = user.email; // the erase below replaces it, so keep it for the confirmation
+  const ownerLanguage = user.language;
   const blockers = await findDeletionBlockers(user._id);
   if (blockers.length > 0) {
     throw new ApiError(409, 'Finish these first, then try again', blockers, 'ACCOUNT_HAS_ACTIVE_ACTIVITY');
@@ -366,12 +384,7 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
   sessions.clearAuthCookies(res);
   clearCsrfCookie(res);
   await audit(req, user._id, 'account.deleted', { role: req.user.role });
-  tellOwner(
-    ownerEmail,
-    'Your account was closed',
-    `Your ${env.APP_NAME} account was closed and your personal data erased at ${now.toISOString().replace('T', ' ').slice(0, 16)} UTC. It can never be signed in to again.`,
-    `If you did not do this, ${supportHint()} right away. This is the only message we will send to this address about it.`
-  );
+  tellOwner(ownerEmail, ownerLanguage, 'closed', { when: utcStamp(now) });
 
   res.json({ ok: true });
 });

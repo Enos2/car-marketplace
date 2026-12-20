@@ -63,9 +63,16 @@ test('with nothing set, no address is made up', () => {
 
 test('both account emails use the hint, and .env.example lists the setting', () => {
   const src = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
-  assert.match(src('src/controllers/accountController.js'), /\$\{supportHint\(\)\}/);
-  assert.match(src('src/controllers/adminController.js'), /\$\{supportHint\(\)\}/);
+  assert.match(src('src/controllers/accountController.js'), /supportHint\(undefined, /);
+  assert.match(src('src/controllers/adminController.js'), /supportHint\(undefined, /);
   assert.match(fs.readFileSync(path.join(__dirname, '..', '..', '.env.example'), 'utf8'), /^SUPPORT_EMAIL=/m);
+});
+
+test('the hint is also written in Kiswahili, and unknown languages give English', () => {
+  assert.equal(supportHint({ SUPPORT_EMAIL: 'help@example.com' }, 'sw'), 'wasiliana nasi kupitia help@example.com');
+  assert.equal(supportHint({}, 'sw'), 'tumia mawasiliano ya msaada kwenye tovuti yetu');
+  assert.equal(supportHint({ SUPPORT_EMAIL: 'help@example.com' }, 'zz'), 'contact us at help@example.com');
+  assert.equal(supportHint({ SUPPORT_EMAIL: 'help@example.com' }), 'contact us at help@example.com');
 });
 
 // =============================================================

@@ -16,10 +16,14 @@
 /**
  * A short phrase that finishes "If you ...".
  * @param {{ SUPPORT_EMAIL?: string }} [envObj] test seam
+ * @param {string} [language] 'en' (default) or 'sw'
  * @returns {string} for example "contact us at help@example.com"
  */
-function supportHint(envObj) {
+function supportHint(envObj, language = 'en') {
   const e = envObj || require('../config/env');
+  if (language === 'sw') {
+    return e.SUPPORT_EMAIL ? `wasiliana nasi kupitia ${e.SUPPORT_EMAIL}` : 'tumia mawasiliano ya msaada kwenye tovuti yetu';
+  }
   return e.SUPPORT_EMAIL ? `contact us at ${e.SUPPORT_EMAIL}` : 'use the support contact on our website';
 }
 
