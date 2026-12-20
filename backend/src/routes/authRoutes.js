@@ -14,6 +14,7 @@
 const express = require('express');
 const c = require('../controllers/authController');
 const activity = require('../controllers/accountActivityController');
+const checkup = require('../controllers/securityCheckupController');
 const v = require('../validators/authValidators');
 const validate = require('../middleware/validate');
 const { requireAuth } = require('../middleware/auth');
@@ -47,6 +48,7 @@ router.post('/change-password', requireAuth, authLimiter, v.changePasswordRules,
 
 router.get('/sessions', requireAuth, c.listMySessions);
 router.get('/activity', requireAuth, activity.listMyActivity);
+router.get('/checkup', requireAuth, checkup.getMyCheckup);
 router.delete('/sessions/:id', requireAuth, v.sessionIdRule, validate, c.revokeMySession);
 
 router.post('/mfa/setup', requireAuth, authLimiter, v.mfaSetupRules, validate, c.mfaSetup);

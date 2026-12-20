@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
 
 const { MESSAGES, messagesFor } = require('../src/services/securityMessages');
 
-const ARGS = { appName: 'APP', when: 'WHEN', support: 'SUPPORT', remaining: 'REMAINING', device: 'DEVICE', address: 'ADDRESS' };
+const ARGS = { name: 'NAME', appName: 'APP', when: 'WHEN', support: 'SUPPORT', remaining: 'REMAINING', device: 'DEVICE', address: 'ADDRESS' };
 
 function shape(value) {
   if (typeof value === 'function') return 'fn';

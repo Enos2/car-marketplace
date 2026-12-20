@@ -10,6 +10,8 @@
 //   case and a number, and must not be one of the most guessed
 //   passwords or contain the person's email name or name
 //   (services/passwordPolicy.js).
+//   Sign-up and "forgot password" accept an optional language ("en" or
+//   "sw") so the emails sent to the person are in the language they read.
 // =============================================================
 
 'use strict';
@@ -40,12 +42,16 @@ const codeField = body('code')
   .isLength({ min: 6, max: 20 })
   .withMessage('Enter the 6-digit code or a backup code');
 
+// Optional: the language the person is reading the site in (for the emails we send them).
+const languageField = body('language').optional({ values: 'falsy' }).isIn(['en', 'sw']).withMessage('Choose English or Kiswahili');
+
 const registerRules = [
   body('name').isString().trim().isLength({ min: 2, max: 120 }).withMessage('Name must be 2-120 characters'),
   body('email').isEmail().withMessage('Enter a valid email').normalizeEmail(),
   strongPasswordField('password'),
   body('role').optional().isIn(['buyer', 'seller']),
   body('phone').optional({ values: 'falsy' }).isString().trim().isLength({ max: 32 }),
+  languageField,
 ];
 
 const loginRules = [
@@ -63,7 +69,7 @@ const changePasswordRules = [
   strongPasswordField('newPassword'),
 ];
 
-const forgotPasswordRules = [body('email').isEmail().normalizeEmail()];
+const forgotPasswordRules = [body('email').isEmail().normalizeEmail(), languageField];
 
 const resetPasswordRules = [
   body('token').isString().isLength({ min: 20, max: 200 }),
@@ -102,4 +108,5 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/validators/authValidators.js
+// PROJECT: Rotavo Motors
 // =============================================================

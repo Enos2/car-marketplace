@@ -8,8 +8,9 @@
 //       can never be chosen here; the server ignores it.
 //     - Live password rules (10+ characters, upper, lower, number),
 //       matching the server validation.
-//     - A verification email is sent after sign-up; the site shows
-//       a banner until the address is confirmed.
+//     - A verification email is sent after sign-up, in the language
+//       being read; the site shows a banner until the address is
+//       confirmed.
 // =============================================================
 
 import { useState } from 'react';
@@ -26,7 +27,7 @@ const ROLES = [
 
 export default function SignUp() {
   const { register } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
@@ -56,6 +57,7 @@ export default function SignUp() {
         password,
         role,
         phone: phone.trim(),
+        language: lang, // so the emails we send are in the language being read
       });
       navigate(user.role === 'seller' ? '/seller' : '/', { replace: true });
     } catch (err) {
@@ -166,4 +168,5 @@ export default function SignUp() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/SignUp.jsx
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -9,7 +9,8 @@
 //
 //   Messages here: new device sign-in, replayed sign-in token, password
 //   changed or reset, two-factor on or off, backup codes, lockout, data
-//   export, account closed, suspension and reactivation.
+//   export, account closed, suspension and reactivation, and the emails
+//   that carry a link (confirm your email, reset your password).
 //   The English text is the text the site has always sent.
 //
 //   The Kiswahili needs review by a native speaker before it is relied on.
@@ -100,6 +101,28 @@ const MESSAGES = {
         ],
       },
     },
+    links: {
+      verify: {
+        subject: ({ appName }) => `Verify your email for ${appName}`,
+        heading: 'Confirm your email address',
+        paragraphs: ({ appName, name }) => [
+          `Hi ${name}, welcome to ${appName}.`,
+          'Please confirm your email address so we can keep your account secure.',
+        ],
+        ctaLabel: 'Verify email',
+        footnote: 'This link expires in 24 hours. If you did not create this account, you can ignore this email.',
+      },
+      reset: {
+        subject: ({ appName }) => `Reset your ${appName} password`,
+        heading: 'Reset your password',
+        paragraphs: ({ appName }) => [
+          `We received a request to reset the password for your ${appName} account.`,
+          'This link works once and expires in 30 minutes.',
+        ],
+        ctaLabel: 'Choose a new password',
+        footnote: 'If you did not ask for this, ignore this email. Your password has not changed.',
+      },
+    },
   },
   sw: {
     subject: (appName) => `Tahadhari ya usalama ya ${appName}`,
@@ -179,6 +202,28 @@ const MESSAGES = {
           `Akaunti yako ya ${appName} imewashwa tena. Unaweza kuingia tena.`,
           'Kama hukutarajia hili, badilisha nenosiri lako baada ya kuingia.',
         ],
+      },
+    },
+    links: {
+      verify: {
+        subject: ({ appName }) => `Thibitisha barua pepe yako ya ${appName}`,
+        heading: 'Thibitisha anwani yako ya barua pepe',
+        paragraphs: ({ appName, name }) => [
+          `Habari ${name}, karibu ${appName}.`,
+          'Tafadhali thibitisha anwani yako ya barua pepe ili tuweze kulinda akaunti yako.',
+        ],
+        ctaLabel: 'Thibitisha barua pepe',
+        footnote: 'Kiungo hiki kinaisha muda baada ya saa 24. Kama hukufungua akaunti hii, unaweza kupuuza barua pepe hii.',
+      },
+      reset: {
+        subject: ({ appName }) => `Weka upya nenosiri lako la ${appName}`,
+        heading: 'Weka upya nenosiri lako',
+        paragraphs: ({ appName }) => [
+          `Tumepokea ombi la kuweka upya nenosiri la akaunti yako ya ${appName}.`,
+          'Kiungo hiki kinafanya kazi mara moja tu na kinaisha muda baada ya dakika 30.',
+        ],
+        ctaLabel: 'Chagua nenosiri jipya',
+        footnote: 'Kama hukuomba hili, puuza barua pepe hii. Nenosiri lako halijabadilika.',
       },
     },
   },

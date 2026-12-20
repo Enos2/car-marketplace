@@ -23,6 +23,9 @@
 //     - Password change/reset bumps tokenVersion and revokes every
 //       refresh token, which ends all other sessions immediately.
 //     - Security events are written to the append-only audit log.
+//     - Emails that carry a link (confirm your email, reset your password) and
+//       the security alerts are written in the account's language (English or
+//       Kiswahili); sign-up and "forgot password" accept an optional language.
 //     - A new password that appears in public data breaches is refused at
 //       sign-up, change and reset (services/passwordBreachService.js; only
 //       a 5-character fingerprint prefix is sent, and it fails open).
@@ -45,7 +48,7 @@ const { createToken, consumeToken } = require('../services/oneTimeTokenService')
 const { buttonEmail } = require('../services/emailService');
 const { assertNotBreached } = require('../services/passwordBreachService');
 const { messagesFor } = require('../services/securityMessages');
-const { languageOf } = require('../services/languagePrefs');
+const { languageOf, normaliseLanguage, isSupported } = require('../services/languagePrefs');
 const { notify } = require('../services/notificationService');
 const { issueCsrfToken } = require('../middleware/csrf');
 
@@ -94,19 +97,19 @@ function sendInBackground(params) {
   });
 }
 
+/** The confirm-your-email message, in the language saved on the account. */
 function sendVerificationEmail(user, rawToken) {
   const url = `${env.APP_URL}/verify-email?token=${encodeURIComponent(rawToken)}`;
+  const m = messagesFor(languageOf(user)).links.verify;
+  const args = { appName: env.APP_NAME, name: user.name };
   sendInBackground({
     to: user.email,
-    subject: `Verify your email for ${env.APP_NAME}`,
-    heading: 'Confirm your email address',
-    paragraphs: [
-      `Hi ${user.name}, welcome to ${env.APP_NAME}.`,
-      'Please confirm your email address so we can keep your account secure.',
-    ],
-    ctaLabel: 'Verify email',
+    subject: m.subject(args),
+    heading: m.heading,
+    paragraphs: m.paragraphs(args),
+    ctaLabel: m.ctaLabel,
     ctaUrl: url,
-    footnote: 'This link expires in 24 hours. If you did not create this account, you can ignore this email.',
+    footnote: m.footnote,
   });
 }
 
@@ -218,6 +221,7 @@ const register = asyncHandler(async (req, res) => {
     email,
     phone: phone || '',
     role: role === 'seller' ? 'seller' : 'buyer', // admin can never be self-assigned
+    language: normaliseLanguage(req.body.language),
     passwordHash: password,
   });
 
@@ -431,17 +435,18 @@ const forgotPassword = asyncHandler(async (req, res) => {
   if (user) {
     const raw = await createToken(user._id, 'password-reset', 30, req.ip || '');
     const url = `${env.APP_URL}/reset-password?token=${encodeURIComponent(raw)}`;
+    // The language the person is reading the site in now wins; otherwise the one saved on the account.
+    const language = isSupported(req.body.language) ? req.body.language : languageOf(user);
+    const m = messagesFor(language).links.reset;
+    const args = { appName: env.APP_NAME };
     sendInBackground({
       to: user.email,
-      subject: `Reset your ${env.APP_NAME} password`,
-      heading: 'Reset your password',
-      paragraphs: [
-        `We received a request to reset the password for your ${env.APP_NAME} account.`,
-        'This link works once and expires in 30 minutes.',
-      ],
-      ctaLabel: 'Choose a new password',
+      subject: m.subject(args),
+      heading: m.heading,
+      paragraphs: m.paragraphs(args),
+      ctaLabel: m.ctaLabel,
       ctaUrl: url,
-      footnote: 'If you did not ask for this, ignore this email. Your password has not changed.',
+      footnote: m.footnote,
     });
     await audit(req, user._id, 'auth.password.reset.requested', user._id);
   }

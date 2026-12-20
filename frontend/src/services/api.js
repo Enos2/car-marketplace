@@ -260,7 +260,8 @@ export const authApi = {
       return r.data;
     }),
 
-  forgotPassword: (email) => api.post('/auth/forgot-password', { email }).then((r) => r.data),
+  forgotPassword: (email, language) =>
+    api.post('/auth/forgot-password', language ? { email, language } : { email }).then((r) => r.data),
 
   resetPassword: (token, password) =>
     api.post('/auth/reset-password', { token, password }).then((r) => {
@@ -278,7 +279,7 @@ export const authApi = {
     }),
 
   sessions: () => api.get('/auth/sessions').then((r) => r.data),
-  activity: () => api.get('/auth/activity').then((r) => r.data),
+  checkup: () => api.get('/auth/checkup').then((r) => r.data),
   revokeSession: (id) => api.delete(`/auth/sessions/${encodeURIComponent(id)}`).then((r) => r.data),
 
   mfaSetup: (password) => api.post('/auth/mfa/setup', { password }).then((r) => r.data),

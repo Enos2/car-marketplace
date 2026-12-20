@@ -6,7 +6,8 @@
 //   Ask for a password-reset email. The page shows the same
 //   confirmation whether or not an account exists for the address,
 //   so it cannot be used to find out who is registered. The reset
-//   link in the email works once and expires after 30 minutes.
+//   link in the email works once and expires after 30 minutes. The
+//   language being read is sent along, so the email is in it.
 // =============================================================
 
 import { useState } from 'react';
@@ -16,7 +17,7 @@ import AuthShell from '../components/AuthShell';
 import useI18n from '../i18n/useI18n';
 
 export default function ForgotPassword() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -28,7 +29,7 @@ export default function ForgotPassword() {
     setError(null);
     setSubmitting(true);
     try {
-      await authApi.forgotPassword(email.trim());
+      await authApi.forgotPassword(email.trim(), lang);
       setSent(true);
     } catch (err) {
       setError(err.message || t('fp.error'));
