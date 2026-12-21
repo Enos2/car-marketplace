@@ -11,6 +11,10 @@
 //        several of their searches match the same car).
 //     2. Price-drop alerts: when a seller lowers the price of a live
 //        listing, everyone who favourited it is notified.
+//        A buyer who set a target price on the saved car (services/targetPrice.js)
+//        gets one special "target reached" message instead, once.
+//     Prices are stored in minor units (cents); messages show whole shillings
+//     or dollars (formatMinor).
 //
 //   Rules that keep this safe:
 //     - Always best-effort. A failure here is logged and swallowed so
@@ -33,6 +37,7 @@
 const SavedSearch = require('../models/SavedSearch');
 const Favorite = require('../models/Favorite');
 const { notify } = require('./notificationService');
+const { isReached } = require('./targetPrice');
 const logger = require('../utils/logger');
 
 const MAX_SEARCHES_SCANNED = 2000;
@@ -64,6 +69,11 @@ function plain(vehicle) {
 /** 1250000 -> "1,250,000" (deterministic, no locale data needed). */
 function formatAmount(n) {
   return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/** Prices are stored in minor units (cents); people read whole shillings or dollars. */
+function formatMinor(n) {
+  return formatAmount(Math.round((Number(n) || 0) / 100));
 }
 
 function vehicleTitle(v) {
@@ -185,7 +195,7 @@ async function notifyMatchingSavedSearches(vehicle, deps = {}) {
       await notifyFn(s.user, {
         type: 'alert.savedSearch',
         title: `New match: ${vehicleTitle(v)}`,
-        body: `Matches your saved search "${String(s.name || '').slice(0, 60)}" at ${v.priceCurrency} ${formatAmount(v.priceAmount)}.`,
+        body: `Matches your saved search "${String(s.name || '').slice(0, 60)}" at ${v.priceCurrency} ${formatMinor(v.priceAmount)}.`,
         link: `/vehicles/${v._id}`,
       });
     }
@@ -225,16 +235,31 @@ async function notifyPriceDrop(vehicle, previous, deps = {}) {
       user: { $ne: v.seller },
     })
       .limit(MAX_FAVORITES_SCANNED)
-      .select('user')
+      .select('user targetAmount targetCurrency targetNotifiedAt')
       .lean();
 
+    const reachedIds = [];
     for (const f of favorites) {
+      // A buyer who set a target price is told when it is reached (once), instead of the general drop message.
+      if (isReached(f, v)) {
+        reachedIds.push(f._id);
+        await notifyFn(f.user, {
+          type: 'alert.priceDrop',
+          title: `Your target price was reached: ${vehicleTitle(v)}`,
+          body: `Now ${v.priceCurrency} ${formatMinor(v.priceAmount)}. Your target was ${v.priceCurrency} ${formatMinor(f.targetAmount)}.`,
+          link: `/vehicles/${v._id}`,
+        });
+        continue;
+      }
       await notifyFn(f.user, {
         type: 'alert.priceDrop',
         title: `Price drop: ${vehicleTitle(v)}`,
-        body: `Now ${v.priceCurrency} ${formatAmount(v.priceAmount)}, down ${change.percent}% from ${formatAmount(previous.priceAmount)}.`,
+        body: `Now ${v.priceCurrency} ${formatMinor(v.priceAmount)}, down ${change.percent}% from ${formatMinor(previous.priceAmount)}.`,
         link: `/vehicles/${v._id}`,
       });
+    }
+    if (reachedIds.length && typeof FavoriteModel.updateMany === 'function') {
+      await FavoriteModel.updateMany({ _id: { $in: reachedIds } }, { $set: { targetNotifiedAt: new Date() } });
     }
     return favorites.length;
   } catch (err) {
@@ -250,6 +275,7 @@ module.exports = {
   vehicleMatchesFilters,
   describePriceChange,
   formatAmount,
+  formatMinor,
   notifyMatchingSavedSearches,
   notifyPriceDrop,
 };

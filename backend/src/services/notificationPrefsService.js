@@ -24,6 +24,7 @@ const MUTABLE_TYPES = [
   'auction.outbid',
   'viewing.booked',
   'viewing.cancelled',
+  'viewing.reminder',
   'offer.new',
   'offer.update',
 ];

@@ -17,6 +17,7 @@
 //     importLimiter         bulk CSV import (10/hour)
 //     contactRevealLimiter  seller phone lookups (30/hour)
 //     offerLimiter          price offers and replies (30/hour)
+//     favoriteLimiter       target prices on saved cars (60/hour)
 //     clientErrorLimiter    crashed-page reports from the website (20/10 min)
 //
 //   Counters live in this server's memory unless REDIS_URL is set, in
@@ -161,6 +162,14 @@ const teamLimiter = limiter('team', {
   ...base,
 });
 
+// Setting or clearing a target price on a saved car.
+const favoriteLimiter = limiter('favorite', {
+  windowMs: 60 * 60 * 1000,
+  max: 60,
+  message: { error: 'Too many changes. Try again later.' },
+  ...base,
+});
+
 // Crashed-page reports: enough for a real bug, too few to flood the log.
 const clientErrorLimiter = limiter('clientError', {
   windowMs: 10 * 60 * 1000,
@@ -170,6 +179,7 @@ const clientErrorLimiter = limiter('clientError', {
 });
 
 module.exports = {
+  favoriteLimiter,
   clientErrorLimiter,
   teamLimiter,
   contactRevealLimiter,
@@ -192,5 +202,4 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/middleware/rateLimiters.js
-// PROJECT: Rotavo Motors
 // =============================================================

@@ -4,8 +4,8 @@
 // =============================================================
 // Purpose:
 //   In-app notification for a user (new enquiry, listing decision,
-//   price offer, outbid alert, viewing booked, auction result, saved-search match,
-//   price drop, security alert).
+//   price offer, outbid alert, viewing booked or coming up, auction result,
+//   saved-search match, price drop, security alert).
 //   Notifications older than 180 days are removed automatically.
 // =============================================================
 
@@ -29,6 +29,7 @@ const TYPES = [
   'listing.renewed',
   'viewing.booked',
   'viewing.cancelled',
+  'viewing.reminder',
   'offer.new',
   'offer.update',
   'auction.outbid',
