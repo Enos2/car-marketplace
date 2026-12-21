@@ -26,6 +26,9 @@
 //     - Emails that carry a link (confirm your email, reset your password) and
 //       the security alerts are written in the account's language (English or
 //       Kiswahili); sign-up and "forgot password" accept an optional language.
+//     - Changing the email address needs the password (and a two-factor session),
+//       a one-time link sent to the NEW address, and warns the OLD address both
+//       when it is requested and when it is done; every session ends when it is done.
 //     - A new password that appears in public data breaches is refused at
 //       sign-up, change and reset (services/passwordBreachService.js; only
 //       a 5-character fingerprint prefix is sent, and it fails open).
@@ -49,6 +52,8 @@ const { buttonEmail } = require('../services/emailService');
 const { assertNotBreached } = require('../services/passwordBreachService');
 const { messagesFor } = require('../services/securityMessages');
 const { languageOf, normaliseLanguage, isSupported } = require('../services/languagePrefs');
+const { maskEmail, looksLikeEmail, TTL_MINUTES: EMAIL_CHANGE_TTL } = require('../services/emailChange');
+const OneTimeToken = require('../models/OneTimeToken');
 const { notify } = require('../services/notificationService');
 const { issueCsrfToken } = require('../middleware/csrf');
 

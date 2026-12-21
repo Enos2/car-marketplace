@@ -5,13 +5,12 @@
 // Purpose:
 //   Request validation for every authentication endpoint:
 //   register, login, second-factor login, password change,
-//   password reset, email verification and two-factor management.
+//   password reset, email verification, email address change and
+//   two-factor management.
 //   Passwords must be 10-128 characters with upper case, lower
 //   case and a number, and must not be one of the most guessed
 //   passwords or contain the person's email name or name
 //   (services/passwordPolicy.js).
-//   Sign-up and "forgot password" accept an optional language ("en" or
-//   "sw") so the emails sent to the person are in the language they read.
 // =============================================================
 
 'use strict';
@@ -76,6 +75,13 @@ const resetPasswordRules = [
   strongPasswordField('password'),
 ];
 
+const changeEmailRules = [
+  body('password').isString().isLength({ min: 1, max: 128 }),
+  body('newEmail').isEmail().withMessage('Enter a valid email').isLength({ max: 254 }).normalizeEmail(),
+];
+
+const confirmEmailChangeRules = [body('token').isString().isLength({ min: 20, max: 200 })];
+
 const verifyEmailRules = [body('token').isString().isLength({ min: 20, max: 200 })];
 
 const mfaSetupRules = [body('password').isString().isLength({ min: 1, max: 128 })];
@@ -99,6 +105,8 @@ module.exports = {
   forgotPasswordRules,
   resetPasswordRules,
   verifyEmailRules,
+  changeEmailRules,
+  confirmEmailChangeRules,
   mfaSetupRules,
   mfaEnableRules,
   mfaDisableRules,
@@ -108,5 +116,4 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/validators/authValidators.js
-// PROJECT: Rotavo Motors
 // =============================================================

@@ -40,10 +40,12 @@ router.post('/logout', c.logout);
 router.post('/forgot-password', passwordResetLimiter, v.forgotPasswordRules, validate, c.forgotPassword);
 router.post('/reset-password', passwordResetLimiter, v.resetPasswordRules, validate, c.resetPassword);
 router.post('/verify-email', passwordResetLimiter, v.verifyEmailRules, validate, c.verifyEmail);
+router.post('/confirm-email-change', passwordResetLimiter, v.confirmEmailChangeRules, validate, c.confirmEmailChange);
 
 // ----- Signed-in ---------------------------------------------
 router.post('/logout-all', requireAuth, c.logoutAll);
 router.post('/resend-verification', requireAuth, passwordResetLimiter, c.resendVerification);
+router.post('/change-email', requireAuth, authLimiter, v.changeEmailRules, validate, c.changeEmailRequest);
 router.post('/change-password', requireAuth, authLimiter, v.changePasswordRules, validate, c.changePassword);
 
 router.get('/sessions', requireAuth, c.listMySessions);

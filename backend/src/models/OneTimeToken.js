@@ -3,9 +3,9 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Single-use tokens for password reset and email verification.
-//   Only the SHA-256 hash is stored. A token can be consumed once
-//   and expires automatically (TTL index).
+//   Single-use tokens for password reset, email verification and
+//   email address change. Only the SHA-256 hash is stored. A token can
+//   be consumed once and expires automatically (TTL index).
 // =============================================================
 
 'use strict';
@@ -14,7 +14,7 @@ const mongoose = require('mongoose');
 
 const { Schema } = mongoose;
 
-const PURPOSES = ['password-reset', 'email-verify'];
+const PURPOSES = ['password-reset', 'email-verify', 'email-change'];
 
 const oneTimeTokenSchema = new Schema(
   {
@@ -24,6 +24,8 @@ const oneTimeTokenSchema = new Schema(
     expiresAt: { type: Date, required: true },
     usedAt: { type: Date, default: null },
     ip: { type: String, default: '' },
+    // Extra data the link carries. For 'email-change' it is the NEW address; empty for the other kinds.
+    data: { type: String, default: '', maxlength: 320 },
   },
   { timestamps: { createdAt: true, updatedAt: false }, versionKey: false }
 );

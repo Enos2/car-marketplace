@@ -10,7 +10,8 @@
 //   Messages here: new device sign-in, replayed sign-in token, password
 //   changed or reset, two-factor on or off, backup codes, lockout, data
 //   export, account closed, suspension and reactivation, and the emails
-//   that carry a link (confirm your email, reset your password).
+//   that carry a link (confirm your email, reset your password, confirm a
+//   new email address), and the alerts about an email address change.
 //   The English text is the text the site has always sent.
 //
 //   The Kiswahili needs review by a native speaker before it is relied on.
@@ -68,6 +69,16 @@ const MESSAGES = {
         heading: 'Your backup codes were replaced',
         detail: () => 'New two-factor backup codes were generated. The old ones no longer work.',
       },
+      emailChangeRequested: {
+        heading: 'A change of your email address was requested',
+        detail: ({ maskedEmail }) =>
+          `Someone asked to change the email address of your account to ${maskedEmail}. Nothing changes until the link sent to that address is opened.`,
+      },
+      emailChanged: {
+        heading: 'Your email address was changed',
+        detail: ({ maskedEmail }) =>
+          `The email address of your account was changed to ${maskedEmail}. You were signed out on all devices, and this address will no longer receive messages about the account.`,
+      },
     },
     account: {
       exported: {
@@ -122,6 +133,16 @@ const MESSAGES = {
         ctaLabel: 'Choose a new password',
         footnote: 'If you did not ask for this, ignore this email. Your password has not changed.',
       },
+      emailChange: {
+        subject: ({ appName }) => `Confirm your new ${appName} email address`,
+        heading: 'Confirm your new email address',
+        paragraphs: ({ appName }) => [
+          `We received a request to use this email address for your ${appName} account.`,
+          'This link works once and expires in 60 minutes. When you open it, you will be signed out everywhere and can sign in with this address.',
+        ],
+        ctaLabel: 'Confirm new email address',
+        footnote: 'If you did not ask for this, ignore this email. Nothing will change.',
+      },
     },
   },
   sw: {
@@ -170,6 +191,16 @@ const MESSAGES = {
       codesReplaced: {
         heading: 'Misimbo yako ya akiba imebadilishwa',
         detail: () => 'Misimbo mipya ya akiba ya hatua mbili imetengenezwa. Ile ya zamani haifanyi kazi tena.',
+      },
+      emailChangeRequested: {
+        heading: 'Ombi la kubadilisha barua pepe ya akaunti yako limetolewa',
+        detail: ({ maskedEmail }) =>
+          `Mtu ameomba kubadilisha barua pepe ya akaunti yako kuwa ${maskedEmail}. Hakuna kitakachobadilika mpaka kiungo kilichotumwa kwa anwani hiyo kifunguliwe.`,
+      },
+      emailChanged: {
+        heading: 'Barua pepe ya akaunti yako imebadilishwa',
+        detail: ({ maskedEmail }) =>
+          `Barua pepe ya akaunti yako imebadilishwa kuwa ${maskedEmail}. Umetolewa kwenye vifaa vyote, na anwani hii haitapokea tena ujumbe kuhusu akaunti.`,
       },
     },
     account: {
@@ -224,6 +255,16 @@ const MESSAGES = {
         ],
         ctaLabel: 'Chagua nenosiri jipya',
         footnote: 'Kama hukuomba hili, puuza barua pepe hii. Nenosiri lako halijabadilika.',
+      },
+      emailChange: {
+        subject: ({ appName }) => `Thibitisha barua pepe yako mpya ya ${appName}`,
+        heading: 'Thibitisha anwani yako mpya ya barua pepe',
+        paragraphs: ({ appName }) => [
+          `Tumepokea ombi la kutumia anwani hii ya barua pepe kwa akaunti yako ya ${appName}.`,
+          'Kiungo hiki kinafanya kazi mara moja tu na kinaisha muda baada ya dakika 60. Ukikifungua, utatolewa kila mahali na unaweza kuingia kwa anwani hii.',
+        ],
+        ctaLabel: 'Thibitisha barua pepe mpya',
+        footnote: 'Kama hukuomba hili, puuza barua pepe hii. Hakuna kitakachobadilika.',
       },
     },
   },
