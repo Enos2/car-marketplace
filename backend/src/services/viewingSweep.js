@@ -3,7 +3,8 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Scheduled sweep of receipt review status (§A.6 rules 3–6).
+//   Scheduled sweep of receipt review status (§A.6 rules 3–6), and the
+//   "viewing tomorrow" reminders (services/viewingReminders.js).
 //   Idempotent; safe to re-run.
 // =============================================================
 
@@ -12,12 +13,15 @@
 const Viewing = require('../models/Viewing');
 const viewingStateMachine = require('./viewingStateMachine');
 const env = require('../config/env');
+const { sendReminders } = require('./viewingReminders');
+const { notify } = require('./notificationService');
 
 async function sweepAll({ now = new Date(), windowHours = env.VIEWING_REVIEW_WINDOW_HOURS } = {}) {
   const results = {
     pending: { examined: 0, changed: 0 },
     postponed: { examined: 0, changed: 0 },
     rescheduled: { examined: 0, changed: 0 },
+    reminders: { examined: 0, sent: 0, skipped: 0, failed: 0 },
   };
 
   // ---- Pending → Postponed -----------------------------------
@@ -70,6 +74,9 @@ async function sweepAll({ now = new Date(), windowHours = env.VIEWING_REVIEW_WIN
       }
     }
   }
+
+  // ---- "Your viewing is tomorrow" reminders --------------------
+  results.reminders = await sendReminders({ Viewing, notify, now, offsetMinutes: env.VIEWING_TZ_OFFSET_MINUTES });
 
   return results;
 }

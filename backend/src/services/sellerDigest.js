@@ -18,12 +18,12 @@
 //                        stops the rest. The models and the sender are
 //                        passed in, so it is tested without a database.
 //
+//   The email is written in the language saved on the seller's account
+//   (services/emailMessages.js); the "needs your attention" lines come from
+//   the dashboard summary and stay in English.
+//
 //   Consent: the digest goes only to people who opted in to email alerts
-//   in their notification settings, and every email says how to stop (a
-//   one-click link made by services/unsubscribeToken.js when the job passes
-//   makeUnsubscribeUrl, plus the notification settings page). The same link
-//   is passed to the sender as unsubscribeUrl, which adds the List-Unsubscribe
-//   header that mail apps use for their own "Unsubscribe" link.
+//   in their notification settings, and every email says how to stop.
 //   Only counts are included: no buyer names, emails or phone numbers.
 // =============================================================
 
@@ -31,6 +31,8 @@
 
 const logger = require('../utils/logger');
 const { buildSummary } = require('./sellerSummaryService');
+const { emailMessagesFor } = require('./emailMessages');
+const { languageOf } = require('./languagePrefs');
 
 const EAT_OFFSET_MS = 3 * 3600000;
 const BATCH = 500;
@@ -46,42 +48,37 @@ function isoWeek(date) {
   return `${t.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
-function plural(n, one, many) {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
 /**
- * @param {{ summary: object, name?: string, base: string, unsubscribeUrl?: string }} p
+ * @param {{ summary: object, name?: string, base: string, unsubscribeUrl?: string, language?: string }} p
  * @returns {null | { subject: string, heading: string, paragraphs: string[], ctaLabel: string, ctaUrl: string, unsubscribeUrl?: string, footnote: string }}
  */
-function buildDigest({ summary, name, base, unsubscribeUrl }) {
+function buildDigest({ summary, name, base, unsubscribeUrl, language }) {
   if (!summary) return null;
   const { week, attention = [], promotions = {}, spend = {} } = summary;
   const quiet = !week.enquiries && !week.offers && !week.sold && attention.length === 0;
   if (quiet) return null;
 
-  const paragraphs = [`${name ? `Hi ${String(name).split(' ')[0]}, ` : ''}here is your week on Rotavo Motors.`];
-  paragraphs.push(
-    `Last 7 days: ${plural(week.enquiries, 'enquiry', 'enquiries')}, ${plural(week.offers, 'offer', 'offers')}, ${week.sold} sold.`
-  );
+  const m = emailMessagesFor(language).seller;
+  const paragraphs = [m.intro(name)];
+  paragraphs.push(m.counts({ enquiries: week.enquiries, offers: week.offers, sold: week.sold }));
   if (attention.length) {
-    paragraphs.push('Needs your attention:');
+    paragraphs.push(m.attention);
     attention.slice(0, 6).forEach((a) => paragraphs.push(`- ${a.text}`));
   }
   if (promotions.running) {
-    paragraphs.push(`Promotions running: ${promotions.running}${promotions.soonestEndsInDays !== null && promotions.soonestEndsInDays !== undefined ? ` (next ends in ${plural(promotions.soonestEndsInDays, 'day', 'days')})` : ''}.`);
+    paragraphs.push(m.promotions({ running: promotions.running, endsInDays: promotions.soonestEndsInDays }));
   }
-  if (spend.last30DaysKes) paragraphs.push(`Promotion spend in the last 30 days: KES ${Number(spend.last30DaysKes).toLocaleString('en-KE')}.`);
+  if (spend.last30DaysKes) paragraphs.push(m.spend(spend.last30DaysKes));
 
   const root = String(base || '').replace(/\/+$/, '');
   return {
-    subject: attention.length ? `Your week: ${plural(attention.length, 'thing needs', 'things need')} you` : 'Your week on Rotavo Motors',
-    heading: 'Your week on Rotavo Motors',
+    subject: attention.length ? m.subjectAttention(attention.length) : m.subjectQuiet,
+    heading: m.heading,
     paragraphs,
-    ctaLabel: 'Open my dashboard',
+    ctaLabel: m.cta,
     ctaUrl: `${root}/seller`,
     unsubscribeUrl: unsubscribeUrl || undefined,
-    footnote: `You get this email because you turned on email alerts. ${unsubscribeUrl ? `Stop these emails with one click: ${unsubscribeUrl}\nOr change` : 'Turn it off any time in'} your notification settings: ${root}/notifications/preferences`,
+    footnote: m.footnote(root, unsubscribeUrl),
   };
 }
 
@@ -103,7 +100,7 @@ async function sendWeeklyDigests({ User, DigestLog, Vehicle, Inquiry, Offer, Pay
     emailVerifiedAt: { $ne: null },
     'notificationPrefs.emailAlerts': true,
   })
-    .select('email name')
+    .select('email name language')
     .limit(BATCH)
     .lean();
 
@@ -119,7 +116,7 @@ async function sendWeeklyDigests({ User, DigestLog, Vehicle, Inquiry, Offer, Pay
         throw err;
       }
       const summary = await buildSummary({ Vehicle, Inquiry, Offer, Payment, sellerId: s._id, now });
-      const mail = buildDigest({ summary, name: s.name, base, unsubscribeUrl: makeUnsubscribeUrl ? makeUnsubscribeUrl(s._id) : undefined });
+      const mail = buildDigest({ summary, name: s.name, language: languageOf(s), base, unsubscribeUrl: makeUnsubscribeUrl ? makeUnsubscribeUrl(s._id) : undefined });
       if (!mail) { out.skipped += 1; continue; }
       const r = await buttonEmail({ to: s.email, ...mail });
       if (r && r.ok) {

@@ -5,6 +5,8 @@
 // Purpose:
 //   Server-side favorite (spec §12). Stored per user so it works
 //   across devices. Compound unique index prevents duplicates.
+//   Also remembers the price at the time it was saved and an optional
+//   target price the buyer wants to be told about.
 // =============================================================
 
 'use strict';
@@ -27,6 +29,13 @@ const favoriteSchema = new Schema(
       required: true,
       index: true,
     },
+    // The price when the car was saved, so the list can say "down 5% since you saved it".
+    savedAmount: { type: Number, default: 0, min: 0 },
+    savedCurrency: { type: String, enum: ['KES', 'USD'], default: 'KES' },
+    // "Tell me when it reaches this price" (services/targetPrice.js).
+    targetAmount: { type: Number, default: 0, min: 0 },
+    targetCurrency: { type: String, enum: ['KES', 'USD'], default: 'KES' },
+    targetNotifiedAt: { type: Date, default: null },
   },
   {
     timestamps: true,

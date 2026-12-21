@@ -21,13 +21,12 @@
 //                               rest. The models and the sender are passed
 //                               in, so it is tested without a database.
 //
+//   The email is written in the language saved on the buyer's account
+//   (services/emailMessages.js).
+//
 //   Consent: only buyers who opted in to email alerts, and every email says
-//   how to stop (a one-click link made by services/unsubscribeToken.js when
-//   the job passes makeUnsubscribeUrl, plus the notification settings page).
-//   The same link is passed to the sender as unsubscribeUrl, which adds the
-//   List-Unsubscribe header that mail apps use for their own "Unsubscribe"
-//   link. Only public listing facts are included (car name, price, link).
-//   Nothing about other buyers, and no phone numbers.
+//   how to stop. Only public listing facts are included (car name, price,
+//   link). Nothing about other buyers, and no phone numbers.
 // =============================================================
 
 'use strict';
@@ -35,6 +34,8 @@
 const logger = require('../utils/logger');
 const { isoWeek } = require('./sellerDigest');
 const { formatMoney } = require('./offerRules');
+const { emailMessagesFor } = require('./emailMessages');
+const { languageOf } = require('./languagePrefs');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WINDOW_DAYS = 7;
@@ -42,8 +43,8 @@ const BATCH = 500;
 const MAX_SAVED = 100;
 const MAX_LINES = 8;
 
-function carName(v) {
-  return [v.year, v.make, v.model].filter(Boolean).join(' ') || 'A saved car';
+function carName(v, fallback = 'A saved car') {
+  return [v.year, v.make, v.model].filter(Boolean).join(' ') || fallback;
 }
 
 /**
@@ -70,38 +71,41 @@ function pickChanges(vehicles, now = new Date()) {
 }
 
 /**
- * @param {{ drops: object[], sold: object[], name?: string, base: string, unsubscribeUrl?: string }} p
+ * @param {{ drops: object[], sold: object[], name?: string, base: string, unsubscribeUrl?: string, language?: string }} p
  * @returns {null | { subject: string, heading: string, paragraphs: string[], ctaLabel: string, ctaUrl: string, unsubscribeUrl?: string, footnote: string }}
  */
-function buildBuyerDigest({ drops = [], sold = [], name, base, unsubscribeUrl }) {
+function buildBuyerDigest({ drops = [], sold = [], name, base, unsubscribeUrl, language }) {
   if (!drops.length && !sold.length) return null;
+  const m = emailMessagesFor(language).buyer;
   const root = String(base || '').replace(/\/+$/, '');
-  const paragraphs = [`${name ? `Hi ${String(name).split(' ')[0]}, ` : ''}here is what changed on the cars you saved this week.`];
+  const paragraphs = [m.intro(name)];
 
   if (drops.length) {
-    paragraphs.push(drops.length === 1 ? 'Price dropped:' : `Price dropped on ${drops.length} cars:`);
+    paragraphs.push(drops.length === 1 ? m.dropOne : m.dropMany(drops.length));
     drops.slice(0, MAX_LINES).forEach((v) => {
-      paragraphs.push(`- ${carName(v)}: now ${formatMoney(v.priceAmount, v.priceCurrency)} (down ${v.priceDropPercent}%). ${root}/vehicles/${v._id}`);
+      paragraphs.push(m.dropLine({
+        car: carName(v, m.unnamedCar),
+        price: formatMoney(v.priceAmount, v.priceCurrency),
+        percent: v.priceDropPercent,
+        url: `${root}/vehicles/${v._id}`,
+      }));
     });
-    if (drops.length > MAX_LINES) paragraphs.push(`…and ${drops.length - MAX_LINES} more.`);
+    if (drops.length > MAX_LINES) paragraphs.push(m.more(drops.length - MAX_LINES));
   }
   if (sold.length) {
-    paragraphs.push(sold.length === 1 ? 'Sold this week:' : `Sold this week (${sold.length} cars):`);
-    sold.slice(0, MAX_LINES).forEach((v) => paragraphs.push(`- ${carName(v)}`));
-    if (sold.length > MAX_LINES) paragraphs.push(`…and ${sold.length - MAX_LINES} more.`);
+    paragraphs.push(sold.length === 1 ? m.soldOne : m.soldMany(sold.length));
+    sold.slice(0, MAX_LINES).forEach((v) => paragraphs.push(`- ${carName(v, m.unnamedCar)}`));
+    if (sold.length > MAX_LINES) paragraphs.push(m.more(sold.length - MAX_LINES));
   }
 
-  const subject = drops.length
-    ? `Price drop on ${drops.length === 1 ? 'a car you saved' : `${drops.length} cars you saved`}`
-    : 'A car you saved has been sold';
   return {
-    subject,
-    heading: 'Your saved cars this week',
+    subject: drops.length ? m.subjectDrop(drops.length) : m.subjectSold,
+    heading: m.heading,
     paragraphs,
-    ctaLabel: 'See my saved cars',
+    ctaLabel: m.cta,
     ctaUrl: `${root}/favorites`,
     unsubscribeUrl: unsubscribeUrl || undefined,
-    footnote: `You get this email because you turned on email alerts. ${unsubscribeUrl ? `Stop these emails with one click: ${unsubscribeUrl}\nOr change` : 'Turn it off any time in'} your notification settings: ${root}/notifications/preferences`,
+    footnote: m.footnote(root, unsubscribeUrl),
   };
 }
 
@@ -122,7 +126,7 @@ async function sendBuyerDigests({ User, Favorite, Vehicle, BuyerDigestLog, butto
     emailVerifiedAt: { $ne: null },
     'notificationPrefs.emailAlerts': true,
   })
-    .select('email name')
+    .select('email name language')
     .limit(BATCH)
     .lean();
 
@@ -142,7 +146,7 @@ async function sendBuyerDigests({ User, Favorite, Vehicle, BuyerDigestLog, butto
       const cars = await Vehicle.find({ _id: { $in: ids }, status: { $in: ['published', 'sold'] } })
         .select('year make model status priceAmount priceCurrency priceDroppedAt priceDropPercent soldAt')
         .lean();
-      const mail = buildBuyerDigest({ ...pickChanges(cars, now), name: b.name, base, unsubscribeUrl: makeUnsubscribeUrl ? makeUnsubscribeUrl(b._id) : undefined });
+      const mail = buildBuyerDigest({ ...pickChanges(cars, now), name: b.name, language: languageOf(b), base, unsubscribeUrl: makeUnsubscribeUrl ? makeUnsubscribeUrl(b._id) : undefined });
       if (!mail) { out.skipped += 1; continue; }
       const r = await buttonEmail({ to: b.email, ...mail });
       if (r && r.ok) {
