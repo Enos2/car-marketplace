@@ -23,6 +23,7 @@ const {
   mfaLimiter,
   passwordResetLimiter,
   refreshLimiter,
+  importLimiter,
 } = require('../middleware/rateLimiters');
 
 const router = express.Router();
@@ -50,6 +51,7 @@ router.post('/change-password', requireAuth, authLimiter, v.changePasswordRules,
 
 router.get('/sessions', requireAuth, c.listMySessions);
 router.get('/activity', requireAuth, activity.listMyActivity);
+router.get('/activity.csv', requireAuth, importLimiter, activity.exportMyActivity);
 router.get('/checkup', requireAuth, checkup.getMyCheckup);
 router.delete('/sessions/:id', requireAuth, v.sessionIdRule, validate, c.revokeMySession);
 
@@ -62,5 +64,4 @@ module.exports = router;
 
 // =============================================================
 // END OF FILE: backend/src/routes/authRoutes.js
-// PROJECT: Rotavo Motors
 // =============================================================

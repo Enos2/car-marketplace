@@ -22,6 +22,7 @@
 const { deviceLabel, maskIp } = require('./signInAlertService');
 
 const LIMIT = 30;
+const EXPORT_LIMIT = 500;
 
 /** action -> label and whether it deserves attention. */
 const EVENTS = Object.freeze({
@@ -40,6 +41,9 @@ const EVENTS = Object.freeze({
   'auth.mfa.disabled': { label: 'Two-factor authentication turned off', attention: false },
   'auth.mfa.backup_codes.regenerated': { label: 'Backup codes replaced', attention: false },
   'auth.email.verified': { label: 'Email address confirmed', attention: false },
+  'auth.email.change.requested': { label: 'Email address change requested', attention: false },
+  'auth.email.changed': { label: 'Email address changed', attention: false },
+  'auth.email.change.failed': { label: 'Email address change refused: password was wrong', attention: true },
   'auth.refresh.reuse_detected': { label: 'An old sign-in token was reused, so those sessions were ended', attention: true },
 });
 
@@ -48,8 +52,9 @@ const ACTIONS = Object.freeze(Object.keys(EVENTS));
 /**
  * Turn audit rows into what the browser may see.
  * @param {object[]} rows audit records, newest first
+ * @param {number} [limit] how many events to return (the page shows LIMIT; the download allows EXPORT_LIMIT)
  */
-function buildActivity(rows) {
+function buildActivity(rows, limit = LIMIT) {
   const out = [];
   for (const r of Array.isArray(rows) ? rows : []) {
     const e = r && EVENTS[r.action];
@@ -62,10 +67,10 @@ function buildActivity(rows) {
       address: r.ip ? maskIp(r.ip) : '',
     });
   }
-  return out.slice(0, LIMIT);
+  return out.slice(0, limit);
 }
 
-module.exports = { EVENTS, ACTIONS, LIMIT, buildActivity };
+module.exports = { EVENTS, ACTIONS, LIMIT, EXPORT_LIMIT, buildActivity };
 
 // =============================================================
 // END OF FILE: backend/src/services/accountActivity.js

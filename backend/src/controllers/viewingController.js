@@ -4,7 +4,8 @@
 // =============================================================
 // Purpose:
 //   Buyer-facing endpoints for viewings: slots, booking, list
-//   own bookings, view own receipt, cancel own booking.
+//   own bookings, view own receipt, cancel own booking, and download a
+//   confirmed booking as a calendar entry (.ics, no contact details inside).
 //
 //   Never accepts a status value from the client. The service
 //   layer decides all transitions.
@@ -24,6 +25,8 @@ const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const viewingService = require('../services/viewingService');
 const receiptService = require('../services/receiptService');
 const { forParticipant } = require('../services/viewingView');
+const calendar = require('../services/calendarInvite');
+const env = require('../config/env');
 
 // -------- GET /api/vehicles/:id/viewing-slots?date=YYYY-MM-DD
 const getViewingSlots = asyncHandler(async (req, res) => {
@@ -177,7 +180,40 @@ const cancelMyViewing = asyncHandler(async (req, res) => {
   res.json({ data: { _id: viewing._id, bookingStatus: viewing.bookingStatus } });
 });
 
+// -------- GET /api/viewings/:id/calendar.ics
+// The buyer or the seller of the booking downloads it as a calendar entry.
+// Only confirmed or rescheduled bookings; no contact details inside the file.
+const getViewingCalendar = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
+
+  const viewing = await Viewing.findById(id).populate('vehicle', 'make model year').lean();
+  if (!viewing) throw ApiError.notFound('Viewing not found');
+
+  const isBuyer = String(viewing.buyer) === String(req.userId);
+  const isSeller = String(viewing.seller && (viewing.seller._id || viewing.seller)) === String(req.userId);
+  if (!isBuyer && !isSeller) throw ApiError.forbidden('Not your viewing');
+  if (!calendar.isCalendarable(viewing)) {
+    throw ApiError.conflict('Only a confirmed viewing can be added to a calendar').withCode('NOT_CALENDARABLE');
+  }
+
+  const ics = calendar.buildViewingIcs(viewing, {
+    role: isBuyer ? 'buyer' : 'seller',
+    offsetMinutes: env.VIEWING_TZ_OFFSET_MINUTES,
+    appName: env.APP_NAME,
+  });
+  if (!ics) throw ApiError.conflict('This viewing has no valid time').withCode('NOT_CALENDARABLE');
+
+  res.set({
+    'Content-Type': 'text/calendar; charset=utf-8',
+    'Content-Disposition': `attachment; filename="${calendar.fileNameFor(viewing)}"`,
+    'Cache-Control': 'no-store',
+  });
+  res.send(ics);
+});
+
 module.exports = {
+  getViewingCalendar,
   getViewingSlots,
   createViewing,
   listMyViewings,
@@ -188,5 +224,4 @@ module.exports = {
 
 // =============================================================
 // END OF FILE: backend/src/controllers/viewingController.js
-// PROJECT: Rotavo Motors
 // =============================================================

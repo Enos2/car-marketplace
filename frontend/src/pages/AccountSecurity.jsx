@@ -29,6 +29,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { authApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import PasswordField, { isStrongPassword } from '../components/PasswordField';
+import SecurityCheckup from '../components/SecurityCheckup';
+import ChangeEmailCard from '../components/ChangeEmailCard';
 
 function formatWhen(value) {
   if (!value) return '—';
@@ -58,7 +60,9 @@ export default function AccountSecurity() {
       )}
 
       <div className="mt-8 space-y-6">
+        <SecurityCheckup />
         <EmailCard emailVerified={security.emailVerified} />
+        <ChangeEmailCard />
         <TwoFactorCard user={user} isAdmin={isAdmin} refresh={refresh} />
         <PasswordCard />
         <SessionsCard logoutEverywhere={logoutEverywhere} refresh={refresh} />
@@ -502,7 +506,7 @@ function SessionsCard({ logoutEverywhere, refresh }) {
   );
 }
 
-// ---------- 5. Recent activity --------------------------------
+// ---------------------------------------------------------------
 function ActivityCard() {
   const [items, setItems] = useState(null);
   const [error, setError] = useState(null);

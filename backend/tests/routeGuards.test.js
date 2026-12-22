@@ -8,9 +8,8 @@
 //     1. Every route that CHANGES data (POST, PUT, PATCH, DELETE) needs a
 //        signed-in user, except a short, written-down list of public ones
 //        (sign-in and password flows, anonymous reports, contacting a
-//        seller, the unsubscribe link, crashed-page reports). A new
-//        data-changing route without a sign-in check makes this test
-//        fail, so it cannot be forgotten.
+//        seller, the unsubscribe link). A new data-changing route without
+//        a sign-in check makes this test fail, so it cannot be forgotten.
 //     2. Every /api/admin route needs a role check (administrator).
 //     3. Whole private areas (seller dashboard, account, messages, offers,
 //        notifications, team, favourites, saved searches, payments) have no
@@ -82,6 +81,7 @@ const PUBLIC_CHANGING = [
   'POST /api/auth/forgot-password',   // password recovery
   'POST /api/auth/reset-password',    // password recovery (needs the emailed token)
   'POST /api/auth/verify-email',      // email confirmation (needs the emailed token)
+  'POST /api/auth/confirm-email-change', // new-address confirmation (needs the emailed token)
   'POST /api/reports',                // anyone may report; only trusted accounts count
   'POST /api/client-errors',          // crashed-page report (rate limited, log only)
   'POST /api/unsubscribe',            // "stop these emails" link (needs the signed token)

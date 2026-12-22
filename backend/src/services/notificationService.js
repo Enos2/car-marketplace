@@ -28,7 +28,7 @@ async function notify(userId, { type = 'system', title, body = '', link = '' }) 
   try {
     if (!userId || !title) return null;
     const safeType = Notification.TYPES.includes(type) ? type : 'system';
-    const owner = await User.findById(userId).select('notificationPrefs email emailVerifiedAt').lean();
+    const owner = await User.findById(userId).select('notificationPrefs email emailVerifiedAt language').lean();
     if (isMuted(owner && owner.notificationPrefs, safeType)) return null;
     const created = await Notification.create({
       user: userId,

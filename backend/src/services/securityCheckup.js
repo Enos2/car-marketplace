@@ -33,6 +33,7 @@ const FAILED_ACTIONS = Object.freeze([
   'auth.login.failed',
   'auth.mfa.failed',
   'auth.password.change.failed',
+  'auth.email.change.failed',
   'auth.login.locked',
   'auth.mfa.locked',
 ]);

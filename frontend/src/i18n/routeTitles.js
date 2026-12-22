@@ -38,6 +38,7 @@ const EXACT = {
   '/forgot-password': 'title.forgot',
   '/reset-password': 'title.reset',
   '/verify-email': 'title.verify',
+  '/confirm-email-change': 'title.confirmEmailChange',
   '/unsubscribe': 'title.unsubscribe',
 };
 

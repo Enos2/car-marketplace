@@ -24,8 +24,6 @@
 //   top and moving focus on each page change is components/ScrollAndFocus.jsx.
 //   Public pages include /dealers/:slug, /sellers/:id, /compare and
 //   /finance (the finance calculator).
-//   /unsubscribe is the page behind the "stop these emails" link in the
-//   weekly emails (it works without signing in).
 //   Notification settings live at /notifications/preferences.
 //   Admin pages include /admin/verifications, /admin/reviews,
 //   /admin/offers, /admin/promotions, /admin/payments, /admin/revenue,
@@ -70,6 +68,7 @@ const SignUp = lazy(() => import('./pages/SignUp'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const ConfirmEmailChange = lazy(() => import('./pages/ConfirmEmailChange'));
 const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
 const AccountSecurity = lazy(() => import('./pages/AccountSecurity'));
 const Notifications = lazy(() => import('./pages/Notifications'));
@@ -206,6 +205,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/confirm-email-change" element={<ConfirmEmailChange />} />
         <Route path="/unsubscribe" element={<Unsubscribe />} />
 
         <Route path="/seller" element={<RequireSeller><SellerDashboard /></RequireSeller>} />
