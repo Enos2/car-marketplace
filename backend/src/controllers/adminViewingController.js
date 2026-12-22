@@ -12,7 +12,8 @@
 //   - POST /:id/receipt/mark-viewed     is the ONLY way a receipt
 //                                       becomes Viewed; idempotent
 //   - PATCH /:id/reschedule             sets review status via the
-//                                       state machine
+//                                       state machine, and re-arms the
+//                                       "viewing tomorrow" reminder
 //   - Every receipt read and every mark-viewed writes to
 //     receipt_access_logs (append-only)
 // =============================================================
@@ -238,6 +239,7 @@ const rescheduleViewing = asyncHandler(async (req, res) => {
   viewing.endTime = endTime;
   if (location) viewing.location = location;
   viewing.bookingStatus = 'rescheduled';
+  viewing.reminderSentAt = null; // the new time gets its own reminder
 
   viewingStateMachine.onReschedule(viewing, {
     adminId: req.userId,

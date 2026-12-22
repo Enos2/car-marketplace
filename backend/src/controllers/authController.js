@@ -39,6 +39,7 @@
 const User = require('../models/User');
 const SellerProfile = require('../models/SellerProfile');
 const AuditLog = require('../models/AuditLog');
+const OneTimeToken = require('../models/OneTimeToken');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const logger = require('../utils/logger');
@@ -53,7 +54,6 @@ const { assertNotBreached } = require('../services/passwordBreachService');
 const { messagesFor } = require('../services/securityMessages');
 const { languageOf, normaliseLanguage, isSupported } = require('../services/languagePrefs');
 const { maskEmail, looksLikeEmail, TTL_MINUTES: EMAIL_CHANGE_TTL } = require('../services/emailChange');
-const OneTimeToken = require('../models/OneTimeToken');
 const { notify } = require('../services/notificationService');
 const { issueCsrfToken } = require('../middleware/csrf');
 
@@ -118,15 +118,18 @@ function sendVerificationEmail(user, rawToken) {
   });
 }
 
-/** Tell the owner about a security event, in the language saved on the account. */
-function sendSecurityAlert(user, kind, args = {}) {
+/**
+ * Tell the owner about a security event, in the language saved on the account.
+ * `to` overrides the address (used to warn the OLD mailbox after an address change).
+ */
+function sendSecurityAlert(user, kind, args = {}, to = user.email) {
   const language = languageOf(user);
   const m = messagesFor(language);
   const alert = m.alerts[kind];
   const heading = alert.heading;
   const detail = alert.detail(args);
   sendInBackground({
-    to: user.email,
+    to,
     subject: m.subject(env.APP_NAME),
     heading,
     paragraphs: [detail, m.generalAdvice],
@@ -492,6 +495,85 @@ const resetPassword = asyncHandler(async (req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- change email address ------------------------------
+const changeEmailRequest = asyncHandler(async (req, res) => {
+  const { password, newEmail } = req.body;
+
+  const user = await loadWithPassword(req.userId);
+  if (!user) throw ApiError.unauthorized('Authentication required');
+
+  if (!(await user.verifyPassword(password))) {
+    await audit(req, user._id, 'auth.email.change.failed', user._id);
+    throw ApiError.forbidden('Password is incorrect').withCode('BAD_PASSWORD');
+  }
+  if (user.mfa && user.mfa.enabled && !(req.auth && req.auth.mfa)) {
+    throw ApiError.forbidden('Two-factor verification is required to change your email address').withCode('MFA_REQUIRED');
+  }
+  if (newEmail === user.email) {
+    throw ApiError.badRequest('That is already your email address');
+  }
+
+  // The answer is the same whether or not the new address already has an account,
+  // so this cannot be used to find out who is registered.
+  const taken = await User.exists({ email: newEmail });
+  if (!taken) {
+    const raw = await createToken(user._id, 'email-change', EMAIL_CHANGE_TTL, req.ip || '', newEmail);
+    const url = `${env.APP_URL}/confirm-email-change?token=${encodeURIComponent(raw)}`;
+    const m = messagesFor(languageOf(user)).links.emailChange;
+    const args = { appName: env.APP_NAME };
+    sendInBackground({
+      to: newEmail,
+      subject: m.subject(args),
+      heading: m.heading,
+      paragraphs: m.paragraphs(args),
+      ctaLabel: m.ctaLabel,
+      ctaUrl: url,
+      footnote: m.footnote,
+    });
+  }
+
+  // The OLD mailbox is always warned, so a hijacked session cannot do this silently.
+  sendSecurityAlert(user, 'emailChangeRequested', { maskedEmail: maskEmail(newEmail) });
+  await audit(req, user._id, 'auth.email.change.requested', user._id, { to: maskEmail(newEmail) });
+
+  res.json({ ok: true, message: 'If that address can be used, we sent a confirmation link to it.' });
+});
+
+const confirmEmailChange = asyncHandler(async (req, res) => {
+  const invalid = () => ApiError.badRequest('This link is invalid or has expired').withCode('TOKEN_INVALID');
+
+  const record = await consumeToken(req.body.token, 'email-change');
+  if (!record || !looksLikeEmail(record.data)) throw invalid();
+
+  const user = await User.findById(record.user);
+  if (!user || user.status !== 'active') throw invalid();
+
+  const newEmail = record.data.toLowerCase();
+  const oldEmail = user.email;
+  if (newEmail === oldEmail) throw invalid();
+  if (await User.exists({ email: newEmail })) throw invalid();
+
+  user.email = newEmail;
+  user.emailVerifiedAt = new Date(); // opening the link proves control of the new mailbox
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  try {
+    await user.save(VALIDATE_MODIFIED);
+  } catch (err) {
+    if (err && err.code === 11000) throw invalid(); // someone registered it a moment ago
+    throw err;
+  }
+
+  // Every sign-in ends, and any password-reset link sent to the old address stops working.
+  await sessions.revokeAllForUser(user._id, 'user-revoked');
+  await OneTimeToken.updateMany({ user: user._id, purpose: 'password-reset', usedAt: null }, { $set: { usedAt: new Date() } });
+  sessions.clearAuthCookies(res);
+
+  await audit(req, user._id, 'auth.email.changed', user._id, { to: maskEmail(newEmail) });
+  sendSecurityAlert(user, 'emailChanged', { maskedEmail: maskEmail(newEmail) }, oldEmail);
+
+  res.json({ ok: true });
+});
+
 // ---------- email verification --------------------------------
 const verifyEmail = asyncHandler(async (req, res) => {
   const record = await consumeToken(req.body.token, 'email-verify');
@@ -653,6 +735,8 @@ module.exports = {
   resetPassword,
   verifyEmail,
   resendVerification,
+  changeEmailRequest,
+  confirmEmailChange,
   mfaSetup,
   mfaEnable,
   mfaDisable,

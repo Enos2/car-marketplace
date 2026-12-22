@@ -156,7 +156,7 @@ test('saved-search alerts: notifies matching buyers once each and stamps the sea
   assert.equal(sent[0].type, 'alert.savedSearch');
   assert.equal(sent[0].link, '/vehicles/v1');
   assert.match(sent[0].title, /2018 Toyota Land Cruiser/);
-  assert.match(sent[0].body, /KES 6,500,000/);
+  assert.match(sent[0].body, /KES 65,000/);
   assert.deepEqual(model.calls.updateMany.filter, { _id: { $in: ['s1', 's4'] } });
 });
 
@@ -195,7 +195,7 @@ test('price drop: favouriters are told, with the percentage', async () => {
   assert.equal(n, 2);
   assert.equal(sent[0].type, 'alert.priceDrop');
   assert.match(sent[0].body, /down 10%/);
-  assert.match(sent[0].body, /5,850,000/);
+  assert.match(sent[0].body, /58,500/);
   assert.deepEqual(fav.calls.find, { vehicle: 'v1', user: { $ne: 'seller1' } });
 });
 

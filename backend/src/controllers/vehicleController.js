@@ -42,8 +42,7 @@
 //   an advisory risk score for moderators (listingRiskService).
 //   Sellers never receive that score, the fraud flags, or photo
 //   fingerprints and storage keys: every seller-facing response goes
-//   through forOwner()/stripImages(). Public responses also drop the
-//   promotion and reminder bookkeeping fields (toPublic).
+//   through forOwner()/stripImages().
 //
 //   Security rules enforced here:
 //     - Sellers can only write the fields in WRITABLE_FIELDS. They
@@ -898,7 +897,7 @@ const reorderImages = asyncHandler(async (req, res) => {
 // ---------- favourites ---------------------------------------
 const toggleFavorite = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const vehicle = await Vehicle.findOne({ _id: id, status: 'published' }).select('_id');
+  const vehicle = await Vehicle.findOne({ _id: id, status: 'published' }).select('_id priceAmount priceCurrency');
   if (!vehicle) throw ApiError.notFound('Vehicle not found');
 
   const existing = await Favorite.findOneAndDelete({ user: req.userId, vehicle: id });
@@ -908,7 +907,12 @@ const toggleFavorite = asyncHandler(async (req, res) => {
   }
 
   try {
-    await Favorite.create({ user: req.userId, vehicle: id });
+    await Favorite.create({
+      user: req.userId,
+      vehicle: id,
+      savedAmount: Number(vehicle.priceAmount) || 0,
+      savedCurrency: vehicle.priceCurrency === 'USD' ? 'USD' : 'KES',
+    });
     await Vehicle.updateOne({ _id: id }, { $inc: { 'stats.favorites': 1 } });
   } catch (err) {
     // Two quick taps can race; the unique index makes the second one a no-op.

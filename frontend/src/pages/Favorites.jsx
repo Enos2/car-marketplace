@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import VehicleCard from '../components/VehicleCard';
+import TargetPriceControl from '../components/TargetPriceControl';
 import Reveal from '../components/Reveal';
 import useI18n from '../i18n/useI18n';
 
@@ -54,6 +55,7 @@ export default function Favorites() {
           {items.map((v, i) => (
             <Reveal key={v._id} delay={(i % 3) * 40}>
               <VehicleCard vehicle={v} />
+              <TargetPriceControl vehicle={v} />
             </Reveal>
           ))}
         </div>

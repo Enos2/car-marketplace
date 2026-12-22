@@ -3,7 +3,8 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Registers the receipt-review sweep on a fixed interval.
+//   Registers the viewing sweep (receipt review status and the "viewing
+//   tomorrow" reminders) on a fixed interval.
 //   Gated by env.VIEWING_SWEEP_ENABLED. With several API instances a
 //   database lock (services/jobLockService.js) lets only one run each sweep.
 // =============================================================
@@ -45,6 +46,7 @@ function start() {
           pending: results.pending,
           postponed: results.postponed,
           rescheduled: results.rescheduled,
+          reminders: results.reminders,
         });
       } catch (err) {
         logger.error('Viewing sweep failed', { message: err.message });

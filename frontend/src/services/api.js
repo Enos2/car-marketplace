@@ -44,6 +44,7 @@ const NO_REFRESH_PATHS = [
   '/auth/forgot-password',
   '/auth/reset-password',
   '/auth/verify-email',
+  '/auth/confirm-email-change',
 ];
 
 const api = axios.create({
@@ -227,8 +228,7 @@ export default api;
 // ---------- API groups -----------------------------------------
 export const authApi = {
   me: () => api.get('/auth/me').then((r) => r.data),
-
-  login: (email, password) =>
+    login: (email, password) =>
     api.post('/auth/login', { email, password }).then((r) => {
       if (r.data && r.data.csrfToken) setCsrfToken(r.data.csrfToken);
       return r.data;
@@ -270,6 +270,13 @@ export const authApi = {
     }),
 
   verifyEmail: (token) => api.post('/auth/verify-email', { token }).then((r) => r.data),
+  changeEmail: (password, newEmail) =>
+    api.post('/auth/change-email', { password, newEmail }).then((r) => r.data),
+  confirmEmailChange: (token) =>
+    api.post('/auth/confirm-email-change', { token }).then((r) => {
+      clearCsrfToken();
+      return r.data;
+    }),
   resendVerification: () => api.post('/auth/resend-verification').then((r) => r.data),
 
   changePassword: (currentPassword, newPassword) =>
@@ -279,6 +286,7 @@ export const authApi = {
     }),
 
   sessions: () => api.get('/auth/sessions').then((r) => r.data),
+  activity: () => api.get('/auth/activity').then((r) => r.data),
   checkup: () => api.get('/auth/checkup').then((r) => r.data),
   revokeSession: (id) => api.delete(`/auth/sessions/${encodeURIComponent(id)}`).then((r) => r.data),
 
@@ -287,6 +295,13 @@ export const authApi = {
   mfaDisable: (password, code) => api.post('/auth/mfa/disable', { password, code }).then((r) => r.data),
   mfaBackupCodes: (password, code) =>
     api.post('/auth/mfa/backup-codes', { password, code }).then((r) => r.data),
+};
+
+export const favoriteApi = {
+  setTarget: (vehicleId, amountMinor) =>
+    api.put(`/favorites/${encodeURIComponent(vehicleId)}/target`, { amount: amountMinor }).then((r) => r.data),
+  clearTarget: (vehicleId) =>
+    api.delete(`/favorites/${encodeURIComponent(vehicleId)}/target`).then((r) => r.data),
 };
 
 export const notificationApi = {

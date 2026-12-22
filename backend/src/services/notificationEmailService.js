@@ -10,7 +10,7 @@
 //   Rules (all enforced here, so they are easy to test):
 //     - Only these types can be emailed: saved-search matches, price
 //       drops, outbid alerts, new enquiries, new messages, price offers
-//       and offer updates, and viewing bookings or cancellations. Security and account notices are
+//       and offer updates, and viewing bookings, cancellations or reminders. Security and account notices are
 //       not emailed by this service (the auth code sends its own).
 //     - Muted types are never emailed.
 //     - Enquiry, message and offer emails never contain the text itself, only
@@ -20,7 +20,9 @@
 //       stay in-app only.
 //     - Links always point at the site's own address (first CLIENT_URL
 //       origin) and use in-app paths only.
-//     - Every email says why it was sent and links to the settings.
+//     - Every email says why it was sent and links to the settings. The frame
+//       (button, footnote, "open to read it") is in the account's language; the
+//       title and text of the notification itself stay as they were written.
 //   Delivery is best-effort and never blocks or breaks the action that
 //   created the notification.
 //
@@ -31,6 +33,8 @@
 'use strict';
 
 const { isMuted } = require('./notificationPrefsService');
+const { emailMessagesFor } = require('./emailMessages');
+const { languageOf } = require('./languagePrefs');
 
 const EMAILABLE_TYPES = [
   'alert.savedSearch',
@@ -40,6 +44,7 @@ const EMAILABLE_TYPES = [
   'message.new',
   'viewing.booked',
   'viewing.cancelled',
+  'viewing.reminder',
   'offer.new',
   'offer.update',
 ];
@@ -74,20 +79,21 @@ function safeLink(link) {
 }
 
 /**
- * @param {{ type: string, title: string, body?: string, link?: string, base: string }} n
+ * @param {{ type: string, title: string, body?: string, link?: string, base: string, language?: string }} n
  * @returns {{ subject: string, heading: string, paragraphs: string[], ctaLabel: string, ctaUrl: string, footnote: string }}
  */
-function buildEmail({ type, title, body = '', link = '', base }) {
+function buildEmail({ type, title, body = '', link = '', base, language }) {
+  const m = emailMessagesFor(language).notification;
   const isPrivate = PRIVATE_TEXT_TYPES.has(type);
   const text = !isPrivate && body ? String(body).slice(0, 300) : '';
-  const paragraphs = [text || (isPrivate ? 'Open Rotavo Motors to read it.' : 'Open Rotavo Motors to see the details.')];
+  const paragraphs = [text || (isPrivate ? m.privateText : m.genericText)];
   return {
     subject: String(title).slice(0, 120),
     heading: String(title).slice(0, 120),
     paragraphs,
-    ctaLabel: 'Open Rotavo Motors',
+    ctaLabel: m.cta,
     ctaUrl: `${base}${safeLink(link)}`,
-    footnote: `You get this email because you turned on email alerts. Change it any time in your notification settings: ${base}/notifications/preferences`,
+    footnote: m.footnote(base),
   };
 }
 
@@ -107,7 +113,7 @@ async function deliver({ owner, notification, base, countRecent, markEmailed, se
   const recent = await countRecent(notification.user);
   if (recent >= HOURLY_CAP) return 'throttled';
   // Read the fields one by one: a Mongoose document does not spread into plain properties.
-  const mail = buildEmail({ type: notification.type, title: notification.title, body: notification.body, link: notification.link, base });
+  const mail = buildEmail({ type: notification.type, title: notification.title, body: notification.body, link: notification.link, base, language: languageOf(owner) });
   const result = await send({ to: owner.email, ...mail });
   if (!result || !result.ok) return 'failed';
   await markEmailed(notification);

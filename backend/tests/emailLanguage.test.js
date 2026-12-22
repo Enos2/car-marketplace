@@ -27,7 +27,7 @@ const path = require('node:path');
 
 const { emailMessagesFor, MESSAGES } = require('../src/services/emailMessages');
 const { buildBuyerDigest, sendBuyerDigests } = require('../src/services/buyerDigest');
-const { buildDigest } = require('../src/services/sellerDigest');
+const { buildDigest, sendWeeklyDigests } = require('../src/services/sellerDigest');
 const notifEmail = require('../src/services/notificationEmailService');
 
 const BASE = 'https://rotavo.test';
@@ -140,7 +140,7 @@ test('buyer digests are sent in each buyer\'s own language', async () => {
   const out = await sendBuyerDigests({
     User: { find: () => chain(buyers) },
     Favorite: { find: () => chain([{ vehicle: 'd1' }]) },
-    Vehicle: { find: () => chain([{ _id: 'd1', status: 'sold', soldAt: new Date(), year: 2019, make: 'Subaru', model: 'Forester' }]) },
+    Vehicle: { find: () => chain([{ _id: 'd1', status: 'sold', soldAt: new Date(Date.now() - 3600000), year: 2019, make: 'Subaru', model: 'Forester' }]) },
     BuyerDigestLog: { create: async () => ({}), updateOne: async () => ({}) },
     buttonEmail: async (p) => { sent.push(p); return { ok: true }; },
     base: BASE,

@@ -201,6 +201,10 @@ const viewingSchema = new Schema(
       refundedAt: { type: Date, default: null },
     },
 
+    // ----- Reminder (services/viewingReminders.js) -----------
+    // Set when the "your viewing is tomorrow" reminder went out; cleared on reschedule.
+    reminderSentAt: { type: Date, default: null },
+
     // ----- Internal admin note --------------------------------
     adminNote: { type: String, trim: true, default: '', maxlength: 2000 },
 
