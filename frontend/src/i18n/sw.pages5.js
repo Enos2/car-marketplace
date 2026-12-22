@@ -86,6 +86,12 @@ const swPages5 = {
   'cec.invalid': 'Kiungo hiki si sahihi, kimeshatumika, au muda wake umeisha. Omba kipya kutoka ukurasa wa usalama wa akaunti yako.',
   'cec.failed': 'Hatukuweza kubadilisha anwani yako ya barua pepe.',
   'cec.hint': 'Kama hukuomba mabadiliko haya, puuza barua pepe hiyo. Hakuna kilichobadilishwa.',
+  'cal.add': 'Ongeza kwenye kalenda',
+  'cal.working': 'Inaandaa…',
+  'cal.failed': 'Haikuweza kupakua kiingilio cha kalenda. Jaribu tena baadaye.',
+  'ax.button': 'Pakua CSV',
+  'ax.working': 'Inaandaa…',
+  'ax.failed': 'Haikuweza kupakua. Jaribu tena baadaye.',
 };
 
 export default swPages5;

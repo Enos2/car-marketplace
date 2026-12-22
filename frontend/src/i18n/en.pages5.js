@@ -86,6 +86,12 @@ const enPages5 = {
   'cec.invalid': 'This link is invalid, was already used, or has expired. Ask for a new one from your account security page.',
   'cec.failed': 'We could not change your email address.',
   'cec.hint': 'If you did not ask for this change, you can ignore the email. Nothing was changed.',
+  'cal.add': 'Add to calendar',
+  'cal.working': 'Preparing…',
+  'cal.failed': 'Could not download the calendar entry. Try again later.',
+  'ax.button': 'Download CSV',
+  'ax.working': 'Preparing…',
+  'ax.failed': 'Could not download. Try again later.',
 };
 
 export default enPages5;

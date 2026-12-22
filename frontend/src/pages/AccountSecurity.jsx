@@ -19,7 +19,8 @@
 //        button to end any of them, and "Sign out everywhere".
 //     5. Recent activity: the last security events of this account
 //        (sign-ins, wrong passwords, password and two-factor changes),
-//        with the ones the person did not cause highlighted.
+//        with the ones the person did not cause highlighted, and a button
+//        to download them as a CSV file.
 //
 //   Administrators are required to use two-factor authentication
 //   before they can open any admin page.
@@ -31,6 +32,7 @@ import { useAuth } from '../context/AuthContext';
 import PasswordField, { isStrongPassword } from '../components/PasswordField';
 import SecurityCheckup from '../components/SecurityCheckup';
 import ChangeEmailCard from '../components/ChangeEmailCard';
+import ActivityExportButton from '../components/ActivityExportButton';
 
 function formatWhen(value) {
   if (!value) return '—';
@@ -528,6 +530,7 @@ function ActivityCard() {
     <Card
       title="Recent activity"
       description="The latest security events on your account. If something here was not you, change your password and sign out everywhere."
+      status={<ActivityExportButton />}
     >
       {error && <div className="notice notice-error mb-4" role="alert">{error}</div>}
       {!items && !error && <div className="skeleton h-16 w-full" aria-hidden="true" />}

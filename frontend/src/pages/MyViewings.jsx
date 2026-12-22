@@ -3,7 +3,8 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Buyer's own viewing bookings. Each card links to the receipt.
+//   Buyer's own viewing bookings. Each card links to the receipt, and a
+//   confirmed booking can be added to the buyer's calendar.
 //   Completed viewings also link to the seller's page so the buyer can
 //   rate the seller.
 // =============================================================
@@ -12,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import Reveal from '../components/Reveal';
+import AddToCalendarButton from '../components/AddToCalendarButton';
 import useI18n from '../i18n/useI18n';
 
 function statusColor(status) {
@@ -98,6 +100,7 @@ export default function MyViewings() {
                   >
                     {t('mv.receipt')}
                   </Link>
+                  <AddToCalendarButton viewing={v} />
                   {v.bookingStatus === 'completed' && v.seller && (
                     <Link
                       to={`/sellers/${v.seller._id}`}
@@ -118,5 +121,4 @@ export default function MyViewings() {
 
 // =============================================================
 // END OF FILE: frontend/src/pages/MyViewings.jsx
-// PROJECT: Rotavo Motors
 // =============================================================

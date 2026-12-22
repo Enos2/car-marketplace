@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
+import AddToCalendarButton from '../components/AddToCalendarButton';
 
 export default function SellerViewings() {
   const [items, setItems] = useState([]);
@@ -54,9 +55,12 @@ export default function SellerViewings() {
                 {v.buyerContact?.name} · {v.buyerContact?.email}
               </p>
             </div>
-            <span className="text-xs font-semibold uppercase tracking-wider rounded px-2 py-1 bg-zinc-100 text-zinc-700 whitespace-nowrap">
-              {v.bookingStatus}
-            </span>
+            <div className="flex flex-col gap-2 sm:items-end">
+              <span className="text-xs font-semibold uppercase tracking-wider rounded px-2 py-1 bg-zinc-100 text-zinc-700 whitespace-nowrap">
+                {v.bookingStatus}
+              </span>
+              <AddToCalendarButton viewing={v} />
+            </div>
           </li>
         ))}
       </ul>
