@@ -62,6 +62,10 @@ const inquirySchema = new Schema(
     firstRespondedAt: { type: Date, default: null },
     // Seller's reminder to contact the buyer again (internal).
     followUpAt: { type: Date, default: null },
+    // Set once when the "unanswered for a day" nudge went out to the seller.
+    nudgedAt: { type: Date, default: null },
+    // Set once when the "follow-up is due" nudge went out; a new date clears it.
+    followUpNotifiedAt: { type: Date, default: null },
 
     // Seller notes — internal
     sellerNotes: { type: String, trim: true, default: '' },
@@ -84,4 +88,5 @@ module.exports = Inquiry;
 
 // =============================================================
 // END OF FILE: backend/src/models/Inquiry.js
+// PROJECT: Rotavo Motors
 // =============================================================

@@ -165,6 +165,7 @@ const respond = asyncHandler(async (req, res) => {
     set.counterAmount = c.amount;
     set.counterMessage = c.message;
     set.expiresAt = rules.expiryFrom(now);
+    set.reminderSentAt = null; // the new clock gets its own "about to close" reminder
     amountForHistory = c.amount;
   }
 

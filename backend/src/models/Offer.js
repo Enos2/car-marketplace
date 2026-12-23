@@ -36,6 +36,8 @@ const offerSchema = new Schema(
     counterMessage: { type: String, trim: true, default: '', maxlength: 500 },
     expiresAt: { type: Date, required: true },
     respondedAt: { type: Date, default: null },
+    // Set when the "about to close" reminder went out; a counter-offer clears it.
+    reminderSentAt: { type: Date, default: null },
     history: {
       type: [{ by: String, action: String, amount: Number, note: { type: String, maxlength: 300 }, at: Date, _id: false }],
       default: [],

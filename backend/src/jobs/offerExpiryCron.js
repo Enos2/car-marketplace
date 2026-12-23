@@ -4,7 +4,10 @@
 // =============================================================
 // Purpose:
 //   Every 15 minutes, closes price offers that nobody answered within
-//   72 hours. Switch off with OFFER_EXPIRY_ENABLED=false. With several
+//   72 hours, sends the "this offer is about to close" reminder to whoever
+//   has to answer (services/offerReminders.js), and sends sellers the
+//   "enquiry waiting" and "follow-up due" nudges (services/leadNudges.js).
+//   Switch off with OFFER_EXPIRY_ENABLED=false. With several
 //   API instances a database lock (services/jobLockService.js) makes
 //   sure only one runs each sweep.
 // =============================================================
@@ -15,8 +18,11 @@ const cron = require('node-cron');
 const env = require('../config/env');
 const logger = require('../utils/logger');
 const Offer = require('../models/Offer');
+const Inquiry = require('../models/Inquiry');
 const { notify } = require('../services/notificationService');
 const { sweepOffers } = require('../services/offerSweep');
+const { sendOfferReminders } = require('../services/offerReminders');
+const { sendLeadNudges } = require('../services/leadNudges');
 const { withLock } = require('../services/jobLockService');
 
 const LOCK_TTL_MS = 10 * 60 * 1000;
@@ -33,9 +39,17 @@ function start() {
     if (running) return;
     running = true;
     try {
-      const out = await withLock('offer-expiry', LOCK_TTL_MS, () => sweepOffers({ Offer, notify }));
+      const out = await withLock('offer-expiry', LOCK_TTL_MS, async () => {
+        const result = await sweepOffers({ Offer, notify });
+        result.reminders = await sendOfferReminders({ Offer, notify });
+        result.leads = await sendLeadNudges({ Inquiry, notify });
+        return result;
+      });
       if (out.ran) {
-        if (out.result.expired) logger.info('Offer expiry sweep completed', out.result);
+        const r = out.result;
+        if (r.expired || r.reminders.sent || r.leads.unanswered.nudged || r.leads.followUps.nudged) {
+          logger.info('Offer expiry sweep completed', r);
+        }
       } else {
         logger.info('Offer expiry sweep skipped: another instance is running it');
       }

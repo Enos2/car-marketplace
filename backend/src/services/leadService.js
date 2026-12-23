@@ -8,6 +8,8 @@
 //   - applyLeadUpdate(lead, body, now): applies a seller's change to
 //     an enquiry. The FIRST time an enquiry leaves "new", the time is
 //     recorded as firstRespondedAt (it is never overwritten).
+//     Changing or clearing the follow-up date also clears followUpNotifiedAt,
+//     so the new date is nudged once (services/leadNudges.js).
 //   - responseStats(leads): how fast a seller answers.
 //   - isFollowUpDue(lead, now): a follow-up date has passed and the
 //     enquiry is not closed.
@@ -47,6 +49,7 @@ function applyLeadUpdate(lead, body, now = new Date()) {
     // A closed enquiry has nothing left to follow up.
     if (b.status === 'closed' && lead.followUpAt) {
       lead.followUpAt = null;
+      lead.followUpNotifiedAt = null;
       changed.push('followUpAt');
     }
   }
@@ -69,6 +72,7 @@ function applyLeadUpdate(lead, body, now = new Date()) {
       }
       lead.followUpAt = d;
     }
+    lead.followUpNotifiedAt = null; // a new (or cleared) date gets its own nudge
     changed.push('followUpAt');
   }
 
@@ -111,4 +115,5 @@ module.exports = { STATUSES, MAX_FOLLOW_UP_DAYS, applyLeadUpdate, isFollowUpDue,
 
 // =============================================================
 // END OF FILE: backend/src/services/leadService.js
+// PROJECT: Rotavo Motors
 // =============================================================
