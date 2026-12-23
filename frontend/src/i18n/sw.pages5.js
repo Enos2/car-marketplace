@@ -92,6 +92,11 @@ const swPages5 = {
   'ax.button': 'Pakua CSV',
   'ax.working': 'Inaandaa…',
   'ax.failed': 'Haikuweza kupakua. Jaribu tena baadaye.',
+  'vo.done': 'Ziara imefanyika',
+  'vo.noShow': 'Mnunuzi hakuja',
+  'vo.working': 'Inahifadhi…',
+  'vo.hint': 'Weka kilichotokea baada ya muda wa ziara kupita. Hili halibadilishwi baadaye.',
+  'vo.failed': 'Haikuweza kuhifadhi. Jaribu tena baadaye.',
 };
 
 export default swPages5;

@@ -92,6 +92,11 @@ const enPages5 = {
   'ax.button': 'Download CSV',
   'ax.working': 'Preparing…',
   'ax.failed': 'Could not download. Try again later.',
+  'vo.done': 'Visit done',
+  'vo.noShow': 'Buyer did not come',
+  'vo.working': 'Saving…',
+  'vo.hint': 'Record what happened once the visit time has passed. This cannot be changed later.',
+  'vo.failed': 'Could not save. Try again later.',
 };
 
 export default enPages5;

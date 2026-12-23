@@ -7,11 +7,16 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import AddToCalendarButton from '../components/AddToCalendarButton';
+import RecordOutcomeButtons from '../components/RecordOutcomeButtons';
 
 export default function SellerViewings() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  function recorded(id, outcome) {
+    setItems((list) => list.map((x) => (x._id === id ? { ...x, bookingStatus: outcome } : x)));
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -60,6 +65,7 @@ export default function SellerViewings() {
                 {v.bookingStatus}
               </span>
               <AddToCalendarButton viewing={v} />
+              <RecordOutcomeButtons viewing={v} onRecorded={recorded} />
             </div>
           </li>
         ))}

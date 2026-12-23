@@ -15,11 +15,13 @@ const {
   setMyAvailability,
   listMyViewings,
   cancelAsSeller,
+  recordOutcome,
 } = require('../controllers/sellerViewingController');
 const {
   availabilityRules,
   cancelViewingRules,
 } = require('../validators/viewingValidators');
+const { outcomeRules } = require('../validators/viewingOutcomeValidators');
 const validate = require('../middleware/validate');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
@@ -32,6 +34,7 @@ router.patch('/availability', availabilityRules, validate, setMyAvailability);
 
 router.get('/viewings', listMyViewings);
 router.post('/viewings/:id/cancel', cancelViewingRules, validate, cancelAsSeller);
+router.post('/viewings/:id/outcome', outcomeRules, validate, recordOutcome);
 
 module.exports = router;
 

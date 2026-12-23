@@ -14,6 +14,8 @@
 //   viewing fee cannot be set while paid viewings are disabled.
 //   The bookings a seller gets back never include the administrators'
 //   internal note or internal slot keys (services/viewingView.js).
+//   After the visit the seller records "completed" or "no-show"
+//   (services/viewingOutcome.js); the change is one conditional update.
 // =============================================================
 
 'use strict';
@@ -28,6 +30,7 @@ const slots = require('../utils/slots');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const { notify } = require('../services/notificationService');
 const { forParticipant } = require('../services/viewingView');
+const { checkOutcome } = require('../services/viewingOutcome');
 
 // -------- GET /api/sellers/me/availability
 const getMyAvailability = asyncHandler(async (req, res) => {
@@ -124,14 +127,41 @@ const cancelAsSeller = asyncHandler(async (req, res) => {
   res.json({ data: { _id: viewing._id, bookingStatus: viewing.bookingStatus } });
 });
 
+// -------- POST /api/sellers/me/viewings/:id/outcome   { outcome: 'completed' | 'no-show' }
+const recordOutcome = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
+
+  const viewing = await Viewing.findById(id).select('seller bookingStatus date startTime').lean();
+  if (!viewing) throw ApiError.notFound('Viewing not found');
+  if (String(viewing.seller) !== String(req.userId)) throw ApiError.forbidden('Not your viewing');
+
+  const outcome = req.body && req.body.outcome;
+  const check = checkOutcome(viewing, outcome, new Date(), env.VIEWING_TZ_OFFSET_MINUTES);
+  if (!check.ok) {
+    const err = check.code === 'BAD_OUTCOME' ? ApiError.badRequest(check.message) : ApiError.conflict(check.message);
+    throw err.withCode(check.code);
+  }
+
+  // One conditional update: the viewing must still be in the status we checked.
+  const r = await Viewing.updateOne(
+    { _id: viewing._id, seller: req.userId, bookingStatus: viewing.bookingStatus },
+    { $set: { bookingStatus: outcome } }
+  );
+  if (!r || !r.modifiedCount) {
+    throw ApiError.conflict('This viewing changed. Refresh and try again.').withCode('NOT_RECORDABLE');
+  }
+  res.json({ data: { _id: viewing._id, bookingStatus: outcome } });
+});
+
 module.exports = {
   getMyAvailability,
   setMyAvailability,
   listMyViewings,
   cancelAsSeller,
+  recordOutcome,
 };
 
 // =============================================================
 // END OF FILE: backend/src/controllers/sellerViewingController.js
-// PROJECT: Rotavo Motors
 // =============================================================
