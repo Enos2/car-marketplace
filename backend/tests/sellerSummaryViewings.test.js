@@ -75,7 +75,7 @@ test('service: without a Viewing model nothing changes', async () => {
 
 test('controller passes the Viewing model and the time zone offset', () => {
   const c = fs.readFileSync(path.join(__dirname, '..', 'src/controllers/sellerSummaryController.js'), 'utf8');
-  assert.match(c, /Viewing, sellerId: req\.userId, offsetMinutes: env\.VIEWING_TZ_OFFSET_MINUTES/);
+  assert.match(c, /Viewing(, Review)?, sellerId: req\.userId, offsetMinutes: env\.VIEWING_TZ_OFFSET_MINUTES/);
 });
 
 // =============================================================

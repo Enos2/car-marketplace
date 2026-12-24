@@ -10,6 +10,8 @@
 //   SELLER_DIGEST_ENABLED=false. Safe with several API instances: a
 //   database lock lets one run the job, and a unique row per seller per
 //   week stops any double sending even if the job runs twice.
+//   The "needs your attention" lines include viewings whose outcome was not
+//   recorded and reviews without a reply.
 // =============================================================
 
 'use strict';
@@ -22,6 +24,8 @@ const Vehicle = require('../models/Vehicle');
 const Inquiry = require('../models/Inquiry');
 const Offer = require('../models/Offer');
 const Payment = require('../models/Payment');
+const Viewing = require('../models/Viewing');
+const Review = require('../models/Review');
 const DigestLog = require('../models/DigestLog');
 const emailService = require('../services/emailService');
 const notificationEmail = require('../services/notificationEmailService');
@@ -45,7 +49,8 @@ function start() {
         const base = notificationEmail.baseUrl(env.CLIENT_ORIGINS);
         const out = await withLock('seller-digest', LOCK_TTL_MS, () =>
           sendWeeklyDigests({
-            User, DigestLog, Vehicle, Inquiry, Offer, Payment,
+            User, DigestLog, Vehicle, Inquiry, Offer, Payment, Viewing, Review,
+            offsetMinutes: env.VIEWING_TZ_OFFSET_MINUTES,
             buttonEmail: emailService.buttonEmail,
             base,
             makeUnsubscribeUrl: (userId) => `${base}/unsubscribe?t=${signUnsubscribeToken(userId)}`,

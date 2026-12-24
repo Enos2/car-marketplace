@@ -1,88 +1,94 @@
 // =============================================================
-// FILE: frontend/tests/routes.test.js
+// FILE: backend/tests/ranking.test.js
 // PROJECT: Rotavo Motors
 // =============================================================
-// Purpose:
-//   A safety net for the page table in src/App.jsx. It reads the file as
-//   text and checks that:
-//     - every /admin page is wrapped in RequireAdmin;
-//     - every /seller page (and /team/accept) is wrapped in RequireSeller;
-//     - the private buyer pages (account, messages, notifications, offers,
-//       viewings, favourites, saved searches) are wrapped in RequireAuth;
-//     - the public pages listed here stay public (so a guard is not added
-//       by mistake and the unsubscribe or sign-in links keep working);
-//     - every page file that App.jsx loads really exists.
-//   The server checks permissions too; this keeps the screens consistent
-//   with it and stops a page being left open by a copy-and-paste slip.
-//
-// Run:  cd frontend && npm test
+// Purpose: tests for the Best match score (rankingRules) and the
+// periodic recompute (rankingSweep), using fakes and no database.
 // =============================================================
 
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
+'use strict';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = readFileSync(path.join(root, 'src', 'App.jsx'), 'utf8');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { scoreListing } = require('../src/services/rankingRules');
+const { recomputeRanks } = require('../src/services/rankingSweep');
 
-const routes = [...source.matchAll(/<Route\s+path="([^"]+)"\s+element=\{(.+)\}\s*\/>/g)].map(([, p, el]) => ({
-  path: p,
-  element: el,
-  guard: (/^<(Require\w+)>/.exec(el) || [])[1] || null,
-}));
-
-const guardOf = (p) => (routes.find((r) => r.path === p) || {}).guard;
-
-test('the walker found the route table', () => {
-  assert.ok(routes.length > 60, `only ${routes.length} routes found`);
-  assert.ok(routes.some((r) => r.path === '/vehicles/:id'));
+const NOW = new Date('2026-12-05T10:00:00Z');
+const daysAgo = (n) => new Date(NOW.getTime() - n * 86400000);
+const full = () => ({
+  images: new Array(8).fill('x'),
+  description: 'd'.repeat(300),
+  vin: 'JTDKB20U777123456',
+  features: ['a', 'b', 'c', 'd', 'e'],
+  location: { city: 'Nairobi' },
+  stats: { views: 0, favorites: 0, enquiries: 0 },
+  publishedAt: NOW,
 });
 
-test('every /admin page is wrapped in RequireAdmin', () => {
-  const admin = routes.filter((r) => r.path === '/admin' || r.path.startsWith('/admin/'));
-  assert.ok(admin.length >= 15);
-  assert.deepEqual(admin.filter((r) => r.guard !== 'RequireAdmin').map((r) => r.path), []);
+test('complete new listing scores quality+freshness only', () => {
+  const r = scoreListing(full(), { now: NOW });
+  assert.equal(r.parts.quality, 30);
+  assert.equal(r.parts.freshness, 25);
+  assert.equal(r.parts.engagement, 0);
 });
 
-test('every /seller page and the team invitation page are wrapped in RequireSeller', () => {
-  const seller = routes.filter((r) => r.path === '/seller' || r.path.startsWith('/seller/') || r.path === '/team/accept');
-  assert.ok(seller.length >= 15);
-  assert.deepEqual(seller.filter((r) => r.guard !== 'RequireSeller').map((r) => r.path), []);
+test('bare listing scores lower than complete one', () => {
+  const bare = scoreListing({ publishedAt: NOW }, { now: NOW });
+  assert.ok(bare.score < scoreListing(full(), { now: NOW }).score);
 });
 
-test('private buyer pages need sign-in', () => {
-  const prefixes = ['/account', '/messages', '/notifications', '/offers', '/viewings', '/favorites', '/saved-searches'];
-  for (const prefix of prefixes) {
-    const area = routes.filter((r) => r.path === prefix || r.path.startsWith(`${prefix}/`));
-    assert.ok(area.length > 0, `${prefix}: no pages found`);
-    assert.deepEqual(area.filter((r) => r.guard !== 'RequireAuth').map((r) => r.path), [], `${prefix} has an open page`);
-  }
+test('freshness halves after 14 days', () => {
+  const r = scoreListing({ ...full(), publishedAt: daysAgo(14) }, { now: NOW });
+  assert.equal(r.parts.freshness, 12.5);
 });
 
-test('public pages stay public', () => {
-  const PUBLIC = [
-    '/', '/vehicles', '/vehicles/:id', '/vehicles/:id/contact', '/vehicles/:id/book', '/vehicles/:id/report', '/cars/:make',
-    '/dealers/:slug', '/sellers/:id', '/compare', '/finance', '/auctions', '/auctions/:id',
-    '/about', '/help', '/terms', '/privacy',
-    '/signin', '/signup', '/forgot-password', '/reset-password', '/verify-email', '/unsubscribe', '*',
+test('engagement rises with interest but is capped at 25', () => {
+  const a = scoreListing({ ...full(), stats: { views: 10, favorites: 1, enquiries: 1 } }, { now: NOW });
+  const b = scoreListing({ ...full(), stats: { views: 1e6, favorites: 1e6, enquiries: 1e6 } }, { now: NOW });
+  assert.ok(a.parts.engagement > 0 && a.parts.engagement < b.parts.engagement);
+  assert.ok(b.parts.engagement <= 25);
+});
+
+test('verified seller and low risk add trust', () => {
+  const v = scoreListing(full(), { sellerVerified: true, now: NOW });
+  assert.equal(v.parts.trust, 20);
+  assert.equal(scoreListing(full(), { now: NOW }).parts.trust, 8);
+  assert.equal(scoreListing({ ...full(), flags: { riskScore: 100 } }, { now: NOW }).parts.trust, 0);
+});
+
+test('featured adds 10, high risk subtracts 20, clamped 0..100', () => {
+  const f = scoreListing({ ...full(), featured: true }, { sellerVerified: true, now: NOW });
+  assert.ok(f.score <= 100);
+  const h = scoreListing({ publishedAt: daysAgo(400), flags: { riskLevel: 'high', riskScore: 100 } }, { now: NOW });
+  assert.equal(h.score, 0);
+  assert.equal(h.parts.riskPenalty, 20);
+});
+
+test('recomputeRanks scores batch, looks up verified sellers once', async () => {
+  const rows = [
+    { _id: 1, seller: 's1', ...full() },
+    { _id: 2, seller: 's2', publishedAt: NOW },
   ];
-  for (const p of PUBLIC) {
-    const r = routes.find((x) => x.path === p);
-    assert.ok(r, `${p} is missing from the route table`);
-    assert.equal(r.guard, null, `${p} should be public but is wrapped in ${r.guard}`);
-  }
-  assert.equal(guardOf('/seller'), 'RequireSeller');
+  let userQueries = 0;
+  let ops;
+  const Vehicle = {
+    find: () => ({ sort: () => ({ limit: () => ({ select: () => ({ lean: async () => rows }) }) }) }),
+    bulkWrite: async (o) => { ops = o; return { modifiedCount: o.length }; },
+  };
+  const User = { find: () => { userQueries++; return { select: () => ({ lean: async () => [{ _id: 's1' }] }) }; } };
+  const out = await recomputeRanks({ Vehicle, User, now: NOW });
+  assert.deepEqual(out, { examined: 2, updated: 2 });
+  assert.equal(userQueries, 1);
+  assert.ok(ops[0].updateOne.update.$set.rankScore > ops[1].updateOne.update.$set.rankScore);
+  assert.equal(ops[0].updateOne.update.$set.rankUpdatedAt, NOW);
 });
 
-test('every page App.jsx loads exists as a file', () => {
-  const files = [...source.matchAll(/import\('\.\/pages\/(\w+)'\)/g)].map((m) => m[1]);
-  assert.ok(files.length > 60);
-  for (const f of files) assert.ok(existsSync(path.join(root, 'src', 'pages', `${f}.jsx`)), `pages/${f}.jsx is missing`);
+test('recomputeRanks with nothing published does nothing', async () => {
+  const Vehicle = { find: () => ({ sort: () => ({ limit: () => ({ select: () => ({ lean: async () => [] }) }) }) }) };
+  assert.deepEqual(await recomputeRanks({ Vehicle, User: {}, now: NOW }), { examined: 0, updated: 0 });
 });
 
 // =============================================================
-// END OF FILE: frontend/tests/routes.test.js
+// END OF FILE: backend/tests/ranking.test.js
 // PROJECT: Rotavo Motors
 // =============================================================

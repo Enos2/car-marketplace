@@ -11,6 +11,8 @@
 //               outcome yet (only when the Viewing model is passed in)
 //   staleReserved     cars reserved for more than 14 days (a reserved car never
 //               expires, so it could stay hidden from search forever)
+//   unrepliedReviews  published reviews from the last 30 days the seller has not
+//               answered (only when the Review model is passed in)
 //   attention   the ordered "needs your attention" list
 //               (services/sellerSummaryRules.js)
 //   week        what happened in the last 7 days: new enquiries, new
@@ -31,10 +33,10 @@ const { startInstant } = require('./viewingReminders');
 const DAY = 86400000;
 
 /**
- * @param {{ Vehicle: object, Inquiry: object, Offer: object, Payment: object, Viewing?: object,
+ * @param {{ Vehicle: object, Inquiry: object, Offer: object, Payment: object, Viewing?: object, Review?: object,
  *           sellerId: any, now?: Date, offsetMinutes?: number }} p
  */
-async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, sellerId, now = new Date(), offsetMinutes = 180 }) {
+async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, Review, sellerId, now = new Date(), offsetMinutes = 180 }) {
   const weekAgo = new Date(now.getTime() - 7 * DAY);
   const monthAgo = new Date(now.getTime() - 30 * DAY);
   const in7 = new Date(now.getTime() + 7 * DAY);
@@ -76,6 +78,11 @@ async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, sellerI
     }).length;
   }
 
+  // Reviews from the last 30 days that still have no reply from the seller.
+  const unrepliedReviews = Review
+    ? await Review.countDocuments({ seller: sellerId, status: 'published', repliedAt: null, createdAt: { $gte: monthAgo } })
+    : 0;
+
   let last30 = 0;
   let total = 0;
   for (const p of paidRows || []) {
@@ -87,7 +94,7 @@ async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, sellerI
   const first = Array.isArray(soonest) && soonest[0] ? soonest[0].promotedUntil : null;
   return {
     attention: rules.buildAttention({
-      refundsDue, pendingOffers, dueFollowUps, newEnquiries, viewingsToRecord, staleReserved, expiringListings, rejectedListings, draftListings, endingPromotions,
+      refundsDue, pendingOffers, dueFollowUps, newEnquiries, viewingsToRecord, staleReserved, unrepliedReviews, expiringListings, rejectedListings, draftListings, endingPromotions,
     }),
     week: { enquiries: enquiriesWeek, offers: offersWeek, sold: soldWeek },
     promotions: {

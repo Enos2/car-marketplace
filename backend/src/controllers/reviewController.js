@@ -10,7 +10,8 @@
 //     POST   /api/reviews/seller/:sellerId   write a review (signed in)
 //     PATCH  /api/reviews/:id                edit my review
 //     DELETE /api/reviews/:id                delete my review
-//     POST   /api/reviews/:id/reply          seller's one public reply
+//     POST   /api/reviews/:id/reply          seller's one public reply (the buyer is
+//                                    told about the first reply)
 //     GET    /api/admin/reviews              admin: list for moderation
 //     PATCH  /api/admin/reviews/:id          admin: remove | restore
 //
@@ -143,9 +144,19 @@ const deleteReview = asyncHandler(async (req, res) => {
 const replyToReview = asyncHandler(async (req, res) => {
   const review = await Review.findOne({ _id: req.params.id, seller: req.userId, status: 'published' });
   if (!review) throw ApiError.notFound('Review not found');
+  const firstReply = !review.repliedAt;
   review.sellerReply = svc.cleanReply(req.body.reply);
   review.repliedAt = new Date();
   await review.save();
+  // Tell the buyer about the FIRST reply only, so editing a reply can never spam them.
+  if (firstReply && review.buyer) {
+    notify(review.buyer, {
+      type: 'system',
+      title: 'The seller replied to your review',
+      body: 'A seller you rated has answered your review. You can read it on their page.',
+      link: `/sellers/${review.seller}`,
+    }).catch(() => {});
+  }
   res.json({ data: { id: review._id, sellerReply: review.sellerReply, repliedAt: review.repliedAt } });
 });
 

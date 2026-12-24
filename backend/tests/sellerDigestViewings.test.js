@@ -66,7 +66,7 @@ test('without a Viewing model the digest behaves as before', async () => {
 
 test('the cron passes the model and the time zone offset', () => {
   const c = fs.readFileSync(path.join(__dirname, '..', 'src/jobs/sellerDigestCron.js'), 'utf8');
-  assert.match(c, /Payment, Viewing,\s+offsetMinutes: env\.VIEWING_TZ_OFFSET_MINUTES/);
+  assert.match(c, /Payment, Viewing(, Review)?,\s+offsetMinutes: env\.VIEWING_TZ_OFFSET_MINUTES/);
 });
 
 // =============================================================
