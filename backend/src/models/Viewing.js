@@ -206,6 +206,9 @@ const viewingSchema = new Schema(
     reminderSentAt: { type: Date, default: null },
     // Set once when the seller was asked to record how the visit went (services/viewingOutcome.js).
     outcomeNudgedAt: { type: Date, default: null },
+    // When the seller recorded the viewing as completed, and when the buyer was asked to rate the seller (services/reviewInvites.js).
+    outcomeRecordedAt: { type: Date, default: null },
+    reviewNudgedAt: { type: Date, default: null },
 
     // ----- Internal admin note --------------------------------
     adminNote: { type: String, trim: true, default: '', maxlength: 2000 },

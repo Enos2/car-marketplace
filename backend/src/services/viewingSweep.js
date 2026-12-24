@@ -5,7 +5,8 @@
 // Purpose:
 //   Scheduled sweep of receipt review status (§A.6 rules 3–6), and the
 //   "viewing tomorrow" reminders (services/viewingReminders.js), and the
-//   "how did the viewing go?" nudge to sellers (services/viewingOutcome.js).
+//   "how did the viewing go?" nudge to sellers (services/viewingOutcome.js), and the
+//   "rate your seller" reminder to buyers (services/reviewInvites.js).
 //   Idempotent; safe to re-run.
 // =============================================================
 
@@ -16,6 +17,8 @@ const viewingStateMachine = require('./viewingStateMachine');
 const env = require('../config/env');
 const { sendReminders } = require('./viewingReminders');
 const { sendOutcomeNudges } = require('./viewingOutcome');
+const { sendReviewInvites } = require('./reviewInvites');
+const Review = require('../models/Review');
 const { notify } = require('./notificationService');
 
 async function sweepAll({ now = new Date(), windowHours = env.VIEWING_REVIEW_WINDOW_HOURS } = {}) {
@@ -25,6 +28,7 @@ async function sweepAll({ now = new Date(), windowHours = env.VIEWING_REVIEW_WIN
     rescheduled: { examined: 0, changed: 0 },
     reminders: { examined: 0, sent: 0, skipped: 0, failed: 0 },
     outcomeNudges: { examined: 0, sent: 0, skipped: 0, failed: 0 },
+    reviewInvites: { examined: 0, sent: 0, skipped: 0, failed: 0 },
   };
 
   // ---- Pending → Postponed -----------------------------------
@@ -83,6 +87,9 @@ async function sweepAll({ now = new Date(), windowHours = env.VIEWING_REVIEW_WIN
 
   // ---- "How did the viewing go?" nudges to sellers ------------
   results.outcomeNudges = await sendOutcomeNudges({ Viewing, notify, now, offsetMinutes: env.VIEWING_TZ_OFFSET_MINUTES });
+
+  // ---- "Rate your seller" reminders to buyers ------------------
+  results.reviewInvites = await sendReviewInvites({ Viewing, Review, notify, now });
 
   return results;
 }

@@ -15,8 +15,9 @@
 //   The bookings a seller gets back never include the administrators'
 //   internal note or internal slot keys (services/viewingView.js).
 //   After the visit the seller records "completed" or "no-show"
-//   (services/viewingOutcome.js); the change is one conditional update, and
-//   a completed visit sends the buyer a thank-you with the hint to rate.
+//   (services/viewingOutcome.js); the change is one conditional update that also
+//   stores when it happened, and a completed visit sends the buyer a thank-you
+//   with the hint to rate (a reminder follows 3 days later, services/reviewInvites.js).
 // =============================================================
 
 'use strict';
@@ -147,7 +148,7 @@ const recordOutcome = asyncHandler(async (req, res) => {
   // One conditional update: the viewing must still be in the status we checked.
   const r = await Viewing.updateOne(
     { _id: viewing._id, seller: req.userId, bookingStatus: viewing.bookingStatus },
-    { $set: { bookingStatus: outcome } }
+    { $set: { bookingStatus: outcome, outcomeRecordedAt: new Date() } }
   );
   if (!r || !r.modifiedCount) {
     throw ApiError.conflict('This viewing changed. Refresh and try again.').withCode('NOT_RECORDABLE');

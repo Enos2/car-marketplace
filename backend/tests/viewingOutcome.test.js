@@ -80,7 +80,8 @@ test('controller: seller records an outcome with a guarded update', async () => 
     assert.deepEqual(out.body.data.bookingStatus, 'completed');
     assert.equal(calls[0].f.bookingStatus, 'confirmed');
     assert.equal(calls[0].f.seller, 'S1');
-    assert.deepEqual(calls[0].u, { $set: { bookingStatus: 'completed' } });
+    assert.equal(calls[0].u.$set.bookingStatus, 'completed');
+    assert.ok(calls[0].u.$set.outcomeRecordedAt instanceof Date);
   });
 });
 
