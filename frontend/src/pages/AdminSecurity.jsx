@@ -6,9 +6,9 @@
 // Purpose:
 //   Admin security overview at /admin/security. Shows plain warnings
 //   first (administrators without two-factor, many failed sign-ins,
-//   reused session tokens), then the numbers: failed sign-ins and
+//   reused session tokens, refused email-address changes), then the numbers: failed sign-ins and
 //   lockouts in the last 24 hours and 7 days, failed two-factor codes,
-//   accounts locked now, and the addresses with the most failed
+//   accounts locked now, email-address changes, and the addresses with the most failed
 //   sign-ins today. Read-only; emails are never shown.
 //   Uses GET /api/admin/security.
 // =============================================================
@@ -81,6 +81,8 @@ export default function AdminSecurity() {
             <Stat label="Accounts locked now" value={data.lockedNow} />
             <Stat label="Sessions ended for token reuse (7d)" value={data.reuseFamilies7d} hint="An old token was used again" />
             <Stat label="Admins without two-factor" value={data.adminsWithoutMfa.length} />
+            <Stat label="Email changes refused (24h)" value={data.emailChangeFailed24h || 0} hint="Wrong password" />
+            <Stat label="Email addresses changed (24h)" value={data.emailChanged24h || 0} />
           </section>
 
           <section className="mt-8">

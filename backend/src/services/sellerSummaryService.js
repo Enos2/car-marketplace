@@ -7,6 +7,10 @@
 //     { attention: [...], week: {...}, promotions: {...}, spend: {...} }
 //   The models are passed in, so it is tested with fakes (no database).
 //
+//   viewingsToRecord  confirmed viewings that already started and have no
+//               outcome yet (only when the Viewing model is passed in)
+//   staleReserved     cars reserved for more than 14 days (a reserved car never
+//               expires, so it could stay hidden from search forever)
 //   attention   the ordered "needs your attention" list
 //               (services/sellerSummaryRules.js)
 //   week        what happened in the last 7 days: new enquiries, new
@@ -22,21 +26,24 @@
 'use strict';
 
 const rules = require('./sellerSummaryRules');
+const { startInstant } = require('./viewingReminders');
 
 const DAY = 86400000;
 
 /**
- * @param {{ Vehicle: object, Inquiry: object, Offer: object, Payment: object, sellerId: any, now?: Date }} p
+ * @param {{ Vehicle: object, Inquiry: object, Offer: object, Payment: object, Viewing?: object,
+ *           sellerId: any, now?: Date, offsetMinutes?: number }} p
  */
-async function buildSummary({ Vehicle, Inquiry, Offer, Payment, sellerId, now = new Date() }) {
+async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, sellerId, now = new Date(), offsetMinutes = 180 }) {
   const weekAgo = new Date(now.getTime() - 7 * DAY);
   const monthAgo = new Date(now.getTime() - 30 * DAY);
   const in7 = new Date(now.getTime() + 7 * DAY);
   const in3 = new Date(now.getTime() + 3 * DAY);
+  const reservedBefore = new Date(now.getTime() - 14 * DAY);
 
   const [
     pendingOffers, dueFollowUps, newEnquiries, expiringListings, rejectedListings, draftListings,
-    endingPromotions, refundsDue, enquiriesWeek, offersWeek, soldWeek, running, soonest, paidRows,
+    endingPromotions, staleReserved, refundsDue, enquiriesWeek, offersWeek, soldWeek, running, soonest, paidRows,
   ] = await Promise.all([
     Offer.countDocuments({ seller: sellerId, status: 'pending', expiresAt: { $gt: now } }),
     Inquiry.countDocuments({ seller: sellerId, status: { $ne: 'closed' }, followUpAt: { $lte: now } }),
@@ -45,6 +52,7 @@ async function buildSummary({ Vehicle, Inquiry, Offer, Payment, sellerId, now = 
     Vehicle.countDocuments({ seller: sellerId, status: 'rejected' }),
     Vehicle.countDocuments({ seller: sellerId, status: 'draft' }),
     Vehicle.countDocuments({ seller: sellerId, status: 'published', promotedUntil: { $gt: now, $lte: in3 } }),
+    Vehicle.countDocuments({ seller: sellerId, status: 'reserved', reservedAt: { $lte: reservedBefore } }),
     Payment.countDocuments({ user: sellerId, status: 'paid', activation: 'not_applied', refundedAt: null }),
     Inquiry.countDocuments({ seller: sellerId, createdAt: { $gte: weekAgo } }),
     Offer.countDocuments({ seller: sellerId, createdAt: { $gte: weekAgo } }),
@@ -54,6 +62,19 @@ async function buildSummary({ Vehicle, Inquiry, Offer, Payment, sellerId, now = 
       .sort({ promotedUntil: 1 }).limit(1).select('promotedUntil').lean(),
     Payment.find({ user: sellerId, status: 'paid', refundedAt: null }).select('amountMinor paidAt').limit(1000).lean(),
   ]);
+
+  // Viewings that already started but have no outcome. The date is a day string,
+  // so the query takes today and earlier and the exact start time is checked here.
+  let viewingsToRecord = 0;
+  if (Viewing) {
+    const today = new Date(now.getTime() + offsetMinutes * 60000).toISOString().slice(0, 10);
+    const rows = await Viewing.find({ seller: sellerId, bookingStatus: { $in: ['confirmed', 'rescheduled'] }, date: { $lte: today } })
+      .select('date startTime').limit(200).lean();
+    viewingsToRecord = (rows || []).filter((v) => {
+      const start = startInstant(v, offsetMinutes);
+      return start && start.getTime() <= now.getTime();
+    }).length;
+  }
 
   let last30 = 0;
   let total = 0;
@@ -66,7 +87,7 @@ async function buildSummary({ Vehicle, Inquiry, Offer, Payment, sellerId, now = 
   const first = Array.isArray(soonest) && soonest[0] ? soonest[0].promotedUntil : null;
   return {
     attention: rules.buildAttention({
-      refundsDue, pendingOffers, dueFollowUps, newEnquiries, expiringListings, rejectedListings, draftListings, endingPromotions,
+      refundsDue, pendingOffers, dueFollowUps, newEnquiries, viewingsToRecord, staleReserved, expiringListings, rejectedListings, draftListings, endingPromotions,
     }),
     week: { enquiries: enquiriesWeek, offers: offersWeek, sold: soldWeek },
     promotions: {

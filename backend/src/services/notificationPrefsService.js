@@ -25,6 +25,7 @@ const MUTABLE_TYPES = [
   'viewing.booked',
   'viewing.cancelled',
   'viewing.reminder',
+  'viewing.followup',
   'offer.new',
   'offer.update',
 ];

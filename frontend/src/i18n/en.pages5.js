@@ -92,6 +92,8 @@ const enPages5 = {
   'ax.button': 'Download CSV',
   'ax.working': 'Preparing…',
   'ax.failed': 'Could not download. Try again later.',
+  'np.t.viewing.followup.title': "Viewing follow-ups",
+  'np.t.viewing.followup.desc': "After a visit: record how it went (sellers) or rate the seller (buyers).",
   'vo.done': 'Visit done',
   'vo.noShow': 'Buyer did not come',
   'vo.working': 'Saving…',

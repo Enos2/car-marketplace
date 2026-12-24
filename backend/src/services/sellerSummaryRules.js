@@ -10,7 +10,8 @@
 //   items { code, severity, count, text, link }, most urgent first:
 //     high    money or deadlines (a payment to refund, offers waiting,
 //             follow-ups that are due)
-//     medium  things that cost sales if ignored (new enquiries, listings
+//     medium  things that cost sales if ignored (new enquiries, viewings whose
+//             outcome is not recorded, cars reserved for over 14 days, listings
 //             about to expire, a rejected listing)
 //     low     nice to do (drafts not submitted, a promotion ending soon)
 //   Items with a zero count are left out, so a tidy seller sees an empty
@@ -27,7 +28,7 @@ function plural(n, one, many) {
 
 /**
  * @param {{ refundsDue?:number, pendingOffers?:number, dueFollowUps?:number, newEnquiries?:number,
- *           expiringListings?:number, rejectedListings?:number, draftListings?:number,
+ *           viewingsToRecord?:number, staleReserved?:number, expiringListings?:number, rejectedListings?:number, draftListings?:number,
  *           endingPromotions?:number }} c
  * @returns {Array<{code:string, severity:'high'|'medium'|'low', count:number, text:string, link:string}>}
  */
@@ -48,6 +49,13 @@ function buildAttention(c = {}) {
 
   const enq = n('newEnquiries');
   add('new_enquiries', 'medium', enq, `${plural(enq, 'new enquiry has', 'new enquiries have')} not been answered`, '/seller/inquiries');
+  const rec = n('viewingsToRecord');
+  add('record_viewings', 'medium', rec,
+    `${plural(rec, 'viewing has', 'viewings have')} passed. Record how ${rec === 1 ? 'it' : 'they'} went`, '/seller/viewings');
+  const stale = n('staleReserved');
+  add('stale_reserved', 'medium', stale,
+    `${plural(stale, 'car has', 'cars have')} been reserved for over 14 days. Mark ${stale === 1 ? 'it' : 'them'} sold or put ${stale === 1 ? 'it' : 'them'} back on sale`,
+    '/seller/listings?status=reserved');
   const exp = n('expiringListings');
   add('expiring', 'medium', exp, `${plural(exp, 'listing expires', 'listings expire')} within 7 days. Renew to keep ${exp === 1 ? 'it' : 'them'} online`, '/seller/listings?status=published');
   const rej = n('rejectedListings');

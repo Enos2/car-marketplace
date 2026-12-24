@@ -15,7 +15,8 @@
 //   The bookings a seller gets back never include the administrators'
 //   internal note or internal slot keys (services/viewingView.js).
 //   After the visit the seller records "completed" or "no-show"
-//   (services/viewingOutcome.js); the change is one conditional update.
+//   (services/viewingOutcome.js); the change is one conditional update, and
+//   a completed visit sends the buyer a thank-you with the hint to rate.
 // =============================================================
 
 'use strict';
@@ -30,7 +31,7 @@ const slots = require('../utils/slots');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 const { notify } = require('../services/notificationService');
 const { forParticipant } = require('../services/viewingView');
-const { checkOutcome } = require('../services/viewingOutcome');
+const { checkOutcome, completedMessage } = require('../services/viewingOutcome');
 
 // -------- GET /api/sellers/me/availability
 const getMyAvailability = asyncHandler(async (req, res) => {
@@ -132,7 +133,7 @@ const recordOutcome = asyncHandler(async (req, res) => {
   const { id } = req.params;
   if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid id');
 
-  const viewing = await Viewing.findById(id).select('seller bookingStatus date startTime').lean();
+  const viewing = await Viewing.findById(id).select('seller buyer bookingStatus date startTime').lean();
   if (!viewing) throw ApiError.notFound('Viewing not found');
   if (String(viewing.seller) !== String(req.userId)) throw ApiError.forbidden('Not your viewing');
 
@@ -151,6 +152,8 @@ const recordOutcome = asyncHandler(async (req, res) => {
   if (!r || !r.modifiedCount) {
     throw ApiError.conflict('This viewing changed. Refresh and try again.').withCode('NOT_RECORDABLE');
   }
+  // A completed visit: thank the buyer and point to the rating. (A no-show tells nobody.)
+  if (outcome === 'completed' && viewing.buyer) notify(viewing.buyer, completedMessage());
   res.json({ data: { _id: viewing._id, bookingStatus: outcome } });
 });
 

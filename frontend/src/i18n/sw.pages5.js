@@ -92,6 +92,8 @@ const swPages5 = {
   'ax.button': 'Pakua CSV',
   'ax.working': 'Inaandaa…',
   'ax.failed': 'Haikuweza kupakua. Jaribu tena baadaye.',
+  'np.t.viewing.followup.title': "Ufuatiliaji wa ziara",
+  'np.t.viewing.followup.desc': "Baada ya ziara: weka ilivyokwenda (wauzaji) au mkadirie muuzaji (wanunuzi).",
   'vo.done': 'Ziara imefanyika',
   'vo.noShow': 'Mnunuzi hakuja',
   'vo.working': 'Inahifadhi…',

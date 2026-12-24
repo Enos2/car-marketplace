@@ -13,6 +13,9 @@
 //     credential_stuffing   warn  one address failed 20+ times in a day, or
 //                                 100+ failures in total in a day
 //     token_reuse           warn  a stolen session token may have been replayed
+//     email_change_failures warn  5+ refused email-address changes in a day (a
+//                                 stolen session trying to take over an account)
+//     email_changes         info  10+ email addresses changed in a day (unusual)
 //     many_locked           info  5+ accounts locked right now
 // =============================================================
 
@@ -22,11 +25,13 @@ const THRESHOLDS = Object.freeze({
   ipFailuresPerDay: 20,
   totalFailuresPerDay: 100,
   lockedNow: 5,
+  emailChangeFailuresPerDay: 5,
+  emailChangesPerDay: 10,
 });
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -52,6 +57,18 @@ function buildWarnings(d) {
       code: 'token_reuse',
       message: `${d.reuseFamilies7d} session${d.reuseFamilies7d === 1 ? ' was' : 's were'} ended in the last 7 days because an old session token was used again. This can mean a stolen token.`,
     });
+  }
+  const emailFailed = Number(d.emailChangeFailed24h) || 0;
+  if (emailFailed >= THRESHOLDS.emailChangeFailuresPerDay) {
+    out.push({
+      level: 'warn',
+      code: 'email_change_failures',
+      message: `${emailFailed} email-address changes were refused in the last 24 hours because the password was wrong. Someone with access to a signed-in session may be trying to take over an account.`,
+    });
+  }
+  const emailChanged = Number(d.emailChanged24h) || 0;
+  if (emailChanged >= THRESHOLDS.emailChangesPerDay) {
+    out.push({ level: 'info', code: 'email_changes', message: `${emailChanged} email addresses were changed in the last 24 hours. That is more than usual.` });
   }
   if (d.lockedNow >= THRESHOLDS.lockedNow) {
     out.push({ level: 'info', code: 'many_locked', message: `${d.lockedNow} accounts are locked right now after repeated failed sign-ins.` });

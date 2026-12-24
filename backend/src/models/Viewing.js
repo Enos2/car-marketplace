@@ -204,6 +204,8 @@ const viewingSchema = new Schema(
     // ----- Reminder (services/viewingReminders.js) -----------
     // Set when the "your viewing is tomorrow" reminder went out; cleared on reschedule.
     reminderSentAt: { type: Date, default: null },
+    // Set once when the seller was asked to record how the visit went (services/viewingOutcome.js).
+    outcomeNudgedAt: { type: Date, default: null },
 
     // ----- Internal admin note --------------------------------
     adminNote: { type: String, trim: true, default: '', maxlength: 2000 },

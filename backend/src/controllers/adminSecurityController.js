@@ -9,7 +9,7 @@
 //   failed sign-ins and lockouts (24 hours and 7 days), failed
 //   two-factor codes, accounts locked right now, sessions ended because
 //   an old token was reused, active administrators without two-factor
-//   (names only) and the five addresses with the most failed sign-ins
+//   (names only), refused and completed email-address changes (24 hours) and the five addresses with the most failed sign-ins
 //   today. Plain warnings come from services/securityOverview.js.
 //   Read-only: it changes nothing. Emails and passwords are never shown.
 // =============================================================
@@ -29,11 +29,13 @@ async function gather(now = new Date()) {
   const d7 = new Date(now.getTime() - 7 * 24 * HOUR);
   const count = (action, since) => AuditLog.countDocuments({ action, createdAt: { $gte: since } });
 
-  const [failed24h, failed7d, locked24h, mfaFailed24h, lockedNow, reuseFamilies, admins, ipRows] = await Promise.all([
+  const [failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, lockedNow, reuseFamilies, admins, ipRows] = await Promise.all([
     count('auth.login.failed', d1),
     count('auth.login.failed', d7),
     count('auth.login.locked', d1),
     count('auth.mfa.failed', d1),
+    count('auth.email.change.failed', d1),
+    count('auth.email.changed', d1),
     User.countDocuments({ lockedUntil: { $gt: now } }),
     RefreshToken.distinct('family', { revokedReason: 'reuse-detected', revokedAt: { $gte: d7 } }),
     User.find({ role: 'admin', status: 'active', 'mfa.enabled': { $ne: true } }).select('name').limit(20).lean(),
@@ -46,7 +48,7 @@ async function gather(now = new Date()) {
   ]);
 
   const data = {
-    failed24h, failed7d, locked24h, mfaFailed24h, lockedNow,
+    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, lockedNow,
     reuseFamilies7d: Array.isArray(reuseFamilies) ? reuseFamilies.length : 0,
     adminsWithoutMfa: admins.map((a) => ({ _id: a._id, name: a.name })),
     topIps: rules.cleanTopIps(ipRows),
