@@ -17,6 +17,7 @@
 //                                 stolen session trying to take over an account)
 //     email_changes         info  10+ email addresses changed in a day (unusual)
 //     reports_waiting       info  1+ user reports still open after 48 hours (warn at 5+)
+//     listings_waiting      info  1+ listings waiting for approval for over 24 hours (warn at 10+)
 //     scam_messages         warn  10+ chat messages flagged as possible advance-payment
 //                                 scams in a day (a scam campaign may be running)
 //     many_locked           info  5+ accounts locked right now
@@ -32,11 +33,12 @@ const THRESHOLDS = Object.freeze({
   emailChangesPerDay: 10,
   scamMessagesPerDay: 10,
   reportsWaitingWarn: 5,
+  listingsWaitingWarn: 10,
 });
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -89,6 +91,14 @@ function buildWarnings(d) {
       level: waiting >= THRESHOLDS.reportsWaitingWarn ? 'warn' : 'info',
       code: 'reports_waiting',
       message: `${waiting} report${waiting === 1 ? ' has' : 's have'} been open for more than 48 hours. Reporters are waiting for a decision.`,
+    });
+  }
+  const pending = Number(d.listingsWaiting) || 0;
+  if (pending > 0) {
+    out.push({
+      level: pending >= THRESHOLDS.listingsWaitingWarn ? 'warn' : 'info',
+      code: 'listings_waiting',
+      message: `${pending} listing${pending === 1 ? ' has' : 's have'} been waiting for approval for more than 24 hours. Sellers are waiting to go live.`,
     });
   }
   if (d.lockedNow >= THRESHOLDS.lockedNow) {

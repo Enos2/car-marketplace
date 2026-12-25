@@ -73,7 +73,7 @@ test('without the Report model the number is zero and no warning appears', () =>
 
 test('the route handler passes the Report model', () => {
   const c = fs.readFileSync(path.join(__dirname, '..', 'src/controllers/adminSecurityController.js'), 'utf8');
-  assert.match(c, /gather\(new Date\(\), \{ Report \}\)/);
+  assert.match(c, /gather\(new Date\(\), \{ Report(, Vehicle)? \}\)/);
 });
 
 // =============================================================
