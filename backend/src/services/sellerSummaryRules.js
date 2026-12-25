@@ -10,11 +10,11 @@
 //   items { code, severity, count, text, link }, most urgent first:
 //     high    money or deadlines (a payment to refund, offers waiting,
 //             follow-ups that are due)
-//     medium  things that cost sales if ignored (new enquiries, viewings whose
-//             outcome is not recorded, cars reserved for over 14 days, listings
-//             about to expire, a rejected listing)
-//     low     nice to do (reviews without a reply, drafts not submitted, a
-//             promotion ending soon)
+//     medium  things that cost sales if ignored (new enquiries, buyer messages left
+//             unread for over a day, viewings whose outcome is not recorded, cars
+//             reserved for over 14 days, listings about to expire, a rejected listing)
+//     low     nice to do (reviews without a reply, listings nobody looks at, drafts
+//             not submitted, a promotion ending soon)
 //   Items with a zero count are left out, so a tidy seller sees an empty
 //   list. Text is plain language and uses the right singular or plural.
 // =============================================================
@@ -29,7 +29,7 @@ function plural(n, one, many) {
 
 /**
  * @param {{ refundsDue?:number, pendingOffers?:number, dueFollowUps?:number, newEnquiries?:number,
- *           viewingsToRecord?:number, staleReserved?:number, unrepliedReviews?:number, expiringListings?:number, rejectedListings?:number, draftListings?:number,
+ *           unreadMessages?:number, viewingsToRecord?:number, staleReserved?:number, unrepliedReviews?:number, quietListings?:number, expiringListings?:number, rejectedListings?:number, draftListings?:number,
  *           endingPromotions?:number }} c
  * @returns {Array<{code:string, severity:'high'|'medium'|'low', count:number, text:string, link:string}>}
  */
@@ -50,6 +50,9 @@ function buildAttention(c = {}) {
 
   const enq = n('newEnquiries');
   add('new_enquiries', 'medium', enq, `${plural(enq, 'new enquiry has', 'new enquiries have')} not been answered`, '/seller/inquiries');
+  const unread = n('unreadMessages');
+  add('unread_messages', 'medium', unread,
+    `${plural(unread, 'conversation has', 'conversations have')} buyer messages you have not read for over a day`, '/seller/inquiries');
   const rec = n('viewingsToRecord');
   add('record_viewings', 'medium', rec,
     `${plural(rec, 'viewing has', 'viewings have')} passed. Record how ${rec === 1 ? 'it' : 'they'} went`, '/seller/viewings');
@@ -65,6 +68,10 @@ function buildAttention(c = {}) {
   const reviews = n('unrepliedReviews');
   add('unreplied_reviews', 'low', reviews,
     `${plural(reviews, 'review is', 'reviews are')} waiting for your reply`, '/seller/reviews');
+  const quiet = n('quietListings');
+  add('quiet_listings', 'low', quiet,
+    `${plural(quiet, 'listing has', 'listings have')} had almost no views in a week. Check ${quiet === 1 ? 'its' : 'their'} photos and price`,
+    '/seller/listings?status=published');
   const drafts = n('draftListings');
   add('drafts', 'low', drafts, `${plural(drafts, 'draft is', 'drafts are')} not submitted yet`, '/seller/listings?status=draft');
   const promo = n('endingPromotions');

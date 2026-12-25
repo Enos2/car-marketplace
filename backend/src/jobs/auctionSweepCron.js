@@ -11,6 +11,8 @@
 //        an auction is still closed exactly once and notified once.
 //     2. Cancels auctions that were never approved and whose end time
 //        has already passed.
+//     3. Once per auction, tells everyone who bid that it ends within the hour
+//        (services/auctionEndingNotices.js).
 //   The winner and the seller receive in-app notifications.
 // =============================================================
 
@@ -18,8 +20,10 @@
 
 const cron = require('node-cron');
 const Auction = require('../models/Auction');
+const Bid = require('../models/Bid');
 const logger = require('../utils/logger');
 const { notify } = require('../services/notificationService');
+const { sendEndingSoonNotices } = require('../services/auctionEndingNotices');
 
 let task = null;
 let running = false;
@@ -98,6 +102,10 @@ async function sweep() {
   const now = new Date();
   const closed = await closeDueAuctions(now);
   const expired = await expireUnapproved(now);
+  // A failure here must never stop auctions from closing, so it is caught.
+  await sendEndingSoonNotices({ Auction, Bid, notify, now }).catch((err) => {
+    logger.error('Auction ending notices failed', { message: err.message });
+  });
   return closed + expired;
 }
 

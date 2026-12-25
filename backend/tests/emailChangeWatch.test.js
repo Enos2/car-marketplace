@@ -20,6 +20,7 @@ const { buildWarnings, THRESHOLDS } = require('../src/services/securityOverview'
 const AuditLog = require('../src/models/AuditLog');
 const User = require('../src/models/User');
 const RefreshToken = require('../src/models/RefreshToken');
+const Message = require('../src/models/Message');
 const { _internal } = require('../src/controllers/adminSecurityController');
 
 const base = { failed24h: 0, locked24h: 0, mfaFailed24h: 0, failed7d: 0, lockedNow: 0, reuseFamilies7d: 0, adminsWithoutMfa: [], topIps: [] };
@@ -56,11 +57,13 @@ test('the overview counts both audit actions for the last 24 hours and shows no 
   const origUserCount = User.countDocuments;
   const origUserFind = User.find;
   const origDistinct = RefreshToken.distinct;
+  const origMessageCount = Message.countDocuments;
   AuditLog.countDocuments = async (f) => { asked.push(f); return f.action === 'auth.email.change.failed' ? 6 : f.action === 'auth.email.changed' ? 2 : 0; };
   AuditLog.aggregate = async () => [];
   User.countDocuments = async () => 0;
   User.find = () => ({ select() { return this; }, limit() { return this; }, lean: async () => [] });
   RefreshToken.distinct = async () => [];
+  Message.countDocuments = async () => 0;
   try {
     const out = await _internal.gather(new Date('2026-12-24T07:00:00Z'));
     assert.equal(out.emailChangeFailed24h, 6);
@@ -75,6 +78,7 @@ test('the overview counts both audit actions for the last 24 hours and shows no 
     User.countDocuments = origUserCount;
     User.find = origUserFind;
     RefreshToken.distinct = origDistinct;
+    Message.countDocuments = origMessageCount;
   }
 });
 

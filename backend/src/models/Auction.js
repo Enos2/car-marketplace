@@ -75,6 +75,9 @@ const auctionSchema = new Schema(
     // Anti-sniping: how many times the end time was extended by late bids.
     extensionCount: { type: Number, default: 0, min: 0 },
 
+    // Set once when the bidders were told the auction ends within the hour (services/auctionEndingNotices.js).
+    endingSoonNotifiedAt: { type: Date, default: null },
+
     // Winner after end
     winner: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     settledAt: { type: Date, default: null },

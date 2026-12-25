@@ -9,8 +9,10 @@
 //   failed sign-ins and lockouts (24 hours and 7 days), failed
 //   two-factor codes, accounts locked right now, sessions ended because
 //   an old token was reused, active administrators without two-factor
-//   (names only), refused and completed email-address changes (24 hours) and the five addresses with the most failed sign-ins
-//   today. Plain warnings come from services/securityOverview.js.
+//   (names only), refused and completed email-address changes (24 hours), chat messages
+//   flagged as possible scams (24 hours; a number only, never the text), reports still
+//   open after 48 hours (a number only) and the five addresses with the most failed
+//   sign-ins today. Plain warnings come from services/securityOverview.js.
 //   Read-only: it changes nothing. Emails and passwords are never shown.
 // =============================================================
 
@@ -19,23 +21,31 @@
 const AuditLog = require('../models/AuditLog');
 const RefreshToken = require('../models/RefreshToken');
 const User = require('../models/User');
+const Message = require('../models/Message');
+const Report = require('../models/Report');
 const rules = require('../services/securityOverview');
 const asyncHandler = require('../utils/asyncHandler');
 
 const HOUR = 3600000;
 
-async function gather(now = new Date()) {
+/**
+ * @param {Date} [now]
+ * @param {{ Report?: object }} [extra] optional extra models; without Report the "reports waiting" number is left out
+ */
+async function gather(now = new Date(), { Report } = {}) {
   const d1 = new Date(now.getTime() - 24 * HOUR);
   const d7 = new Date(now.getTime() - 7 * 24 * HOUR);
+  const h48 = new Date(now.getTime() - 48 * HOUR);
   const count = (action, since) => AuditLog.countDocuments({ action, createdAt: { $gte: since } });
 
-  const [failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, lockedNow, reuseFamilies, admins, ipRows] = await Promise.all([
+  const [failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, lockedNow, reuseFamilies, admins, ipRows] = await Promise.all([
     count('auth.login.failed', d1),
     count('auth.login.failed', d7),
     count('auth.login.locked', d1),
     count('auth.mfa.failed', d1),
     count('auth.email.change.failed', d1),
     count('auth.email.changed', d1),
+    Message.countDocuments({ flaggedScam: true, createdAt: { $gte: d1 } }),
     User.countDocuments({ lockedUntil: { $gt: now } }),
     RefreshToken.distinct('family', { revokedReason: 'reuse-detected', revokedAt: { $gte: d7 } }),
     User.find({ role: 'admin', status: 'active', 'mfa.enabled': { $ne: true } }).select('name').limit(20).lean(),
@@ -47,8 +57,10 @@ async function gather(now = new Date()) {
     ]),
   ]);
 
+  const reportsWaiting = Report ? await Report.countDocuments({ status: 'open', createdAt: { $lte: h48 } }) : 0;
+
   const data = {
-    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, lockedNow,
+    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, lockedNow,
     reuseFamilies7d: Array.isArray(reuseFamilies) ? reuseFamilies.length : 0,
     adminsWithoutMfa: admins.map((a) => ({ _id: a._id, name: a.name })),
     topIps: rules.cleanTopIps(ipRows),
@@ -57,7 +69,7 @@ async function gather(now = new Date()) {
 }
 
 const getSecurityOverview = asyncHandler(async (req, res) => {
-  res.json({ data: await gather() });
+  res.json({ data: await gather(new Date(), { Report }) });
 });
 
 module.exports = { getSecurityOverview, _internal: { gather } };

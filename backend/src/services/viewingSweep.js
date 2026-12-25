@@ -6,7 +6,8 @@
 //   Scheduled sweep of receipt review status (§A.6 rules 3–6), and the
 //   "viewing tomorrow" reminders (services/viewingReminders.js), and the
 //   "how did the viewing go?" nudge to sellers (services/viewingOutcome.js), and the
-//   "rate your seller" reminder to buyers (services/reviewInvites.js).
+//   "rate your seller" reminder to buyers (services/reviewInvites.js), and the
+//   "a car you saved was reserved / sold" notice to buyers (services/savedCarNotices.js).
 //   Idempotent; safe to re-run.
 // =============================================================
 
@@ -18,6 +19,9 @@ const env = require('../config/env');
 const { sendReminders } = require('./viewingReminders');
 const { sendOutcomeNudges } = require('./viewingOutcome');
 const { sendReviewInvites } = require('./reviewInvites');
+const { sendSavedCarNotices } = require('./savedCarNotices');
+const Favorite = require('../models/Favorite');
+const Vehicle = require('../models/Vehicle');
 const Review = require('../models/Review');
 const { notify } = require('./notificationService');
 
@@ -29,6 +33,7 @@ async function sweepAll({ now = new Date(), windowHours = env.VIEWING_REVIEW_WIN
     reminders: { examined: 0, sent: 0, skipped: 0, failed: 0 },
     outcomeNudges: { examined: 0, sent: 0, skipped: 0, failed: 0 },
     reviewInvites: { examined: 0, sent: 0, skipped: 0, failed: 0 },
+    savedCarNotices: { examined: 0, sent: 0, skipped: 0, failed: 0 },
   };
 
   // ---- Pending → Postponed -----------------------------------
@@ -90,6 +95,9 @@ async function sweepAll({ now = new Date(), windowHours = env.VIEWING_REVIEW_WIN
 
   // ---- "Rate your seller" reminders to buyers ------------------
   results.reviewInvites = await sendReviewInvites({ Viewing, Review, notify, now });
+
+  // ---- "A car you saved was reserved / sold" to buyers ---------
+  results.savedCarNotices = await sendSavedCarNotices({ Vehicle, Favorite, notify, now });
 
   return results;
 }

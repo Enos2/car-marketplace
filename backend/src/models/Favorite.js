@@ -36,6 +36,9 @@ const favoriteSchema = new Schema(
     targetAmount: { type: Number, default: 0, min: 0 },
     targetCurrency: { type: String, enum: ['KES', 'USD'], default: 'KES' },
     targetNotifiedAt: { type: Date, default: null },
+    // Set once when the buyer was told the saved car got reserved / sold (services/savedCarNotices.js).
+    reservedNotifiedAt: { type: Date, default: null },
+    soldNotifiedAt: { type: Date, default: null },
   },
   {
     timestamps: true,

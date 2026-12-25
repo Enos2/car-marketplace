@@ -31,6 +31,7 @@ const Vehicle = require('../src/models/Vehicle');
 const Favorite = require('../src/models/Favorite');
 const Inquiry = require('../src/models/Inquiry');
 const Offer = require('../src/models/Offer');
+const Message = require('../src/models/Message');
 const app = require('../src/app');
 
 const CHROME_WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
@@ -118,8 +119,9 @@ test('gather uses the right windows and never returns emails', async () => {
   const now = new Date('2026-12-04T10:00:00Z');
   const counts = [];
   const orig = {
-    cd: AuditLog.countDocuments, agg: AuditLog.aggregate, dist: RefreshToken.distinct, ucd: User.countDocuments, uf: User.find,
+    cd: AuditLog.countDocuments, agg: AuditLog.aggregate, dist: RefreshToken.distinct, ucd: User.countDocuments, uf: User.find, mc: Message.countDocuments,
   };
+  Message.countDocuments = async () => 0;
   AuditLog.countDocuments = async (f) => { counts.push(f); return f.action === 'auth.login.failed' ? 7 : 1; };
   AuditLog.aggregate = async () => [{ _id: '41.90.1.1', count: 4 }];
   RefreshToken.distinct = async (field, f) => { assert.equal(field, 'family'); assert.equal(f.revokedReason, 'reuse-detected'); return ['f1', 'f2']; };
@@ -137,7 +139,7 @@ test('gather uses the right windows and never returns emails', async () => {
     const since = counts.map((c) => c.createdAt.$gte.getTime());
     assert.ok(since.includes(now.getTime() - 24 * 3600000) && since.includes(now.getTime() - 7 * 24 * 3600000));
   } finally {
-    AuditLog.countDocuments = orig.cd; AuditLog.aggregate = orig.agg; RefreshToken.distinct = orig.dist; User.countDocuments = orig.ucd; User.find = orig.uf;
+    AuditLog.countDocuments = orig.cd; AuditLog.aggregate = orig.agg; RefreshToken.distinct = orig.dist; User.countDocuments = orig.ucd; User.find = orig.uf; Message.countDocuments = orig.mc;
   }
 });
 

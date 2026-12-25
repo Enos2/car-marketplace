@@ -70,8 +70,8 @@ test('service: without a Review model nothing changes', async () => {
 });
 
 test('controllers and the digest pass the Review model', () => {
-  assert.match(read('src/controllers/sellerSummaryController.js'), /Payment, Viewing, Review, sellerId: req\.userId/);
-  assert.match(read('src/services/sellerDigest.js'), /Payment, Viewing, Review, sellerId: s\._id/);
+  assert.match(read('src/controllers/sellerSummaryController.js'), /Payment, Viewing, Review(, Message)?, sellerId: req\.userId/);
+  assert.match(read('src/services/sellerDigest.js'), /Payment, Viewing, Review(, Message)?, sellerId: s\._id/);
   assert.match(read('src/jobs/sellerDigestCron.js'), /Payment, Viewing, Review,/);
 });
 
