@@ -100,6 +100,8 @@ const enPages5 = {
   'np.t.review.reply.desc': "When a seller answers a review you wrote.",
   'np.t.auction.ending.title': "Auctions ending soon",
   'np.t.auction.ending.desc': "A reminder within the last hour of an auction you bid on.",
+  'np.t.auction.bid.title': "Bids on your auctions",
+  'np.t.auction.bid.desc': "When your auction gets its first bid and when its reserve price is met.",
   'vo.done': 'Visit done',
   'vo.noShow': 'Buyer did not come',
   'vo.working': 'Saving…',

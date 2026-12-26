@@ -22,6 +22,7 @@ const MUTABLE_TYPES = [
   'alert.savedCar',
   'review.reply',
   'auction.ending',
+  'auction.bid',
   'listing.expiring',
   'listing.sold',
   'auction.outbid',

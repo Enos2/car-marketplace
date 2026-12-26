@@ -20,6 +20,9 @@
 //     listings_waiting      info  1+ listings waiting for approval for over 24 hours (warn at 10+)
 //     receipts_waiting      info  1+ viewing payment receipts waiting for review for over 24 hours (warn at 10+)
 //     verifications_waiting info  1+ seller verification requests waiting over 48 hours (warn at 5+)
+//     auctions_waiting      info  1+ auctions waiting for approval for over 24 hours (warn at 5+)
+//     payments_review       info  1+ payments held for manual review for over 24 hours (warn at 3+)
+//     auctions_unsettled    info  1+ auctions that ended with a winner over 7 days ago and are not settled (warn at 5+)
 //     refunds_waiting       warn  1+ paid promotions that could not start and are still not refunded
 //                                 after 24 hours (money owed to a seller)
 //     scam_messages         warn  10+ chat messages flagged as possible advance-payment
@@ -40,11 +43,14 @@ const THRESHOLDS = Object.freeze({
   listingsWaitingWarn: 10,
   receiptsWaitingWarn: 10,
   verificationsWaitingWarn: 5,
+  auctionsUnsettledWarn: 5,
+  auctionsWaitingWarn: 5,
+  paymentsReviewWarn: 3,
 });
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -121,6 +127,30 @@ function buildWarnings(d) {
       level: verifs >= THRESHOLDS.verificationsWaitingWarn ? 'warn' : 'info',
       code: 'verifications_waiting',
       message: `${verifs} seller verification request${verifs === 1 ? ' has' : 's have'} been waiting for more than 48 hours. Sellers are waiting for a decision.`,
+    });
+  }
+  const aWait = Number(d.auctionsWaiting) || 0;
+  if (aWait > 0) {
+    out.push({
+      level: aWait >= THRESHOLDS.auctionsWaitingWarn ? 'warn' : 'info',
+      code: 'auctions_waiting',
+      message: `${aWait} auction${aWait === 1 ? ' has' : 's have'} been waiting for approval for more than 24 hours. Sellers are waiting to open bidding.`,
+    });
+  }
+  const payRev = Number(d.paymentsReview) || 0;
+  if (payRev > 0) {
+    out.push({
+      level: payRev >= THRESHOLDS.paymentsReviewWarn ? 'warn' : 'info',
+      code: 'payments_review',
+      message: `${payRev} payment${payRev === 1 ? ' has' : 's have'} been held for manual review for more than 24 hours. Customers have paid and are waiting.`,
+    });
+  }
+  const unsettled = Number(d.auctionsUnsettled) || 0;
+  if (unsettled > 0) {
+    out.push({
+      level: unsettled >= THRESHOLDS.auctionsUnsettledWarn ? 'warn' : 'info',
+      code: 'auctions_unsettled',
+      message: `${unsettled} auction${unsettled === 1 ? ' ended' : 's ended'} with a winner more than 7 days ago and ${unsettled === 1 ? 'is' : 'are'} not settled yet. Check that the sale was completed.`,
     });
   }
   const refunds = Number(d.refundsWaiting) || 0;

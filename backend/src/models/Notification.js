@@ -43,6 +43,7 @@ const TYPES = [
   'alert.savedCar',
   'review.reply',
   'auction.ending',
+  'auction.bid',
   'verification.approved',
   'verification.rejected',
   'verification.revoked',

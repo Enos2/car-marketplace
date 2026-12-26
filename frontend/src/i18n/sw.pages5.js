@@ -100,6 +100,8 @@ const swPages5 = {
   'np.t.review.reply.desc': "Muuzaji anapojibu tathmini uliyoandika.",
   'np.t.auction.ending.title': "Minada inayokaribia kuisha",
   'np.t.auction.ending.desc': "Ukumbusho katika saa ya mwisho ya mnada ulioshiriki.",
+  'np.t.auction.bid.title': "Zabuni kwenye minada yako",
+  'np.t.auction.bid.desc': "Mnada wako unapopata zabuni ya kwanza na bei yako ya chini inapofikiwa.",
   'vo.done': 'Ziara imefanyika',
   'vo.noShow': 'Mnunuzi hakuja',
   'vo.working': 'Inahifadhi…',

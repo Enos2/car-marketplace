@@ -78,6 +78,11 @@ const auctionSchema = new Schema(
     // Set once when the bidders were told the auction ends within the hour (services/auctionEndingNotices.js).
     endingSoonNotifiedAt: { type: Date, default: null },
 
+    // Set once when the seller was told about the first bid / that the hidden reserve was met
+    // (services/auctionSellerNotices.js).
+    firstBidNotifiedAt: { type: Date, default: null },
+    reserveMetNotifiedAt: { type: Date, default: null },
+
     // Winner after end
     winner: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     settledAt: { type: Date, default: null },

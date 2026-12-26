@@ -13,6 +13,8 @@
 //        has already passed.
 //     3. Once per auction, tells everyone who bid that it ends within the hour
 //        (services/auctionEndingNotices.js).
+//     4. Once per auction, tells the seller about the first bid and when the
+//        hidden reserve price is met (services/auctionSellerNotices.js).
 //   The winner and the seller receive in-app notifications.
 // =============================================================
 
@@ -24,6 +26,7 @@ const Bid = require('../models/Bid');
 const logger = require('../utils/logger');
 const { notify } = require('../services/notificationService');
 const { sendEndingSoonNotices } = require('../services/auctionEndingNotices');
+const { sendSellerBidNotices } = require('../services/auctionSellerNotices');
 
 let task = null;
 let running = false;
@@ -105,6 +108,9 @@ async function sweep() {
   // A failure here must never stop auctions from closing, so it is caught.
   await sendEndingSoonNotices({ Auction, Bid, notify, now }).catch((err) => {
     logger.error('Auction ending notices failed', { message: err.message });
+  });
+  await sendSellerBidNotices({ Auction, notify, now }).catch((err) => {
+    logger.error('Auction seller notices failed', { message: err.message });
   });
   return closed + expired;
 }

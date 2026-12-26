@@ -41,6 +41,7 @@ type exists in the code but is missing from this table, or if the
 | `offer.update` | Buyer or seller | An offer is answered, countered or expires | Yes |
 | `auction.outbid` | Bidder | Someone bids higher | Yes |
 | `auction.ending` | Bidders | An auction ends within the hour | Yes |
+| `auction.bid` | Seller | Their auction gets its first bid, or the hidden reserve price is met | Yes |
 | `auction.won` | Winner | An auction is won | No |
 | `auction.ended` | Seller | An auction has ended | No |
 | `auction.approved` | Seller | A moderator approves an auction | No |

@@ -13,7 +13,8 @@
 //   flagged as possible scams (24 hours; a number only, never the text), reports still
 //   open after 48 hours, listings waiting for approval, viewing payment receipts waiting for
 //   review and paid promotions not refunded for over 24 hours, and seller verification
-//   requests waiting over 48 hours (numbers only)
+//   requests waiting over 48 hours, auctions won but not settled after 7 days, auctions
+//   waiting for approval and payments held for review over 24 hours (numbers only)
 //   and the five addresses with the most failed
 //   sign-ins today. Plain warnings come from services/securityOverview.js.
 //   Read-only: it changes nothing. Emails and passwords are never shown.
@@ -30,6 +31,7 @@ const Vehicle = require('../models/Vehicle');
 const Viewing = require('../models/Viewing');
 const Payment = require('../models/Payment');
 const SellerProfile = require('../models/SellerProfile');
+const Auction = require('../models/Auction');
 const rules = require('../services/securityOverview');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -37,9 +39,9 @@ const HOUR = 3600000;
 
 /**
  * @param {Date} [now]
- * @param {{ Report?: object, Vehicle?: object, Viewing?: object, Payment?: object, SellerProfile?: object }} [extra] optional extra models; without them the "waiting" numbers are left out
+ * @param {{ Report?: object, Vehicle?: object, Viewing?: object, Payment?: object, SellerProfile?: object, Auction?: object }} [extra] optional extra models; without them the "waiting" numbers are left out
  */
-async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile } = {}) {
+async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction } = {}) {
   const d1 = new Date(now.getTime() - 24 * HOUR);
   const d7 = new Date(now.getTime() - 7 * 24 * HOUR);
   const h48 = new Date(now.getTime() - 48 * HOUR);
@@ -82,8 +84,17 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
     if (ids.length) verificationsWaiting = await User.countDocuments({ _id: { $in: ids }, verificationStatus: 'pending' });
   }
 
+  // Auctions that ended with a winner more than 7 days ago and were never settled (a number only).
+  const auctionsUnsettled = Auction
+    ? await Auction.countDocuments({ status: 'ended', winner: { $ne: null }, endsAt: { $lte: new Date(now.getTime() - 7 * 24 * HOUR) } })
+    : 0;
+
+  // Auctions waiting for approval and payments held for review, both over 24 hours (numbers only).
+  const auctionsWaiting = Auction ? await Auction.countDocuments({ status: 'pending', updatedAt: { $lte: h24 } }) : 0;
+  const paymentsReview = Payment ? await Payment.countDocuments({ status: 'review', updatedAt: { $lte: h24 } }) : 0;
+
   const data = {
-    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, lockedNow,
+    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, lockedNow,
     reuseFamilies7d: Array.isArray(reuseFamilies) ? reuseFamilies.length : 0,
     adminsWithoutMfa: admins.map((a) => ({ _id: a._id, name: a.name })),
     topIps: rules.cleanTopIps(ipRows),
@@ -92,7 +103,7 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
 }
 
 const getSecurityOverview = asyncHandler(async (req, res) => {
-  res.json({ data: await gather(new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile }) });
+  res.json({ data: await gather(new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction }) });
 });
 
 module.exports = { getSecurityOverview, _internal: { gather } };

@@ -74,7 +74,7 @@ test('without the Vehicle model the number is zero and no warning appears', () =
 
 test('the route handler passes the Vehicle model', () => {
   const c = fs.readFileSync(path.join(__dirname, '..', 'src/controllers/adminSecurityController.js'), 'utf8');
-  assert.match(c, /gather\(new Date\(\), \{ Report, Vehicle(, Viewing)?(, Payment)?(, SellerProfile)? \}\)/);
+  assert.match(c, /gather\(new Date\(\), \{[^}]*\bVehicle\b[^}]*\}\)/);
 });
 
 // =============================================================

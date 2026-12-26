@@ -31,6 +31,9 @@ code but is missing here, or is listed here but no longer exists.
 | `listings_waiting` | info, warn at 10+ | Listings waiting for approval over 24 hours | Review the pending listings |
 | `receipts_waiting` | info, warn at 10+ | Viewing payment receipts waiting for review over 24 hours | Review the receipts |
 | `verifications_waiting` | info, warn at 5+ | Seller verification requests waiting over 48 hours | Decide the oldest requests |
+| `auctions_waiting` | info, warn at 5+ | Auctions waiting for approval over 24 hours | Review the pending auctions |
+| `payments_review` | info, warn at 3+ | Payments held for manual review over 24 hours | Decide the payment; customers have paid and are waiting |
+| `auctions_unsettled` | info, warn at 5+ | Auctions ended with a winner over 7 days ago and not settled | Check the sale was completed, then settle the auction |
 | `refunds_waiting` | warn | A paid promotion could not start and is not refunded after 24 hours | Refund it; money is owed to a seller |
 | `scam_messages` | warn | 10+ chat messages flagged as advance-payment scams in a day | Check the reports and the newest listings |
 | `many_locked` | info | 5+ accounts locked right now | Look for a guessing attack |
