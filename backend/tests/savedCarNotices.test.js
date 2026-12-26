@@ -1,88 +1,112 @@
 // =============================================================
-// FILE: backend/src/services/savedCarNotices.js
+// FILE: backend/tests/savedCarNotices.test.js
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Tells a buyer ONCE when a car they saved (a favourite) becomes
-//   "reserved" or "sold", so they do not find out by opening a dead listing.
-//
-//   Which cars: reserved (reservedAt) or sold (soldAt) within the last 3 days.
-//   Which buyers: those who saved the car and have not been told yet for that
-//   state (Favorite.reservedNotifiedAt / soldNotifiedAt).
-//   Each favourite is claimed with an atomic update first, so two servers can
-//   not both send; a car that is reserved and later sold gives two notices at
-//   most (one per state). If the seller puts a car back on sale, nothing is
-//   sent, and a later reservation does not repeat the notice.
-//   The text names the state only: no car details beyond the link, no seller,
-//   no price, no contact details. Called from the viewing sweep.
+//   Buyers who saved a car are told once when it becomes reserved or sold:
+//   recent changes only, claimed atomically, one notice per state, no private
+//   details, and the sweep and the Favorite model carry the wiring.
 // =============================================================
 
 'use strict';
 
-const logger = require('../utils/logger');
+require('./helpers/testEnv');
 
-const WINDOW_DAYS = 3;
-const MAX_CARS = 500;
-const MAX_FAVORITES = 2000;
-const DAY_MS = 86400000;
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { sendSavedCarNotices, messageFor } = require('../src/services/savedCarNotices');
 
-const STATES = {
-  reserved: {
-    status: 'reserved',
-    at: 'reservedAt',
-    flag: 'reservedNotifiedAt',
-    title: 'A car you saved was reserved',
-    body: 'Another buyer has reserved a car on your saved list. It may still come back on sale, so keep it saved.',
-  },
-  sold: {
-    status: 'sold',
-    at: 'soldAt',
-    flag: 'soldNotifiedAt',
-    title: 'A car you saved was sold',
-    body: 'A car on your saved list has been sold. Have a look at similar cars.',
-  },
-};
+const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+const NOW = new Date('2026-12-25T10:00:00Z');
+const DAY = 86400000;
 
-function messageFor(state, vehicleId) {
-  const s = STATES[state];
-  return { type: 'system', title: s.title, body: s.body, link: `/vehicles/${vehicleId}` };
+function fakes({ cars = { reserved: [], sold: [] }, favs = { reserved: [], sold: [] }, claimWins = true } = {}) {
+  const calls = { vehicle: [], favFind: [], claims: [] };
+  const Vehicle = {
+    find(q) {
+      calls.vehicle.push(q);
+      const rows = cars[q.status] || [];
+      const c = { select() { return c; }, limit() { return c; }, lean: async () => rows };
+      return c;
+    },
+  };
+  const Favorite = {
+    find(q) {
+      calls.favFind.push(q);
+      const state = 'reservedNotifiedAt' in q ? 'reserved' : 'sold';
+      const c = { select() { return c; }, limit() { return c; }, lean: async () => favs[state] };
+      return c;
+    },
+    async updateOne(f, u) { calls.claims.push({ f, u }); return { modifiedCount: claimWins ? 1 : 0 }; },
+  };
+  return { Vehicle, Favorite, calls };
 }
 
-/**
- * @returns {Promise<{ examined: number, sent: number, skipped: number, failed: number }>}
- */
-async function sendSavedCarNotices({ Vehicle, Favorite, notify, now = new Date() }) {
-  const out = { examined: 0, sent: 0, skipped: 0, failed: 0 };
-  const since = new Date(now.getTime() - WINDOW_DAYS * DAY_MS);
+test('looks only at cars reserved or sold in the last 3 days', async () => {
+  const w = fakes();
+  const out = await sendSavedCarNotices({ ...w, notify: async () => {}, now: NOW });
+  assert.deepEqual(out, { examined: 0, sent: 0, skipped: 0, failed: 0 });
+  const [r, s] = w.calls.vehicle;
+  assert.equal(r.status, 'reserved');
+  assert.equal(r.reservedAt.$gte.getTime(), NOW.getTime() - 3 * DAY);
+  assert.equal(r.reservedAt.$lte.getTime(), NOW.getTime());
+  assert.equal(s.status, 'sold');
+  assert.ok(s.soldAt.$gte instanceof Date);
+});
 
-  for (const state of Object.keys(STATES)) {
-    const s = STATES[state];
-    const cars = await Vehicle.find({ status: s.status, [s.at]: { $gte: since, $lte: now } })
-      .select('_id').limit(MAX_CARS).lean();
-    if (!cars || !cars.length) continue;
+test('tells each buyer once per state, claimed atomically, with a link to the car', async () => {
+  const w = fakes({
+    cars: { reserved: [{ _id: 'c1' }], sold: [{ _id: 'c2' }] },
+    favs: { reserved: [{ _id: 'f1', user: 'B1', vehicle: 'c1' }], sold: [{ _id: 'f2', user: 'B2', vehicle: 'c2' }] },
+  });
+  const sent = [];
+  const out = await sendSavedCarNotices({ ...w, notify: async (id, p) => sent.push([id, p]), now: NOW });
+  assert.deepEqual(out, { examined: 2, sent: 2, skipped: 0, failed: 0 });
+  assert.equal(sent[0][0], 'B1');
+  assert.equal(sent[0][1].title, 'A car you saved was reserved');
+  assert.equal(sent[0][1].link, '/vehicles/c1');
+  assert.equal(sent[1][1].title, 'A car you saved was sold');
+  assert.deepEqual(w.calls.favFind[0].vehicle, { $in: ['c1'] });
+  assert.equal(w.calls.favFind[0].reservedNotifiedAt, null);
+  assert.deepEqual(w.calls.claims[0].f, { _id: 'f1', reservedNotifiedAt: null });
+  assert.deepEqual(w.calls.claims[0].u, { $set: { reservedNotifiedAt: NOW } });
+  assert.deepEqual(w.calls.claims[1].u, { $set: { soldNotifiedAt: NOW } });
+});
 
-    const favs = await Favorite.find({ vehicle: { $in: cars.map((c) => c._id) }, [s.flag]: null })
-      .select('_id user vehicle').limit(MAX_FAVORITES).lean();
-    out.examined += (favs || []).length;
+test('a lost claim sends nothing; a failing notify never blocks the others', async () => {
+  const lost = [];
+  const a = fakes({ cars: { reserved: [{ _id: 'c1' }], sold: [] }, favs: { reserved: [{ _id: 'f1', user: 'B1', vehicle: 'c1' }], sold: [] }, claimWins: false });
+  const o1 = await sendSavedCarNotices({ ...a, notify: async () => lost.push(1), now: NOW });
+  assert.equal(lost.length, 0);
+  assert.equal(o1.skipped, 1);
+  const ok = [];
+  const b = fakes({
+    cars: { reserved: [{ _id: 'c1' }], sold: [] },
+    favs: { reserved: [{ _id: 'f1', user: 'B1', vehicle: 'c1' }, { _id: 'f2', user: 'B2', vehicle: 'c1' }], sold: [] },
+  });
+  const o2 = await sendSavedCarNotices({ ...b, notify: async (id) => { if (id === 'B1') throw new Error('boom'); ok.push(id); }, now: NOW });
+  assert.deepEqual(ok, ['B2']);
+  assert.deepEqual(o2, { examined: 2, sent: 1, skipped: 0, failed: 1 });
+});
 
-    for (const f of favs || []) {
-      try {
-        const claim = await Favorite.updateOne({ _id: f._id, [s.flag]: null }, { $set: { [s.flag]: now } });
-        if (!claim || !claim.modifiedCount) { out.skipped += 1; continue; }
-        await notify(f.user, messageFor(state, f.vehicle));
-        out.sent += 1;
-      } catch (err) {
-        out.failed += 1;
-        logger.warn('Saved-car notice failed for one favourite', { reason: err && err.message });
-      }
-    }
+test('the text carries no seller, price or contact details, and the type can be switched off', () => {
+  for (const s of ['reserved', 'sold']) {
+    const m = messageFor(s, 'v1');
+    assert.equal(m.type, 'alert.savedCar');
+    assert.doesNotMatch(`${m.title} ${m.body}`, /@|\d{3}|KES|\$/);
   }
-  return out;
-}
+});
 
-module.exports = { WINDOW_DAYS, STATES, messageFor, sendSavedCarNotices };
+test('wiring: Favorite fields and the sweep', () => {
+  const f = read('src/models/Favorite.js');
+  assert.match(f, /reservedNotifiedAt:\s*\{ type: Date, default: null \}/);
+  assert.match(f, /soldNotifiedAt:\s*\{ type: Date, default: null \}/);
+  assert.match(read('src/services/viewingSweep.js'), /sendSavedCarNotices\(\{ Vehicle, Favorite, notify, now \}\)/);
+});
 
 // =============================================================
-// END OF FILE: backend/src/services/savedCarNotices.js
+// END OF FILE: backend/tests/savedCarNotices.test.js
 // PROJECT: Rotavo Motors
 // =============================================================

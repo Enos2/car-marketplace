@@ -68,9 +68,9 @@ test('a lost claim sends nothing; a failing notify does not block the other bidd
   assert.deepEqual(o2, { examined: 1, sent: 1, skipped: 0, failed: 1 });
 });
 
-test('the text shows no amounts, reserve or other bidders, and long titles are cut', () => {
+test('the text shows no amounts, reserve or other bidders, long titles are cut, and the type can be switched off', () => {
   const m = endingMessage({ _id: 'a1', title: 'T'.repeat(500) });
-  assert.equal(m.type, 'system');
+  assert.equal(m.type, 'auction.ending');
   assert.ok(m.body.length < 200);
   assert.doesNotMatch(`${m.title} ${m.body}`, /KES|\$|reserve|outbid|highest/i);
 });

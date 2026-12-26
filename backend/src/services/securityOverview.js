@@ -18,6 +18,10 @@
 //     email_changes         info  10+ email addresses changed in a day (unusual)
 //     reports_waiting       info  1+ user reports still open after 48 hours (warn at 5+)
 //     listings_waiting      info  1+ listings waiting for approval for over 24 hours (warn at 10+)
+//     receipts_waiting      info  1+ viewing payment receipts waiting for review for over 24 hours (warn at 10+)
+//     verifications_waiting info  1+ seller verification requests waiting over 48 hours (warn at 5+)
+//     refunds_waiting       warn  1+ paid promotions that could not start and are still not refunded
+//                                 after 24 hours (money owed to a seller)
 //     scam_messages         warn  10+ chat messages flagged as possible advance-payment
 //                                 scams in a day (a scam campaign may be running)
 //     many_locked           info  5+ accounts locked right now
@@ -34,11 +38,13 @@ const THRESHOLDS = Object.freeze({
   scamMessagesPerDay: 10,
   reportsWaitingWarn: 5,
   listingsWaitingWarn: 10,
+  receiptsWaitingWarn: 10,
+  verificationsWaitingWarn: 5,
 });
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -99,6 +105,30 @@ function buildWarnings(d) {
       level: pending >= THRESHOLDS.listingsWaitingWarn ? 'warn' : 'info',
       code: 'listings_waiting',
       message: `${pending} listing${pending === 1 ? ' has' : 's have'} been waiting for approval for more than 24 hours. Sellers are waiting to go live.`,
+    });
+  }
+  const receipts = Number(d.receiptsWaiting) || 0;
+  if (receipts > 0) {
+    out.push({
+      level: receipts >= THRESHOLDS.receiptsWaitingWarn ? 'warn' : 'info',
+      code: 'receipts_waiting',
+      message: `${receipts} viewing payment receipt${receipts === 1 ? ' has' : 's have'} been waiting for review for more than 24 hours. Buyers are waiting for a decision.`,
+    });
+  }
+  const verifs = Number(d.verificationsWaiting) || 0;
+  if (verifs > 0) {
+    out.push({
+      level: verifs >= THRESHOLDS.verificationsWaitingWarn ? 'warn' : 'info',
+      code: 'verifications_waiting',
+      message: `${verifs} seller verification request${verifs === 1 ? ' has' : 's have'} been waiting for more than 48 hours. Sellers are waiting for a decision.`,
+    });
+  }
+  const refunds = Number(d.refundsWaiting) || 0;
+  if (refunds > 0) {
+    out.push({
+      level: 'warn',
+      code: 'refunds_waiting',
+      message: `${refunds} paid promotion${refunds === 1 ? '' : 's'} could not start and ${refunds === 1 ? 'has' : 'have'} not been refunded after 24 hours. Money is owed to ${refunds === 1 ? 'a seller' : 'sellers'}.`,
     });
   }
   if (d.lockedNow >= THRESHOLDS.lockedNow) {

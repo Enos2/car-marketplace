@@ -9,6 +9,7 @@
 //
 //   viewingsToRecord  confirmed viewings that already started and have no
 //               outcome yet (only when the Viewing model is passed in)
+//   expiringOffers    pending offers that run out within the next 24 hours (a count only)
 //   staleReserved     cars reserved for more than 14 days (a reserved car never
 //               expires, so it could stay hidden from search forever)
 //   unreadMessages    conversations (not messages) where a buyer wrote more than 24 hours ago
@@ -16,6 +17,7 @@
 //               Message model is passed in; counts only, never the text)
 //   quietListings     published listings online for over 7 days with 2 views or fewer
 //               (a hint to check photos and price; counts only)
+//   fewPhotos         published listings with fewer than 5 photos (counts only)
 //   unrepliedReviews  published reviews from the last 30 days the seller has not
 //               answered (only when the Review model is passed in)
 //   attention   the ordered "needs your attention" list
@@ -46,13 +48,15 @@ async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, Review,
   const monthAgo = new Date(now.getTime() - 30 * DAY);
   const in7 = new Date(now.getTime() + 7 * DAY);
   const in3 = new Date(now.getTime() + 3 * DAY);
+  const in24h = new Date(now.getTime() + DAY);
   const reservedBefore = new Date(now.getTime() - 14 * DAY);
 
   const [
-    pendingOffers, dueFollowUps, newEnquiries, expiringListings, rejectedListings, draftListings,
-    endingPromotions, staleReserved, quietListings, refundsDue, enquiriesWeek, offersWeek, soldWeek, running, soonest, paidRows,
+    pendingOffers, expiringOffers, dueFollowUps, newEnquiries, expiringListings, rejectedListings, draftListings,
+    endingPromotions, staleReserved, quietListings, fewPhotos, refundsDue, enquiriesWeek, offersWeek, soldWeek, running, soonest, paidRows,
   ] = await Promise.all([
     Offer.countDocuments({ seller: sellerId, status: 'pending', expiresAt: { $gt: now } }),
+    Offer.countDocuments({ seller: sellerId, status: 'pending', expiresAt: { $gt: now, $lte: in24h } }),
     Inquiry.countDocuments({ seller: sellerId, status: { $ne: 'closed' }, followUpAt: { $lte: now } }),
     Inquiry.countDocuments({ seller: sellerId, status: 'new' }),
     Vehicle.countDocuments({ seller: sellerId, status: 'published', expiresAt: { $gt: now, $lte: in7 } }),
@@ -61,6 +65,7 @@ async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, Review,
     Vehicle.countDocuments({ seller: sellerId, status: 'published', promotedUntil: { $gt: now, $lte: in3 } }),
     Vehicle.countDocuments({ seller: sellerId, status: 'reserved', reservedAt: { $lte: reservedBefore } }),
     Vehicle.countDocuments({ seller: sellerId, status: 'published', publishedAt: { $lte: weekAgo }, 'stats.views': { $lte: 2 } }),
+    Vehicle.countDocuments({ seller: sellerId, status: 'published', 'images.4': { $exists: false } }),
     Payment.countDocuments({ user: sellerId, status: 'paid', activation: 'not_applied', refundedAt: null }),
     Inquiry.countDocuments({ seller: sellerId, createdAt: { $gte: weekAgo } }),
     Offer.countDocuments({ seller: sellerId, createdAt: { $gte: weekAgo } }),
@@ -115,7 +120,7 @@ async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, Review,
   const first = Array.isArray(soonest) && soonest[0] ? soonest[0].promotedUntil : null;
   return {
     attention: rules.buildAttention({
-      refundsDue, pendingOffers, dueFollowUps, newEnquiries, unreadMessages, viewingsToRecord, staleReserved, quietListings, unrepliedReviews, expiringListings, rejectedListings, draftListings, endingPromotions,
+      refundsDue, pendingOffers, expiringOffers, dueFollowUps, newEnquiries, unreadMessages, viewingsToRecord, staleReserved, quietListings, fewPhotos, unrepliedReviews, expiringListings, rejectedListings, draftListings, endingPromotions,
     }),
     week: { enquiries: enquiriesWeek, offers: offersWeek, sold: soldWeek },
     promotions: {

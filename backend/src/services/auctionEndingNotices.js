@@ -4,7 +4,9 @@
 // =============================================================
 // Purpose:
 //   One reminder to everyone who bid on a live auction when it is about to end
-//   (within the next hour), so nobody misses the last minutes.
+//   (within the next hour), so nobody misses the last minutes. The notice has
+//   its own type (auction.ending), so bidders can switch it off in the
+//   notification settings.
 //
 //   Each auction is claimed with an atomic update first (endingSoonNotifiedAt),
 //   so two servers cannot both send, and a late bid that extends the end time
@@ -25,7 +27,7 @@ const MAX_BIDDERS = 500;
 
 function endingMessage(auction) {
   return {
-    type: 'system',
+    type: 'auction.ending',
     title: 'An auction you bid on ends within the hour',
     body: `"${String(auction.title || 'An auction').slice(0, 120)}" closes soon. Open it to check the current bid.`,
     link: `/auctions/${auction._id}`,

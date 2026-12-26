@@ -11,7 +11,8 @@
 //     PATCH  /api/reviews/:id                edit my review
 //     DELETE /api/reviews/:id                delete my review
 //     POST   /api/reviews/:id/reply          seller's one public reply (the buyer is
-//                                    told about the first reply)
+//                                    told about the first reply, with a notice they
+//                                    can switch off: type review.reply)
 //     GET    /api/admin/reviews              admin: list for moderation
 //     PATCH  /api/admin/reviews/:id          admin: remove | restore
 //
@@ -151,7 +152,7 @@ const replyToReview = asyncHandler(async (req, res) => {
   // Tell the buyer about the FIRST reply only, so editing a reply can never spam them.
   if (firstReply && review.buyer) {
     notify(review.buyer, {
-      type: 'system',
+      type: 'review.reply',
       title: 'The seller replied to your review',
       body: 'A seller you rated has answered your review. You can read it on their page.',
       link: `/sellers/${review.seller}`,

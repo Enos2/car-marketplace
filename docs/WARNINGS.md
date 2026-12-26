@@ -1,0 +1,56 @@
+<!--
+=============================================================
+FILE: docs/WARNINGS.md
+PURPOSE: Every warning an administrator sees on the security page and
+         every "needs your attention" item a seller sees on the dashboard
+         (and in the Monday email), with when it appears and what to do.
+PROJECT: Rotavo Motors
+=============================================================
+-->
+
+# Warnings and attention items
+
+Both lists show **numbers only**. They never show names of buyers, reporters
+or sellers, phone numbers, emails, amounts or message text. The one exception
+is `admins_without_mfa`, which names the administrators who need to switch on
+two-factor.
+
+The test `backend/tests/warningsDoc.test.js` fails when a code exists in the
+code but is missing here, or is listed here but no longer exists.
+
+## Administrator security page (`/admin/security`)
+
+| Code | Level | When it appears | What to do |
+|---|---|---|---|
+| `admins_without_mfa` | warn | An active administrator has no two-factor | Ask them to switch it on today |
+| `credential_stuffing` | warn | One address failed 20+ sign-ins in a day, or 100+ failures in total | Check the addresses listed; consider blocking them |
+| `token_reuse` | warn | An old session token was used again (7 days) | Treat the account as possibly stolen; ask the owner to change the password |
+| `email_change_failures` | warn | 5+ refused email changes in a day | Check for a stolen session |
+| `email_changes` | info | 10+ email addresses changed in a day | Usually harmless; look if it keeps growing |
+| `reports_waiting` | info, warn at 5+ | Reports open over 48 hours | Decide the oldest reports |
+| `listings_waiting` | info, warn at 10+ | Listings waiting for approval over 24 hours | Review the pending listings |
+| `receipts_waiting` | info, warn at 10+ | Viewing payment receipts waiting for review over 24 hours | Review the receipts |
+| `verifications_waiting` | info, warn at 5+ | Seller verification requests waiting over 48 hours | Decide the oldest requests |
+| `refunds_waiting` | warn | A paid promotion could not start and is not refunded after 24 hours | Refund it; money is owed to a seller |
+| `scam_messages` | warn | 10+ chat messages flagged as advance-payment scams in a day | Check the reports and the newest listings |
+| `many_locked` | info | 5+ accounts locked right now | Look for a guessing attack |
+
+## Seller dashboard and Monday email
+
+| Code | Level | When it appears | Where it links |
+|---|---|---|---|
+| `refund_due` | high | A promotion payment is being refunded because it could not start | Payments |
+| `offers_waiting` | high | Offers wait for an answer | Offers |
+| `offers_expiring` | high | Pending offers run out within 24 hours | Offers |
+| `followups_due` | high | Follow-ups are due | Enquiries |
+| `new_enquiries` | medium | New enquiries are unanswered | Enquiries |
+| `unread_messages` | medium | Buyer messages unread for over a day | Enquiries |
+| `record_viewings` | medium | Viewings passed without a recorded outcome | Viewings |
+| `stale_reserved` | medium | Cars reserved for over 14 days | Reserved listings |
+| `expiring` | medium | Listings expire within 7 days | Published listings |
+| `rejected` | medium | Listings were rejected | Rejected listings |
+| `unreplied_reviews` | low | Reviews wait for a reply | Reviews |
+| `quiet_listings` | low | Listings online over a week with 2 views or fewer | Published listings |
+| `few_photos` | low | Published listings with fewer than 5 photos | Published listings |
+| `drafts` | low | Drafts not submitted | Draft listings |
+| `promo_ending` | low | A promotion ends within 3 days | Published listings |
