@@ -89,6 +89,7 @@ function buildDigest({ summary, name, base, unsubscribeUrl, language }) {
  * @param {object} [d.Viewing]  when given, viewings with no recorded outcome are listed too
  * @param {object} [d.Review]   when given, reviews without a reply are listed too
  * @param {object} [d.Message]  when given, conversations with long-unread buyer messages are listed too
+ * @param {object} [d.Auction]  when given, live auctions with no bids after a day are listed too
  * @param {number} [d.offsetMinutes]  marketplace time zone offset (default 180)
  * @param {Function} d.buttonEmail  sends one email; resolves { ok }
  * @param {string} d.base           site address
@@ -96,7 +97,7 @@ function buildDigest({ summary, name, base, unsubscribeUrl, language }) {
  * @param {Date} [d.now]
  * @returns {Promise<{ examined: number, sent: number, skipped: number, failed: number }>}
  */
-async function sendWeeklyDigests({ User, DigestLog, Vehicle, Inquiry, Offer, Payment, Viewing, Review, Message, offsetMinutes, buttonEmail, base, makeUnsubscribeUrl, now = new Date() }) {
+async function sendWeeklyDigests({ User, DigestLog, Vehicle, Inquiry, Offer, Payment, Viewing, Review, Message, Auction, offsetMinutes, buttonEmail, base, makeUnsubscribeUrl, now = new Date() }) {
   const week = isoWeek(now);
   const sellers = await User.find({
     role: 'seller',
@@ -119,7 +120,7 @@ async function sendWeeklyDigests({ User, DigestLog, Vehicle, Inquiry, Offer, Pay
         if (err && err.code === 11000) { out.skipped += 1; continue; }
         throw err;
       }
-      const summary = await buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, Review, Message, sellerId: s._id, now, offsetMinutes });
+      const summary = await buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, Review, Message, sellerId: s._id, Auction, now, offsetMinutes });
       const mail = buildDigest({ summary, name: s.name, language: languageOf(s), base, unsubscribeUrl: makeUnsubscribeUrl ? makeUnsubscribeUrl(s._id) : undefined });
       if (!mail) { out.skipped += 1; continue; }
       const r = await buttonEmail({ to: s.email, ...mail });

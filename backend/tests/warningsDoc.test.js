@@ -38,7 +38,7 @@ function adminCodes() {
 function sellerCodes() {
   const keys = [
     'refundsDue', 'pendingOffers', 'expiringOffers', 'dueFollowUps', 'newEnquiries', 'unreadMessages', 'viewingsToRecord',
-    'staleReserved', 'unrepliedReviews', 'quietListings', 'fewPhotos', 'expiringListings', 'rejectedListings', 'draftListings',
+    'staleReserved', 'unrepliedReviews', 'quietListings', 'fewPhotos', 'auctionsNoBids', 'auctionsPending', 'expiringListings', 'rejectedListings', 'draftListings',
     'endingPromotions',
   ];
   return new Set(buildAttention(Object.fromEntries(keys.map((k) => [k, 5]))).map((i) => i.code));

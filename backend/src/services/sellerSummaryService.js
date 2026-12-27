@@ -17,6 +17,10 @@
 //               Message model is passed in; counts only, never the text)
 //   quietListings     published listings online for over 7 days with 2 views or fewer
 //               (a hint to check photos and price; counts only)
+//   auctionsNoBids    this seller's live auctions that started over 24 hours ago and have no bid
+//               (only when the Auction model is passed in; a count only)
+//   auctionsPending   this seller's auctions waiting for approval for over a day
+//               (only when the Auction model is passed in; a count only)
 //   fewPhotos         published listings with fewer than 5 photos (counts only)
 //   unrepliedReviews  published reviews from the last 30 days the seller has not
 //               answered (only when the Review model is passed in)
@@ -40,10 +44,10 @@ const { startInstant } = require('./viewingReminders');
 const DAY = 86400000;
 
 /**
- * @param {{ Vehicle: object, Inquiry: object, Offer: object, Payment: object, Viewing?: object, Review?: object, Message?: object,
+ * @param {{ Vehicle: object, Inquiry: object, Offer: object, Payment: object, Viewing?: object, Review?: object, Message?: object, Auction?: object,
  *           sellerId: any, now?: Date, offsetMinutes?: number }} p
  */
-async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, Review, Message, sellerId, now = new Date(), offsetMinutes = 180 }) {
+async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, Review, Message, sellerId, Auction, now = new Date(), offsetMinutes = 180 }) {
   const weekAgo = new Date(now.getTime() - 7 * DAY);
   const monthAgo = new Date(now.getTime() - 30 * DAY);
   const in7 = new Date(now.getTime() + 7 * DAY);
@@ -94,6 +98,16 @@ async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, Review,
     ? await Review.countDocuments({ seller: sellerId, status: 'published', repliedAt: null, createdAt: { $gte: monthAgo } })
     : 0;
 
+  // Live auctions that started over 24 hours ago and still have no bid.
+  const auctionsNoBids = Auction
+    ? await Auction.countDocuments({ seller: sellerId, status: 'live', bidCount: 0, startsAt: { $lte: new Date(now.getTime() - DAY) } })
+    : 0;
+
+  // Auctions submitted for approval that have waited over 24 hours.
+  const auctionsPending = Auction
+    ? await Auction.countDocuments({ seller: sellerId, status: 'pending', updatedAt: { $lte: new Date(now.getTime() - DAY) } })
+    : 0;
+
   // Conversations where a buyer's message has sat unread for over 24 hours (last 30 days).
   let unreadMessages = 0;
   if (Message) {
@@ -120,7 +134,7 @@ async function buildSummary({ Vehicle, Inquiry, Offer, Payment, Viewing, Review,
   const first = Array.isArray(soonest) && soonest[0] ? soonest[0].promotedUntil : null;
   return {
     attention: rules.buildAttention({
-      refundsDue, pendingOffers, expiringOffers, dueFollowUps, newEnquiries, unreadMessages, viewingsToRecord, staleReserved, quietListings, fewPhotos, unrepliedReviews, expiringListings, rejectedListings, draftListings, endingPromotions,
+      refundsDue, pendingOffers, expiringOffers, dueFollowUps, newEnquiries, unreadMessages, viewingsToRecord, staleReserved, quietListings, fewPhotos, auctionsNoBids, auctionsPending, unrepliedReviews, expiringListings, rejectedListings, draftListings, endingPromotions,
     }),
     week: { enquiries: enquiriesWeek, offers: offersWeek, sold: soldWeek },
     promotions: {

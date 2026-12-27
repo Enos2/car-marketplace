@@ -27,6 +27,7 @@ const Payment = require('../models/Payment');
 const Viewing = require('../models/Viewing');
 const Review = require('../models/Review');
 const Message = require('../models/Message');
+const Auction = require('../models/Auction');
 const DigestLog = require('../models/DigestLog');
 const emailService = require('../services/emailService');
 const notificationEmail = require('../services/notificationEmailService');
@@ -50,7 +51,7 @@ function start() {
         const base = notificationEmail.baseUrl(env.CLIENT_ORIGINS);
         const out = await withLock('seller-digest', LOCK_TTL_MS, () =>
           sendWeeklyDigests({
-            User, DigestLog, Vehicle, Inquiry, Offer, Payment, Viewing, Review, Message,
+            User, DigestLog, Vehicle, Inquiry, Offer, Payment, Viewing, Review, Message, Auction,
             offsetMinutes: env.VIEWING_TZ_OFFSET_MINUTES,
             buttonEmail: emailService.buttonEmail,
             base,

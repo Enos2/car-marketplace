@@ -48,10 +48,13 @@ answer as fast as a small team can, fix the problem, and thank you.
 | Browser protections | Content Security Policy (scripts only from the site itself), HSTS, no framing, permissions switched off | `frontend/tests/hosting.test.js` and `npm run check:live` |
 | Cross-site requests | Allowed-origin check plus a signed CSRF token on every data-changing request | backend tests |
 | Secrets | Never stored in the repository; settings live in the project-root `.env` or the host's dashboard | `npm run check:secrets` (also run in CI) |
-| Libraries | Known-vulnerability check of production libraries on every push; automatic update proposals | CI (`npm audit`) and Dependabot |
+| Libraries | Known-vulnerability check of production libraries on every push; automatic update proposals. Every backend package has a real version range (never `*` or `latest`), so a fresh install cannot pull in an unchosen release | CI (`npm audit`), Dependabot and `backend/tests/dependencyPins.test.js` |
 | Photos | Type and size limits, decoded and re-encoded, metadata removed | backend tests |
 | Email links | One-click "stop these emails" links are signed, expire after 60 days and can only switch alerts off | `backend/tests/unsubscribe.test.js` |
 | Moderation | Reports from trusted accounts hold a listing for review; reporters are never shown to sellers | backend tests |
+| Admin warnings | The admin security page turns raw counts into plain warnings (guessing attacks, stolen-token signs, administrators without two-factor, waiting reports, listings, receipts, verifications, auctions and payments, unrefunded promotions, scam messages). They show numbers only, never names, emails, amounts or message text. Every warning is written down with what to do | `docs/WARNINGS.md`, `backend/tests/warningsDoc.test.js` and one test per warning |
+| Automatic notices | Security and account notices can never be switched off, so a stolen session cannot silence a sign-in alert or a moderation decision. Notice texts carry no amounts, names, contact details or private message text, and the hidden auction reserve price is never put in one. Every notice type is written down | `docs/NOTIFICATIONS.md`, `backend/tests/notificationsDoc.test.js`, `auctionSellerNotices.test.js` |
+| Background jobs | Every job catches its own errors, runs once even with several servers (database lock or atomic update) and is written down with how to switch it off | `docs/JOBS.md`, `backend/tests/jobsDoc.test.js` |
 | Monitoring | Alert email for bursts of server errors; uptime checks on `/api/health` and `/api/ready` | `docs/MONITORING.md` |
 | Backups | Backup, verify and a restore rehearsal into a scratch database | `npm run backup:verify`, `npm run restore:rehearse` |
 
@@ -83,6 +86,12 @@ answer as fast as a small team can, fix the problem, and thank you.
   result callbacks, but they have only been tested with the `mock` provider
   and have not yet been tested end to end with real money.
 - The alert tests prove the code calls the alert senders, with the email and in-app senders replaced by recorders; they do not prove an email reached an inbox. Use `npm run test:email` for that.
+- The admin warning thresholds (for example 5 reports, 10 listings, 24 hours) are
+  starting values chosen without real traffic. Adjust them in
+  `backend/src/services/securityOverview.js` once the team sees how many
+  items normally wait.
+- The weekly seller email lists only the 6 most urgent items; the dashboard
+  lists all of them.
 - The rate-limit test checks that a limiter is attached to each route, not how strict the limits are.
 - Registering with an email that already has an account says so, which tells a
   stranger that the email is registered. This is a deliberate trade-off for a

@@ -13,8 +13,8 @@
 //   flagged as possible scams (24 hours; a number only, never the text), reports still
 //   open after 48 hours, listings waiting for approval, viewing payment receipts waiting for
 //   review and paid promotions not refunded for over 24 hours, and seller verification
-//   requests waiting over 48 hours, auctions won but not settled after 7 days, auctions
-//   waiting for approval and payments held for review over 24 hours (numbers only)
+//   requests waiting over 48 hours auctions won but not settled after 7 days, auctions waiting for approval and payments held for review over 24 hours, and live auctions
+//   not closed 10 minutes after their end time (numbers only)
 //   and the five addresses with the most failed
 //   sign-ins today. Plain warnings come from services/securityOverview.js.
 //   Read-only: it changes nothing. Emails and passwords are never shown.
@@ -93,8 +93,13 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
   const auctionsWaiting = Auction ? await Auction.countDocuments({ status: 'pending', updatedAt: { $lte: h24 } }) : 0;
   const paymentsReview = Payment ? await Payment.countDocuments({ status: 'review', updatedAt: { $lte: h24 } }) : 0;
 
+  // Live auctions that should have been closed over 10 minutes ago (a number only; shows the auction job is stuck).
+  const auctionsOverdue = Auction
+    ? await Auction.countDocuments({ status: 'live', endsAt: { $lte: new Date(now.getTime() - 10 * 60000) } })
+    : 0;
+
   const data = {
-    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, lockedNow,
+    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, auctionsOverdue, lockedNow,
     reuseFamilies7d: Array.isArray(reuseFamilies) ? reuseFamilies.length : 0,
     adminsWithoutMfa: admins.map((a) => ({ _id: a._id, name: a.name })),
     topIps: rules.cleanTopIps(ipRows),

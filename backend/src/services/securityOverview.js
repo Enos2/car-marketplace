@@ -23,6 +23,8 @@
 //     auctions_waiting      info  1+ auctions waiting for approval for over 24 hours (warn at 5+)
 //     payments_review       info  1+ payments held for manual review for over 24 hours (warn at 3+)
 //     auctions_unsettled    info  1+ auctions that ended with a winner over 7 days ago and are not settled (warn at 5+)
+//     auctions_overdue      warn  1+ live auctions whose end time passed over 10 minutes ago and were not closed
+//                                 (the minute-by-minute auction job may have stopped)
 //     refunds_waiting       warn  1+ paid promotions that could not start and are still not refunded
 //                                 after 24 hours (money owed to a seller)
 //     scam_messages         warn  10+ chat messages flagged as possible advance-payment
@@ -50,7 +52,7 @@ const THRESHOLDS = Object.freeze({
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -151,6 +153,14 @@ function buildWarnings(d) {
       level: unsettled >= THRESHOLDS.auctionsUnsettledWarn ? 'warn' : 'info',
       code: 'auctions_unsettled',
       message: `${unsettled} auction${unsettled === 1 ? ' ended' : 's ended'} with a winner more than 7 days ago and ${unsettled === 1 ? 'is' : 'are'} not settled yet. Check that the sale was completed.`,
+    });
+  }
+  const overdue = Number(d.auctionsOverdue) || 0;
+  if (overdue > 0) {
+    out.push({
+      level: 'warn',
+      code: 'auctions_overdue',
+      message: `${overdue} live auction${overdue === 1 ? ' has' : 's have'} passed ${overdue === 1 ? 'its' : 'their'} end time by more than 10 minutes and ${overdue === 1 ? 'was' : 'were'} not closed. The automatic auction job may have stopped. Check the server logs.`,
     });
   }
   const refunds = Number(d.refundsWaiting) || 0;

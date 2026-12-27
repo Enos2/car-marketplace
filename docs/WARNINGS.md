@@ -52,8 +52,10 @@ code but is missing here, or is listed here but no longer exists.
 | `stale_reserved` | medium | Cars reserved for over 14 days | Reserved listings |
 | `expiring` | medium | Listings expire within 7 days | Published listings |
 | `rejected` | medium | Listings were rejected | Rejected listings |
+| `auctions_pending` | medium | Auctions waiting for approval for over a day | Auctions |
 | `unreplied_reviews` | low | Reviews wait for a reply | Reviews |
 | `quiet_listings` | low | Listings online over a week with 2 views or fewer | Published listings |
 | `few_photos` | low | Published listings with fewer than 5 photos | Published listings |
+| `auctions_no_bids` | low | Live auctions with no bids for over a day | Auctions |
 | `drafts` | low | Drafts not submitted | Draft listings |
 | `promo_ending` | low | A promotion ends within 3 days | Published listings |

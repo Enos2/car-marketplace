@@ -12,9 +12,10 @@
 //             run out within 24 hours, follow-ups that are due)
 //     medium  things that cost sales if ignored (new enquiries, buyer messages left
 //             unread for over a day, viewings whose outcome is not recorded, cars
-//             reserved for over 14 days, listings about to expire, a rejected listing)
+//             reserved for over 14 days, listings about to expire, a rejected listing,
+//             auctions waiting for approval for over a day)
 //     low     nice to do (reviews without a reply, listings nobody looks at, listings with
-//             fewer than 5 photos, drafts not submitted, a promotion ending soon)
+//             fewer than 5 photos, live auctions with no bids after a day, drafts not submitted, a promotion ending soon)
 //   Items with a zero count are left out, so a tidy seller sees an empty
 //   list. Text is plain language and uses the right singular or plural.
 // =============================================================
@@ -29,7 +30,7 @@ function plural(n, one, many) {
 
 /**
  * @param {{ refundsDue?:number, pendingOffers?:number, expiringOffers?:number, dueFollowUps?:number, newEnquiries?:number,
- *           unreadMessages?:number, viewingsToRecord?:number, staleReserved?:number, unrepliedReviews?:number, quietListings?:number, fewPhotos?:number, expiringListings?:number, rejectedListings?:number, draftListings?:number,
+ *           unreadMessages?:number, viewingsToRecord?:number, staleReserved?:number, unrepliedReviews?:number, quietListings?:number, fewPhotos?:number, auctionsNoBids?:number, auctionsPending?:number, expiringListings?:number, rejectedListings?:number, draftListings?:number,
  *           endingPromotions?:number }} c
  * @returns {Array<{code:string, severity:'high'|'medium'|'low', count:number, text:string, link:string}>}
  */
@@ -68,6 +69,11 @@ function buildAttention(c = {}) {
   const rej = n('rejectedListings');
   add('rejected', 'medium', rej, `${plural(rej, 'listing was', 'listings were')} rejected. Fix and submit again`, '/seller/listings?status=rejected');
 
+  const pendingAuctions = n('auctionsPending');
+  add('auctions_pending', 'medium', pendingAuctions,
+    `${plural(pendingAuctions, 'auction has', 'auctions have')} been waiting for approval for over a day. Check ${pendingAuctions === 1 ? 'it is' : 'they are'} complete`,
+    '/auctions');
+
   const reviews = n('unrepliedReviews');
   add('unreplied_reviews', 'low', reviews,
     `${plural(reviews, 'review is', 'reviews are')} waiting for your reply`, '/seller/reviews');
@@ -79,6 +85,10 @@ function buildAttention(c = {}) {
   add('few_photos', 'low', few,
     `${plural(few, 'listing has', 'listings have')} fewer than 5 photos. Add more so buyers can see ${few === 1 ? 'the car' : 'the cars'} properly`,
     '/seller/listings?status=published');
+  const noBids = n('auctionsNoBids');
+  add('auctions_no_bids', 'low', noBids,
+    `${plural(noBids, 'live auction has', 'live auctions have')} had no bids for over a day. Check the starting price and the photos`,
+    '/auctions');
   const drafts = n('draftListings');
   add('drafts', 'low', drafts, `${plural(drafts, 'draft is', 'drafts are')} not submitted yet`, '/seller/listings?status=draft');
   const promo = n('endingPromotions');
