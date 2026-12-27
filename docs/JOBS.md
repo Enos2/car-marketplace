@@ -32,4 +32,20 @@ written here differs from the one in the code.
 
 - A database lock means one server wins the lock and runs the sweep; the others skip it.
 - Notices that must be sent once (reminders, "first bid", "ending soon") are claimed with an atomic update first, so even without a lock two servers cannot both send.
+- The admin security page (`/admin/security`) warns when jobs seem to have stopped. See [`WARNINGS.md`](WARNINGS.md).
 - To see whether a job ran, look for its log line (for example "Auction sweep scheduled") at start-up and the "failed" error lines during the day.
+
+## How to tell a job has stopped
+
+| Job | Warning on the admin security page | It appears when |
+|---|---|---|
+| `auctionSweepCron.js` | `auctions_overdue` | A live auction is still open 10 minutes after its end time |
+| `offerExpiryCron.js` | `offers_overdue` | An open offer is still open 45 minutes after its expiry |
+| `listingExpiryCron.js` | `listings_overdue` | A published listing is still online 3 hours after its expiry |
+| `promotionExpiryCron.js` | `promotions_overdue` | A promotion that ended over 45 minutes ago is still not cleared |
+
+The viewing sweep and the two weekly email jobs are watched differently. Each
+time one runs it touches its row in the job-lock collection, and the warning
+`jobs_silent` names a job that has run before but has gone quiet (45 minutes for
+the viewing sweep, 8 days for the weekly emails). A job that never ran, or is
+switched off, is never named.

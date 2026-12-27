@@ -25,6 +25,14 @@
 //     auctions_unsettled    info  1+ auctions that ended with a winner over 7 days ago and are not settled (warn at 5+)
 //     auctions_overdue      warn  1+ live auctions whose end time passed over 10 minutes ago and were not closed
 //                                 (the minute-by-minute auction job may have stopped)
+//     offers_overdue        warn  1+ open offers (pending or countered) whose expiry passed over 45 minutes ago and were not closed
+//                                 (the offer expiry job may have stopped)
+//     listings_overdue      warn  1+ published listings whose expiry passed over 3 hours ago and are still online
+//                                 (the listing expiry job may have stopped)
+//     promotions_overdue    info  1+ listings whose promotion ended over 45 minutes ago and was not cleared
+//                                 (the promotion job may have stopped; search already ignores ended promotions)
+//     jobs_silent           info  a background job that has run before has not run for much longer than
+//                                 its schedule (viewing sweep, weekly emails). Names the jobs.
 //     refunds_waiting       warn  1+ paid promotions that could not start and are still not refunded
 //                                 after 24 hours (money owed to a seller)
 //     scam_messages         warn  10+ chat messages flagged as possible advance-payment
@@ -52,7 +60,7 @@ const THRESHOLDS = Object.freeze({
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -163,6 +171,38 @@ function buildWarnings(d) {
       message: `${overdue} live auction${overdue === 1 ? ' has' : 's have'} passed ${overdue === 1 ? 'its' : 'their'} end time by more than 10 minutes and ${overdue === 1 ? 'was' : 'were'} not closed. The automatic auction job may have stopped. Check the server logs.`,
     });
   }
+  const offersLate = Number(d.offersOverdue) || 0;
+  if (offersLate > 0) {
+    out.push({
+      level: 'warn',
+      code: 'offers_overdue',
+      message: `${offersLate} open offer${offersLate === 1 ? ' is' : 's are'} more than 45 minutes past ${offersLate === 1 ? 'its' : 'their'} expiry time and ${offersLate === 1 ? 'was' : 'were'} not closed. The automatic offer job may have stopped. Check the server logs.`,
+    });
+  }
+  const listingsLate = Number(d.listingsOverdue) || 0;
+  if (listingsLate > 0) {
+    out.push({
+      level: 'warn',
+      code: 'listings_overdue',
+      message: `${listingsLate} published listing${listingsLate === 1 ? ' is' : 's are'} more than 3 hours past ${listingsLate === 1 ? 'its' : 'their'} expiry time and still online. The automatic listing expiry job may have stopped. Check the server logs.`,
+    });
+  }
+  const promosLate = Number(d.promotionsOverdue) || 0;
+  if (promosLate > 0) {
+    out.push({
+      level: 'info',
+      code: 'promotions_overdue',
+      message: `${promosLate} listing${promosLate === 1 ? ' has' : 's have'} a promotion that ended more than 45 minutes ago and ${promosLate === 1 ? 'was' : 'were'} not cleared. The automatic promotion job may have stopped. Search already ignores ended promotions, but sellers are not told. Check the server logs.`,
+    });
+  }
+  const silent = (Array.isArray(d.silentJobs) ? d.silentJobs : []).filter((n) => typeof n === 'string' && n).slice(0, 10);
+  if (silent.length > 0) {
+    out.push({
+      level: 'info',
+      code: 'jobs_silent',
+      message: `${silent.length === 1 ? 'This background job has' : 'These background jobs have'} not run for much longer than ${silent.length === 1 ? 'its' : 'their'} schedule: ${silent.join(', ')}. The server may have been asleep or the job may have stopped. Check the server logs.`,
+    });
+  }
   const refunds = Number(d.refundsWaiting) || 0;
   if (refunds > 0) {
     out.push({
@@ -177,6 +217,36 @@ function buildWarnings(d) {
   return out;
 }
 
+const MIN = 60000;
+const DAY_MS = 86400000;
+
+/**
+ * Which jobs have gone quiet? Each job's lock row records lastRunAt every time the job
+ * starts (older rows without it fall back to their last-updated time), so it is a heartbeat.
+ * A job counts as silent only when it is switched on, has run at least once before
+ * (a row exists), and its last run is older than the allowed gap. Names only: no data
+ * about people.
+ * @param {{ name: string, lastRunAt?: any, updatedAt?: any }[]} locks
+ * @param {Date} now
+ * @param {{ viewingSweepEnabled?: boolean, viewingSweepMinutes?: number, sellerDigestEnabled?: boolean, buyerDigestEnabled?: boolean }} s
+ * @returns {string[]}
+ */
+function silentJobs(locks, now, s = {}) {
+  const last = new Map();
+  for (const l of Array.isArray(locks) ? locks : []) {
+    const at = l && (l.lastRunAt || l.updatedAt);
+    if (l && typeof l.name === 'string' && at) last.set(l.name, new Date(at).getTime());
+  }
+  const minutes = Number.isFinite(s.viewingSweepMinutes) && s.viewingSweepMinutes > 0 ? s.viewingSweepMinutes : 15;
+  const rules = [
+    { name: 'viewing-sweep', on: s.viewingSweepEnabled !== false, maxGap: Math.max(45 * MIN, 3 * minutes * MIN) },
+    { name: 'seller-digest', on: s.sellerDigestEnabled !== false, maxGap: 8 * DAY_MS },
+    { name: 'buyer-digest', on: s.buyerDigestEnabled !== false, maxGap: 8 * DAY_MS },
+  ];
+  const t = now.getTime();
+  return rules.filter((r) => r.on && last.has(r.name) && t - last.get(r.name) > r.maxGap).map((r) => r.name);
+}
+
 /** Keep only well-formed, positive rows, biggest first, at most 5. */
 function cleanTopIps(rows) {
   return (Array.isArray(rows) ? rows : [])
@@ -186,7 +256,7 @@ function cleanTopIps(rows) {
     .slice(0, 5);
 }
 
-module.exports = { THRESHOLDS, buildWarnings, cleanTopIps };
+module.exports = { THRESHOLDS, buildWarnings, cleanTopIps, silentJobs };
 
 // =============================================================
 // END OF FILE: backend/src/services/securityOverview.js

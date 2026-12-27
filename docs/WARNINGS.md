@@ -11,9 +11,9 @@ PROJECT: Rotavo Motors
 # Warnings and attention items
 
 Both lists show **numbers only**. They never show names of buyers, reporters
-or sellers, phone numbers, emails, amounts or message text. The one exception
-is `admins_without_mfa`, which names the administrators who need to switch on
-two-factor.
+or sellers, phone numbers, emails, amounts or message text. The only
+exceptions are `admins_without_mfa`, which names the administrators who need to
+switch on two-factor, and `jobs_silent`, which names background jobs.
 
 The test `backend/tests/warningsDoc.test.js` fails when a code exists in the
 code but is missing here, or is listed here but no longer exists.
@@ -34,6 +34,11 @@ code but is missing here, or is listed here but no longer exists.
 | `auctions_waiting` | info, warn at 5+ | Auctions waiting for approval over 24 hours | Review the pending auctions |
 | `payments_review` | info, warn at 3+ | Payments held for manual review over 24 hours | Decide the payment; customers have paid and are waiting |
 | `auctions_unsettled` | info, warn at 5+ | Auctions ended with a winner over 7 days ago and not settled | Check the sale was completed, then settle the auction |
+| `auctions_overdue` | warn | A live auction passed its end time by over 10 minutes and was not closed | The auction job may have stopped; check the server logs (see JOBS.md) |
+| `offers_overdue` | warn | An open offer (pending or countered) is over 45 minutes past its expiry and was not closed | The offer expiry job may have stopped; check the server logs (see JOBS.md) |
+| `listings_overdue` | warn | A published listing is over 3 hours past its expiry and still online | The listing expiry job may have stopped; check the server logs (see JOBS.md) |
+| `promotions_overdue` | info | A promotion ended over 45 minutes ago and was not cleared | The promotion job may have stopped; check the server logs (see JOBS.md) |
+| `jobs_silent` | info | The viewing sweep or a weekly email job has run before but not for much longer than its schedule (45 minutes, or 8 days for the weekly emails) | Names the jobs. The server may have been asleep; if it keeps showing, check the server logs (see JOBS.md) |
 | `refunds_waiting` | warn | A paid promotion could not start and is not refunded after 24 hours | Refund it; money is owed to a seller |
 | `scam_messages` | warn | 10+ chat messages flagged as advance-payment scams in a day | Check the reports and the newest listings |
 | `many_locked` | info | 5+ accounts locked right now | Look for a guessing attack |

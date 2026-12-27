@@ -22,6 +22,8 @@ const jobLockSchema = new Schema(
     name: { type: String, required: true, unique: true, trim: true, maxlength: 80 },
     lockedUntil: { type: Date, required: true, default: () => new Date(0) },
     owner: { type: String, default: '', maxlength: 80 },
+    // When a server last started this job. The admin overview uses it to notice a job that went quiet.
+    lastRunAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false }
 );

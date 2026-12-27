@@ -11,6 +11,7 @@
 //   the lock, the database answers with a duplicate-key error and
 //   acquire() returns false. The lock lasts ttlMs and then expires on
 //   its own, so a crashed instance never blocks the job for long.
+//   Each acquire also writes lastRunAt, the heartbeat the admin overview reads.
 //   release() gives the lock back early, only if we still own it.
 //
 //   withLock() runs fn when the lock is ours and returns
@@ -38,7 +39,7 @@ async function acquire(name, ttlMs, { model = realModel(), now = Date.now(), own
   try {
     await model.findOneAndUpdate(
       { name, lockedUntil: { $lte: new Date(now) } },
-      { $set: { lockedUntil: new Date(now + ttlMs), owner } },
+      { $set: { lockedUntil: new Date(now + ttlMs), owner, lastRunAt: new Date(now) } },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
     return true;

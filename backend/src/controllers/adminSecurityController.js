@@ -14,7 +14,8 @@
 //   open after 48 hours, listings waiting for approval, viewing payment receipts waiting for
 //   review and paid promotions not refunded for over 24 hours, and seller verification
 //   requests waiting over 48 hours auctions won but not settled after 7 days, auctions waiting for approval and payments held for review over 24 hours, and live auctions
-//   not closed 10 minutes after their end time (numbers only)
+//   not closed 10 minutes after their end time, open offers (pending or countered) 45 minutes past expiry and published listings
+//   3 hours past expiry, and ended promotions not cleared after 45 minutes (numbers only), and the names of background jobs that have gone quiet
 //   and the five addresses with the most failed
 //   sign-ins today. Plain warnings come from services/securityOverview.js.
 //   Read-only: it changes nothing. Emails and passwords are never shown.
@@ -32,6 +33,9 @@ const Viewing = require('../models/Viewing');
 const Payment = require('../models/Payment');
 const SellerProfile = require('../models/SellerProfile');
 const Auction = require('../models/Auction');
+const Offer = require('../models/Offer');
+const JobLock = require('../models/JobLock');
+const env = require('../config/env');
 const rules = require('../services/securityOverview');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -39,9 +43,9 @@ const HOUR = 3600000;
 
 /**
  * @param {Date} [now]
- * @param {{ Report?: object, Vehicle?: object, Viewing?: object, Payment?: object, SellerProfile?: object, Auction?: object }} [extra] optional extra models; without them the "waiting" numbers are left out
+ * @param {{ Report?: object, Vehicle?: object, Viewing?: object, Payment?: object, SellerProfile?: object, Auction?: object, Offer?: object, JobLock?: object }} [extra] optional extra models; without them the "waiting" numbers are left out
  */
-async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction } = {}) {
+async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction, Offer, JobLock } = {}) {
   const d1 = new Date(now.getTime() - 24 * HOUR);
   const d7 = new Date(now.getTime() - 7 * 24 * HOUR);
   const h48 = new Date(now.getTime() - 48 * HOUR);
@@ -98,8 +102,34 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
     ? await Auction.countDocuments({ status: 'live', endsAt: { $lte: new Date(now.getTime() - 10 * 60000) } })
     : 0;
 
+  // Offers and listings that should have been closed by their expiry jobs (numbers only; shows a job is stuck).
+  // "open" is true while an offer is pending or countered, the same test the offer expiry job uses.
+  const offersOverdue = Offer
+    ? await Offer.countDocuments({ open: true, expiresAt: { $lte: new Date(now.getTime() - 45 * 60000) } })
+    : 0;
+  const listingsOverdue = Vehicle
+    ? await Vehicle.countDocuments({ status: 'published', expiresAt: { $lte: new Date(now.getTime() - 3 * HOUR) } })
+    : 0;
+
+  // Promotions whose days ran out over 45 minutes ago and were not cleared (a number only).
+  const promotionsOverdue = Vehicle
+    ? await Vehicle.countDocuments({ promotedUntil: { $ne: null, $lte: new Date(now.getTime() - 45 * 60000) } })
+    : 0;
+
+  // Jobs that have run before but have gone quiet (names only). Each job records lastRunAt on its lock row every run.
+  let silentJobs = [];
+  if (JobLock) {
+    const locks = await JobLock.find({ name: { $in: ['viewing-sweep', 'seller-digest', 'buyer-digest'] } }).select('name lastRunAt updatedAt').lean();
+    silentJobs = rules.silentJobs(locks, now, {
+      viewingSweepEnabled: env.VIEWING_SWEEP_ENABLED,
+      viewingSweepMinutes: env.VIEWING_SWEEP_INTERVAL_MINUTES,
+      sellerDigestEnabled: process.env.SELLER_DIGEST_ENABLED !== 'false',
+      buyerDigestEnabled: process.env.BUYER_DIGEST_ENABLED !== 'false',
+    });
+  }
+
   const data = {
-    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, auctionsOverdue, lockedNow,
+    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, auctionsOverdue, offersOverdue, listingsOverdue, promotionsOverdue, silentJobs, lockedNow,
     reuseFamilies7d: Array.isArray(reuseFamilies) ? reuseFamilies.length : 0,
     adminsWithoutMfa: admins.map((a) => ({ _id: a._id, name: a.name })),
     topIps: rules.cleanTopIps(ipRows),
@@ -108,7 +138,7 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
 }
 
 const getSecurityOverview = asyncHandler(async (req, res) => {
-  res.json({ data: await gather(new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction }) });
+  res.json({ data: await gather(new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction, Offer, JobLock }) });
 });
 
 module.exports = { getSecurityOverview, _internal: { gather } };
