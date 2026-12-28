@@ -20,7 +20,8 @@
 //
 //   The email is written in the language saved on the seller's account
 //   (services/emailMessages.js); the "needs your attention" lines come from
-//   the dashboard summary and stay in English.
+//   the dashboard summary and stay in English. Only the 6 most urgent lines are
+//   listed; a last line says how many more are waiting on the dashboard.
 //
 //   Consent: the digest goes only to people who opted in to email alerts
 //   in their notification settings, and every email says how to stop.
@@ -64,6 +65,8 @@ function buildDigest({ summary, name, base, unsubscribeUrl, language }) {
   if (attention.length) {
     paragraphs.push(m.attention);
     attention.slice(0, 6).forEach((a) => paragraphs.push(`- ${a.text}`));
+    // The email lists the 6 most urgent lines; say how many more wait on the dashboard.
+    if (attention.length > 6) paragraphs.push(`- And ${attention.length - 6} more on your dashboard.`);
   }
   if (promotions.running) {
     paragraphs.push(m.promotions({ running: promotions.running, endsInDays: promotions.soonestEndsInDays }));

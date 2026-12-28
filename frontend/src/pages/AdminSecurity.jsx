@@ -9,7 +9,11 @@
 //   reused session tokens, refused email-address changes), then the numbers: failed sign-ins and
 //   lockouts in the last 24 hours and 7 days, failed two-factor codes,
 //   accounts locked now, email-address changes, and the addresses with the most failed
-//   sign-ins today. Read-only; emails are never shown.
+//   sign-ins today. Two more groups of numbers: what is waiting for an administrator
+//   (reports, listings, receipts, verifications, auctions, payments, refunds) and
+//   what may be stuck (items past their expiry, which means a background job may
+//   have stopped); each of those cards opens the admin page where the work is
+//   done, already filtered where that page allows it. Read-only; emails are never shown.
 //   Uses GET /api/admin/security.
 // =============================================================
 
@@ -17,14 +21,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../services/api';
 
-function Stat({ label, value, hint }) {
-  return (
-    <div className="card p-5">
+function Stat({ label, value, hint, to }) {
+  const body = (
+    <>
       <p className="text-xs font-semibold uppercase tracking-wider text-slate">{label}</p>
       <p className="mt-2 font-display text-2xl font-bold text-graphite-900">{Number(value).toLocaleString('en-KE')}</p>
       {hint && <p className="mt-1 text-xs text-slate">{hint}</p>}
-    </div>
+    </>
   );
+  // With "to" the whole card opens the admin page where the work is done.
+  if (to) return <Link to={to} className="card block p-5 hover:shadow-md focus-visible:outline focus-visible:outline-2">{body}</Link>;
+  return <div className="card p-5">{body}</div>;
 }
 
 export default function AdminSecurity() {
@@ -83,6 +90,33 @@ export default function AdminSecurity() {
             <Stat label="Admins without two-factor" value={data.adminsWithoutMfa.length} />
             <Stat label="Email changes refused (24h)" value={data.emailChangeFailed24h || 0} hint="Wrong password" />
             <Stat label="Email addresses changed (24h)" value={data.emailChanged24h || 0} />
+          </section>
+
+          <section className="mt-8" aria-label="Waiting for a decision">
+            <h2 className="text-lg font-bold text-graphite-900">Waiting for an administrator</h2>
+            <p className="mt-1 text-sm text-slate">Only items that have waited longer than the time shown. Select a card to open the page where you can deal with them.</p>
+            <div className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-3">
+              <Stat to="/admin/reports" label="Reports open" value={data.reportsWaiting ?? 0} hint="Over 48 hours" />
+              <Stat to="/admin/listings?status=pending" label="Listings to approve" value={data.listingsWaiting ?? 0} hint="Over 24 hours" />
+              <Stat to="/admin/viewings?receiptStatus=pending" label="Viewing receipts to review" value={data.receiptsWaiting ?? 0} hint="Over 24 hours" />
+              <Stat to="/admin/verifications" label="Seller verifications" value={data.verificationsWaiting ?? 0} hint="Over 48 hours" />
+              <Stat to="/admin/auctions?status=pending" label="Auctions to approve" value={data.auctionsWaiting ?? 0} hint="Over 24 hours" />
+              <Stat to="/admin/payments" label="Payments in review" value={data.paymentsReview ?? 0} hint="Over 24 hours" />
+              <Stat to="/admin/auctions?status=ended" label="Auctions not settled" value={data.auctionsUnsettled ?? 0} hint="Ended over 7 days ago" />
+              <Stat to="/admin/payments" label="Promotions to refund" value={data.refundsWaiting ?? 0} hint="Over 24 hours" />
+            </div>
+          </section>
+
+          <section className="mt-8" aria-label="Possibly stuck">
+            <h2 className="text-lg font-bold text-graphite-900">Possibly stuck</h2>
+            <p className="mt-1 text-sm text-slate">Anything above zero here means an automatic background job may have stopped.</p>
+            <div className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-3">
+              <Stat to="/admin/auctions?status=live" label="Auctions not closed" value={data.auctionsOverdue ?? 0} hint="Over 10 minutes past the end" />
+              <Stat to="/admin/offers?filter=pending" label="Offers not closed" value={data.offersOverdue ?? 0} hint="Over 45 minutes past expiry" />
+              <Stat to="/admin/listings?status=published" label="Listings not expired" value={data.listingsOverdue ?? 0} hint="Over 3 hours past expiry" />
+              <Stat to="/admin/promotions" label="Promotions not cleared" value={data.promotionsOverdue ?? 0} hint="Over 45 minutes past the end" />
+              <Stat label="Quiet jobs" value={(data.silentJobs || []).length} hint={(data.silentJobs || []).join(', ') || 'None'} />
+            </div>
           </section>
 
           <section className="mt-8">

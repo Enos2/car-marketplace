@@ -66,6 +66,7 @@ reads.
 | Command | What it does | Changes data? |
 |---|---|---|
 | `node scripts/backfillSlotKeys.js` (backend) | One-time repair that adds double-booking protection to older viewings. Safe to repeat | Yes |
+| `node scripts/markAuctionNoticesSent.js` (backend) | Run once before the first deploy that sends seller "first bid" and "reserve met" notices. Without `--apply` it only counts the live auctions that already have bids. With `--apply` it marks those notices as already sent, so sellers do not get a burst of old news. Safe to repeat | Only with `--apply` |
 | `node scripts/clearImages.js` (backend) | Development only: removes the photo references from every car. Refuses to run on production or a remote database | **Yes** (dev) |
 | `npm run preview` (frontend) | Serves the built website locally to look at it before deploying | No |
 
