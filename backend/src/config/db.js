@@ -48,7 +48,7 @@ async function connectDB() {
   const uri = process.env.MONGODB_URI;
 
   if (!uri || typeof uri !== 'string' || uri.trim().length === 0) {
-    console.error('[db] MONGODB_URI is not set. Check backend/.env');
+    console.error('[db] MONGODB_URI is not set. Check the project-root .env (or the Environment tab on Render)');
     process.exit(1);
   }
 
