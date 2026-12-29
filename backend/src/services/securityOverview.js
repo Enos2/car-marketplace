@@ -34,6 +34,8 @@
 //     jobs_silent           info  a background job that has run before has not run for much longer than
 //                                 its schedule (viewing sweep, weekly emails). Names the jobs.
 //     email_failing         warn  recent email deliveries keep failing (this server's memory since it started)
+//     signups_burst         warn  30+ new accounts created in the last hour (automatic sign-ups, or a campaign)
+//     listings_burst        warn  20+ new listings created in the last hour (spam, or one account flooding the site)
 //     refunds_waiting       warn  1+ paid promotions that could not start and are still not refunded
 //                                 after 24 hours (money owed to a seller)
 //     scam_messages         warn  10+ chat messages flagged as possible advance-payment
@@ -57,11 +59,13 @@ const THRESHOLDS = Object.freeze({
   auctionsUnsettledWarn: 5,
   auctionsWaitingWarn: 5,
   paymentsReviewWarn: 3,
+  signupsPerHour: 30,
+  listingsPerHour: 20,
 });
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, signups1h?: number, listings1h?: number, lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -209,6 +213,22 @@ function buildWarnings(d) {
       level: 'warn',
       code: 'email_failing',
       message: 'Recent emails could not be delivered. Sign-in alerts, password resets and weekly emails may not be reaching people. Check the mail settings and run the email test (npm run test:email).',
+    });
+  }
+  const signups = Number(d.signups1h) || 0;
+  if (signups >= THRESHOLDS.signupsPerHour) {
+    out.push({
+      level: 'warn',
+      code: 'signups_burst',
+      message: `${signups} new accounts were created in the last hour. That is far more than usual. Automatic sign-ups may be running. Check the newest accounts and the sign-in addresses below.`,
+    });
+  }
+  const newListings = Number(d.listings1h) || 0;
+  if (newListings >= THRESHOLDS.listingsPerHour) {
+    out.push({
+      level: 'warn',
+      code: 'listings_burst',
+      message: `${newListings} new listings were created in the last hour. That is far more than usual. Someone may be flooding the site with spam. Check the newest listings.`,
     });
   }
   const refunds = Number(d.refundsWaiting) || 0;

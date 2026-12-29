@@ -12,7 +12,8 @@
 //   sign-ins today. Two more groups of numbers: what is waiting for an administrator
 //   (reports, listings, receipts, verifications, auctions, payments, refunds) and
 //   what may be stuck (items past their expiry, which means a background job may
-//   have stopped); each of those cards opens the admin page where the work is
+//   have stopped, plus new accounts and listings in the last hour, where a sudden
+//   jump means automatic sign-ups or spam); each linked card opens the admin page where the work is
 //   done. Read-only; emails are never shown.
 //   Uses GET /api/admin/security.
 // =============================================================
@@ -109,13 +110,15 @@ export default function AdminSecurity() {
 
           <section className="mt-8" aria-label="Possibly stuck">
             <h2 className="text-lg font-bold text-graphite-900">Possibly stuck</h2>
-            <p className="mt-1 text-sm text-slate">Anything above zero here means an automatic background job may have stopped.</p>
+            <p className="mt-1 text-sm text-slate">Anything above zero in the first four cards means an automatic background job may have stopped. The last-hour cards show sudden bursts of new accounts or listings.</p>
             <div className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-3">
               <Stat to="/admin/auctions?status=live" label="Auctions not closed" value={data.auctionsOverdue ?? 0} hint="Over 10 minutes past the end" />
               <Stat to="/admin/offers?filter=pending" label="Offers not closed" value={data.offersOverdue ?? 0} hint="Over 45 minutes past expiry" />
               <Stat to="/admin/listings?status=published" label="Listings not expired" value={data.listingsOverdue ?? 0} hint="Over 3 hours past expiry" />
               <Stat to="/admin/promotions" label="Promotions not cleared" value={data.promotionsOverdue ?? 0} hint="Over 45 minutes past the end" />
               <Stat label="Emails failed since start" value={data.emailFailed ?? 0} hint={`${(data.emailSent ?? 0).toLocaleString('en-KE')} sent. Counted by this server since it last started`} />
+              <Stat label="New accounts (last hour)" value={data.signups1h ?? 0} hint="A sudden jump can mean automatic sign-ups" />
+              <Stat to="/admin/listings" label="New listings (last hour)" value={data.listings1h ?? 0} hint="A sudden jump can mean spam" />
               <Stat label="Quiet jobs" value={(data.silentJobs || []).length} hint={(data.silentJobs || []).join(', ') || 'None'} />
             </div>
           </section>
