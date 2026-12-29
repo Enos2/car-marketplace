@@ -17,6 +17,9 @@
 //         npm install nodemailer
 //     It is loaded lazily, so the app still starts without it.
 //
+//   Each real delivery attempt is counted (sent or failed, never the address or
+//   text) in services/emailHealth.js, so the admin page can warn when emails fail.
+//
 //   buttonEmail() builds a consistent text + HTML message with a
 //   single call-to-action button. All dynamic text is escaped.
 // =============================================================
@@ -25,6 +28,7 @@
 
 const env = require('../config/env');
 const logger = require('../utils/logger');
+const emailHealth = require('./emailHealth');
 
 const smtpConfigured = !!(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
 
@@ -107,13 +111,16 @@ async function send({ to, subject, text, html, headers }) {
 
   const transport = getTransport();
   if (!transport) {
+    emailHealth.record(false); // SMTP is set up but the mail package is missing: a real delivery failure
     return { ok: false, transport: 'smtp', error: 'Email transport unavailable' };
   }
 
   try {
     await transport.sendMail({ from: env.EMAIL_FROM, to, subject, text, html, ...(headers ? { headers } : {}) });
+    emailHealth.record(true);
     return { ok: true, transport: 'smtp' };
   } catch (err) {
+    emailHealth.record(false);
     logger.warn('Email delivery failed', { subject, reason: err.message });
     return { ok: false, transport: 'smtp', error: 'Email delivery failed' };
   }

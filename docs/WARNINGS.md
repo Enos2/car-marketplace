@@ -39,6 +39,7 @@ code but is missing here, or is listed here but no longer exists.
 | `listings_overdue` | warn | A published listing is over 3 hours past its expiry and still online | The listing expiry job may have stopped; check the server logs (see JOBS.md) |
 | `promotions_overdue` | info | A promotion ended over 45 minutes ago and was not cleared | The promotion job may have stopped; check the server logs (see JOBS.md) |
 | `jobs_silent` | info | The viewing sweep or a weekly email job has run before but not for much longer than its schedule (45 minutes, or 8 days for the weekly emails) | Names the jobs. The server may have been asleep; if it keeps showing, check the server logs (see JOBS.md) |
+| `email_failing` | warn | At least 5 of this server's last 20 real email attempts failed (and at least half), or the last 5 all failed. Counted in server memory since the last start | Check the mail settings (SMTP_* in the Render Environment tab) and run `npm run test:email` |
 | `refunds_waiting` | warn | A paid promotion could not start and is not refunded after 24 hours | Refund it; money is owed to a seller |
 | `scam_messages` | warn | 10+ chat messages flagged as advance-payment scams in a day | Check the reports and the newest listings |
 | `many_locked` | info | 5+ accounts locked right now | Look for a guessing attack |

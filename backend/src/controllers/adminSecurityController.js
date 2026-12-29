@@ -15,7 +15,7 @@
 //   review and paid promotions not refunded for over 24 hours, and seller verification
 //   requests waiting over 48 hours auctions won but not settled after 7 days, auctions waiting for approval and payments held for review over 24 hours, and live auctions
 //   not closed 10 minutes after their end time, open offers (pending or countered) 45 minutes past expiry and published listings
-//   3 hours past expiry, and ended promotions not cleared after 45 minutes (numbers only), and the names of background jobs that have gone quiet
+//   3 hours past expiry, and ended promotions not cleared after 45 minutes (numbers only), and the names of background jobs that have gone quiet, and whether recent emails are failing (outcome counts only)
 //   and the five addresses with the most failed
 //   sign-ins today. Plain warnings come from services/securityOverview.js.
 //   Read-only: it changes nothing. Emails and passwords are never shown.
@@ -37,15 +37,16 @@ const Offer = require('../models/Offer');
 const JobLock = require('../models/JobLock');
 const env = require('../config/env');
 const rules = require('../services/securityOverview');
+const emailHealth = require('../services/emailHealth');
 const asyncHandler = require('../utils/asyncHandler');
 
 const HOUR = 3600000;
 
 /**
  * @param {Date} [now]
- * @param {{ Report?: object, Vehicle?: object, Viewing?: object, Payment?: object, SellerProfile?: object, Auction?: object, Offer?: object, JobLock?: object }} [extra] optional extra models; without them the "waiting" numbers are left out
+ * @param {{ Report?: object, Vehicle?: object, Viewing?: object, Payment?: object, SellerProfile?: object, Auction?: object, Offer?: object, JobLock?: object, emailHealth?: object }} [extra] optional extra models; without them the "waiting" numbers are left out
  */
-async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction, Offer, JobLock } = {}) {
+async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction, Offer, JobLock, emailHealth: emailTracker } = {}) {
   const d1 = new Date(now.getTime() - 24 * HOUR);
   const d7 = new Date(now.getTime() - 7 * 24 * HOUR);
   const h48 = new Date(now.getTime() - 48 * HOUR);
@@ -103,7 +104,6 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
     : 0;
 
   // Offers and listings that should have been closed by their expiry jobs (numbers only; shows a job is stuck).
-  // "open" is true while an offer is pending or countered, the same test the offer expiry job uses.
   const offersOverdue = Offer
     ? await Offer.countDocuments({ open: true, expiresAt: { $lte: new Date(now.getTime() - 45 * 60000) } })
     : 0;
@@ -128,8 +128,12 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
     });
   }
 
+  // How real email delivery has gone since this server started (outcomes only, never addresses).
+  const email = emailTracker ? emailTracker.snapshot() : null;
+  const emailFailing = !!(email && email.failing);
+
   const data = {
-    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, auctionsOverdue, offersOverdue, listingsOverdue, promotionsOverdue, silentJobs, lockedNow,
+    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, auctionsOverdue, offersOverdue, listingsOverdue, promotionsOverdue, silentJobs, emailFailing, emailSent: email ? email.sent : 0, emailFailed: email ? email.failed : 0, lockedNow,
     reuseFamilies7d: Array.isArray(reuseFamilies) ? reuseFamilies.length : 0,
     adminsWithoutMfa: admins.map((a) => ({ _id: a._id, name: a.name })),
     topIps: rules.cleanTopIps(ipRows),
@@ -138,7 +142,7 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
 }
 
 const getSecurityOverview = asyncHandler(async (req, res) => {
-  res.json({ data: await gather(new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction, Offer, JobLock }) });
+  res.json({ data: await gather(new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction, Offer, JobLock, emailHealth }) });
 });
 
 module.exports = { getSecurityOverview, _internal: { gather } };

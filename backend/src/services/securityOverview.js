@@ -33,6 +33,7 @@
 //                                 (the promotion job may have stopped; search already ignores ended promotions)
 //     jobs_silent           info  a background job that has run before has not run for much longer than
 //                                 its schedule (viewing sweep, weekly emails). Names the jobs.
+//     email_failing         warn  recent email deliveries keep failing (this server's memory since it started)
 //     refunds_waiting       warn  1+ paid promotions that could not start and are still not refunded
 //                                 after 24 hours (money owed to a seller)
 //     scam_messages         warn  10+ chat messages flagged as possible advance-payment
@@ -60,7 +61,7 @@ const THRESHOLDS = Object.freeze({
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -203,6 +204,13 @@ function buildWarnings(d) {
       message: `${silent.length === 1 ? 'This background job has' : 'These background jobs have'} not run for much longer than ${silent.length === 1 ? 'its' : 'their'} schedule: ${silent.join(', ')}. The server may have been asleep or the job may have stopped. Check the server logs.`,
     });
   }
+  if (d.emailFailing === true) {
+    out.push({
+      level: 'warn',
+      code: 'email_failing',
+      message: 'Recent emails could not be delivered. Sign-in alerts, password resets and weekly emails may not be reaching people. Check the mail settings and run the email test (npm run test:email).',
+    });
+  }
   const refunds = Number(d.refundsWaiting) || 0;
   if (refunds > 0) {
     out.push({
@@ -222,10 +230,9 @@ const DAY_MS = 86400000;
 
 /**
  * Which jobs have gone quiet? Each job's lock row records lastRunAt every time the job
- * starts (older rows without it fall back to their last-updated time), so it is a heartbeat.
- * A job counts as silent only when it is switched on, has run at least once before
- * (a row exists), and its last run is older than the allowed gap. Names only: no data
- * about people.
+ * starts (older rows without it fall back to their last-updated time), so it is a heartbeat. A job counts as silent only when it
+ * is switched on, has run at least once before (a row exists), and its last run is
+ * older than the allowed gap. Names only: no data about people.
  * @param {{ name: string, lastRunAt?: any, updatedAt?: any }[]} locks
  * @param {Date} now
  * @param {{ viewingSweepEnabled?: boolean, viewingSweepMinutes?: number, sellerDigestEnabled?: boolean, buyerDigestEnabled?: boolean }} s

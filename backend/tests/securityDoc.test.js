@@ -9,7 +9,8 @@
 //     - a test file named in the table does not exist;
 //     - a document named in the table does not exist;
 //     - an `npm run ...` script named in the table is missing from the
-//       package.json files.
+//       package.json files;
+//     - the Admin warnings row stops mentioning stopped jobs and failing emails.
 // =============================================================
 
 'use strict';
@@ -52,6 +53,14 @@ test('every npm script named in the table exists in a package.json', () => {
   const named = [...table.matchAll(/`npm run ([\w:-]+)`/g)].map((m) => m[1]);
   assert.ok(named.length >= 3);
   for (const s of named) assert.ok(scripts.has(s), `npm run ${s} is not a script`);
+});
+
+test('the admin warnings row mentions stopped jobs and failing emails', () => {
+  const row = table.split('\n').find((l) => l.startsWith('| Admin warnings'));
+  assert.ok(row, 'Admin warnings row missing');
+  assert.match(row, /background job/);
+  assert.match(row, /emails keep failing/);
+  assert.match(doc, /memory of one server/);
 });
 
 // =============================================================

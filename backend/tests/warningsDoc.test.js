@@ -30,7 +30,7 @@ function adminCodes() {
   return new Set(buildWarnings({
     failed24h: big, locked24h: big, mfaFailed24h: big, failed7d: big, lockedNow: big, reuseFamilies7d: big,
     emailChangeFailed24h: big, emailChanged24h: big, scamMessages24h: big, reportsWaiting: big, listingsWaiting: big,
-    receiptsWaiting: big, refundsWaiting: big, verificationsWaiting: big, auctionsUnsettled: big, auctionsWaiting: big, paymentsReview: big, auctionsOverdue: big, offersOverdue: big, listingsOverdue: big, promotionsOverdue: big, silentJobs: ['viewing-sweep'],
+    receiptsWaiting: big, refundsWaiting: big, verificationsWaiting: big, auctionsUnsettled: big, auctionsWaiting: big, paymentsReview: big, auctionsOverdue: big, offersOverdue: big, listingsOverdue: big, promotionsOverdue: big, silentJobs: ['viewing-sweep'], emailFailing: true,
     adminsWithoutMfa: [{ _id: 1, name: 'x' }], topIps: [{ ip: '1.2.3.4', count: big }],
   }).map((w) => w.code));
 }

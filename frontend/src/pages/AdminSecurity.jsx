@@ -13,7 +13,7 @@
 //   (reports, listings, receipts, verifications, auctions, payments, refunds) and
 //   what may be stuck (items past their expiry, which means a background job may
 //   have stopped); each of those cards opens the admin page where the work is
-//   done, already filtered where that page allows it. Read-only; emails are never shown.
+//   done. Read-only; emails are never shown.
 //   Uses GET /api/admin/security.
 // =============================================================
 
@@ -115,6 +115,7 @@ export default function AdminSecurity() {
               <Stat to="/admin/offers?filter=pending" label="Offers not closed" value={data.offersOverdue ?? 0} hint="Over 45 minutes past expiry" />
               <Stat to="/admin/listings?status=published" label="Listings not expired" value={data.listingsOverdue ?? 0} hint="Over 3 hours past expiry" />
               <Stat to="/admin/promotions" label="Promotions not cleared" value={data.promotionsOverdue ?? 0} hint="Over 45 minutes past the end" />
+              <Stat label="Emails failed since start" value={data.emailFailed ?? 0} hint={`${(data.emailSent ?? 0).toLocaleString('en-KE')} sent. Counted by this server since it last started`} />
               <Stat label="Quiet jobs" value={(data.silentJobs || []).length} hint={(data.silentJobs || []).join(', ') || 'None'} />
             </div>
           </section>

@@ -52,8 +52,10 @@ answer as fast as a small team can, fix the problem, and thank you.
 | Photos | Type and size limits, decoded and re-encoded, metadata removed | backend tests |
 | Email links | One-click "stop these emails" links are signed, expire after 60 days and can only switch alerts off | `backend/tests/unsubscribe.test.js` |
 | Moderation | Reports from trusted accounts hold a listing for review; reporters are never shown to sellers | backend tests |
-| Admin warnings | The admin security page turns raw counts into plain warnings (guessing attacks, stolen-token signs, administrators without two-factor, waiting reports, listings, receipts, verifications, auctions and payments, unrefunded promotions, scam messages), and they say when a background job (auctions, offers, listing expiry, promotions, viewing sweep, weekly emails) seems to have stopped. They show numbers only, never names of people, emails, amounts or message text (the only names shown are administrators without two-factor and background jobs). Every warning is written down with what to do | `docs/WARNINGS.md`, `backend/tests/warningsDoc.test.js` and one test per warning |
+| Admin warnings | The admin security page turns raw counts into plain warnings (guessing attacks, stolen-token signs, administrators without two-factor, waiting reports, listings, receipts, verifications, auctions and payments, unrefunded promotions, scam messages), and they say when a background job (auctions, offers, listing expiry, promotions, viewing sweep, weekly emails) seems to have stopped or when emails keep failing to send (the email memory keeps only counts and times, never addresses or text). They show numbers only, never names of people, emails, amounts or message text (the only names shown are administrators without two-factor and background jobs). Every warning is written down with what to do | `docs/WARNINGS.md`, `backend/tests/warningsDoc.test.js` and one test per warning |
 | Automatic notices | Security and account notices can never be switched off, so a stolen session cannot silence a sign-in alert or a moderation decision. Notice texts carry no amounts, names, contact details or private message text, and the hidden auction reserve price is never put in one. Every notice type is written down | `docs/NOTIFICATIONS.md`, `backend/tests/notificationsDoc.test.js`, `auctionSellerNotices.test.js` |
+| Code habits | The server code never uses `eval`, `new Function`, `Math.random` (tokens come from `crypto`) or shell commands, and it writes to the log only through the logger, except in a few start-up files. Messages never send people to a `backend/.env` file that does not exist | `backend/tests/codeHygiene.test.js` |
+| Documents | Every document is listed in `docs/README.md`; no document holds a secret-looking value or a real email address; the names of tests, documents and scripts quoted in this table must exist | `backend/tests/docsIndex.test.js`, `securityDoc.test.js` |
 | Background jobs | Every job catches its own errors, runs once even with several servers (database lock or atomic update) and is written down with how to switch it off | `docs/JOBS.md`, `backend/tests/jobsDoc.test.js` |
 | Monitoring | Alert email for bursts of server errors; uptime checks on `/api/health` and `/api/ready` | `docs/MONITORING.md` |
 | Backups | Backup, verify and a restore rehearsal into a scratch database | `npm run backup:verify`, `npm run restore:rehearse` |
@@ -90,8 +92,9 @@ answer as fast as a small team can, fix the problem, and thank you.
   starting values chosen without real traffic. Adjust them in
   `backend/src/services/securityOverview.js` once the team sees how many
   items normally wait.
-- The weekly seller email lists only the 6 most urgent items; the dashboard
-  lists all of them.
+- The "emails are failing" warning is counted in the memory of one server since it last started. It starts empty after a restart, and with several servers each one sees only its own emails.
+- The weekly seller email lists only the 6 most urgent items and says how many
+  more wait on the dashboard, which lists all of them.
 - The rate-limit test checks that a limiter is attached to each route, not how strict the limits are.
 - Registering with an email that already has an account says so, which tells a
   stranger that the email is registered. This is a deliberate trade-off for a
