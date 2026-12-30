@@ -23,6 +23,8 @@
 //     - Password change/reset bumps tokenVersion and revokes every
 //       refresh token, which ends all other sessions immediately.
 //     - Security events are written to the append-only audit log.
+//     - Sign-in and reset attempts for unknown addresses are recorded too
+//       (no email, no account), so guessing against them stays visible.
 //     - Emails that carry a link (confirm your email, reset your password) and
 //       the security alerts are written in the account's language (English or
 //       Kiswahili); sign-up and "forgot password" accept an optional language.
@@ -258,6 +260,8 @@ const login = asyncHandler(async (req, res) => {
   const user = await User.findOne({ email }).select('+passwordHash');
   if (!user) {
     await User.dummyVerify(password);
+    // Recorded without any account or email, so the admin security page can still see guessing against addresses that do not exist.
+    await audit(req, null, 'auth.login.failed', null, { unknownAccount: true });
     throw ApiError.unauthorized('Invalid credentials');
   }
 
@@ -457,6 +461,9 @@ const forgotPassword = asyncHandler(async (req, res) => {
       footnote: m.footnote,
     });
     await audit(req, user._id, 'auth.password.reset.requested', user._id);
+  } else {
+    // Recorded without any account or email, so a flood of reset requests for addresses that do not exist is still counted.
+    await audit(req, null, 'auth.password.reset.requested', null, { unknownAccount: true });
   }
 
   // Same response whether or not the account exists.

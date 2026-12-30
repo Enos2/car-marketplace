@@ -36,6 +36,10 @@
 //     email_failing         warn  recent email deliveries keep failing (this server's memory since it started)
 //     signups_burst         warn  30+ new accounts created in the last hour (automatic sign-ups, or a campaign)
 //     listings_burst        warn  20+ new listings created in the last hour (spam, or one account flooding the site)
+//     reset_flood           warn  30+ password-reset requests in the last hour (someone is mass-testing addresses,
+//                                 or flooding inboxes)
+//     mfa_disabled          warn  5+ two-factor switch-offs in a day (accounts being taken over)
+//     mfa_locked            warn  3+ accounts locked out of two-factor codes in a day (a stolen password in use)
 //     refunds_waiting       warn  1+ paid promotions that could not start and are still not refunded
 //                                 after 24 hours (money owed to a seller)
 //     scam_messages         warn  10+ chat messages flagged as possible advance-payment
@@ -61,12 +65,15 @@ const THRESHOLDS = Object.freeze({
   paymentsReviewWarn: 3,
   signupsPerHour: 30,
   listingsPerHour: 20,
+  resetRequestsPerHour: 30,
+  mfaDisabledPerDay: 5,
+  mfaLockedPerDay: 3,
 });
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, signups1h?: number, listings1h?: number, lockedNow: number, reuseFamilies7d: number,
- *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[] }} d
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, signups1h?: number, listings1h?: number, resetRequests1h?: number, mfaDisabled24h?: number, mfaLocked24h?: number, lockedNow: number, reuseFamilies7d: number,
+ *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[], topResetIps?: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
   const out = [];
@@ -229,6 +236,30 @@ function buildWarnings(d) {
       level: 'warn',
       code: 'listings_burst',
       message: `${newListings} new listings were created in the last hour. That is far more than usual. Someone may be flooding the site with spam. Check the newest listings.`,
+    });
+  }
+  const resets = Number(d.resetRequests1h) || 0;
+  if (resets >= THRESHOLDS.resetRequestsPerHour) {
+    out.push({
+      level: 'warn',
+      code: 'reset_flood',
+      message: `${resets} password-reset requests were made in the last hour. That is far more than usual. Someone may be testing many addresses or flooding inboxes. Check the reset-request addresses below.`,
+    });
+  }
+  const mfaOff = Number(d.mfaDisabled24h) || 0;
+  if (mfaOff >= THRESHOLDS.mfaDisabledPerDay) {
+    out.push({
+      level: 'warn',
+      code: 'mfa_disabled',
+      message: `Two-factor was switched off ${mfaOff} times in the last 24 hours. That is more than usual and can mean accounts are being taken over. Check the audit log.`,
+    });
+  }
+  const mfaLock = Number(d.mfaLocked24h) || 0;
+  if (mfaLock >= THRESHOLDS.mfaLockedPerDay) {
+    out.push({
+      level: 'warn',
+      code: 'mfa_locked',
+      message: `${mfaLock} accounts were locked out of two-factor codes in the last 24 hours after repeated wrong codes. Someone who knows those passwords may be trying to get in. Check the audit log.`,
     });
   }
   const refunds = Number(d.refundsWaiting) || 0;

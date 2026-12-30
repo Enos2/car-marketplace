@@ -42,6 +42,9 @@ code but is missing here, or is listed here but no longer exists.
 | `email_failing` | warn | At least 5 of this server's last 20 real email attempts failed (and at least half), or the last 5 all failed. Counted in server memory since the last start | Check the mail settings (SMTP_* in the Render Environment tab) and run `npm run test:email` |
 | `signups_burst` | warn | 30+ new accounts created in the last hour | Check the newest accounts; automatic sign-ups may be running. Consider tightening the sign-up rate limit |
 | `listings_burst` | warn | 20+ new listings created in the last hour | Check the newest listings for spam and who posted them |
+| `reset_flood` | warn | 30+ password-reset requests in the last hour | Someone may be testing many addresses or flooding inboxes; check the sign-in addresses and the rate limits |
+| `mfa_disabled` | warn | Two-factor switched off 5+ times in a day | Possible account takeovers; check the audit log (`auth.mfa.disabled`) |
+| `mfa_locked` | warn | 3+ accounts locked out of two-factor codes in a day | Someone knows those passwords; check the audit log (`auth.mfa.locked`) and tell the owners to change them |
 | `refunds_waiting` | warn | A paid promotion could not start and is not refunded after 24 hours | Refund it; money is owed to a seller |
 | `scam_messages` | warn | 10+ chat messages flagged as advance-payment scams in a day | Check the reports and the newest listings |
 | `many_locked` | info | 5+ accounts locked right now | Look for a guessing attack |

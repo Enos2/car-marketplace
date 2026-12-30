@@ -15,9 +15,9 @@
 //   review and paid promotions not refunded for over 24 hours, and seller verification
 //   requests waiting over 48 hours auctions won but not settled after 7 days, auctions waiting for approval and payments held for review over 24 hours, and live auctions
 //   not closed 10 minutes after their end time, open offers (pending or countered) 45 minutes past expiry and published listings
-//   3 hours past expiry, and ended promotions not cleared after 45 minutes (numbers only), and the names of background jobs that have gone quiet, and whether recent emails are failing (outcome counts only), and how many accounts and listings were created in the last hour (numbers only)
+//   3 hours past expiry, and ended promotions not cleared after 45 minutes (numbers only), and the names of background jobs that have gone quiet, and whether recent emails are failing (outcome counts only), and how many accounts and listings were created in the last hour, password-reset requests in the last hour, and two-factor switch-offs and lock-outs in the last day (numbers only)
 //   and the five addresses with the most failed
-//   sign-ins today. Plain warnings come from services/securityOverview.js.
+//   sign-ins today and the five with the most password-reset requests in the last hour. Plain warnings come from services/securityOverview.js.
 //   Read-only: it changes nothing. Emails and passwords are never shown.
 // =============================================================
 
@@ -131,6 +131,15 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
   // New accounts and new listings in the last hour (numbers only; a sudden burst means automatic sign-ups or spam). Accounts are counted from the sign-up entries of the audit log.
   const h1 = new Date(now.getTime() - HOUR);
   const signups1h = await count('auth.register', h1);
+  const resetRequests1h = await count('auth.password.reset.requested', h1);
+  const mfaDisabled24h = await count('auth.mfa.disabled', d1);
+  const mfaLocked24h = await count('auth.mfa.locked', d1);
+  const resetIpRows = await AuditLog.aggregate([
+    { $match: { action: 'auth.password.reset.requested', createdAt: { $gte: h1 }, ip: { $ne: '' } } },
+    { $group: { _id: '$ip', count: { $sum: 1 } } },
+    { $sort: { count: -1 } },
+    { $limit: 5 },
+  ]);
   const listings1h = Vehicle ? await Vehicle.countDocuments({ createdAt: { $gte: h1 }, deletedAt: null }) : 0;
 
   // How real email delivery has gone since this server started (outcomes only, never addresses).
@@ -138,10 +147,11 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
   const emailFailing = !!(email && email.failing);
 
   const data = {
-    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, auctionsOverdue, offersOverdue, listingsOverdue, promotionsOverdue, silentJobs, emailFailing, signups1h, listings1h, emailSent: email ? email.sent : 0, emailFailed: email ? email.failed : 0, lockedNow,
+    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, auctionsOverdue, offersOverdue, listingsOverdue, promotionsOverdue, silentJobs, emailFailing, signups1h, listings1h, resetRequests1h, mfaDisabled24h, mfaLocked24h, emailSent: email ? email.sent : 0, emailFailed: email ? email.failed : 0, lockedNow,
     reuseFamilies7d: Array.isArray(reuseFamilies) ? reuseFamilies.length : 0,
     adminsWithoutMfa: admins.map((a) => ({ _id: a._id, name: a.name })),
     topIps: rules.cleanTopIps(ipRows),
+    topResetIps: rules.cleanTopIps(resetIpRows),
   };
   return { ...data, warnings: rules.buildWarnings(data), generatedAt: now };
 }

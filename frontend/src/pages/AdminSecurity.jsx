@@ -8,8 +8,10 @@
 //   first (administrators without two-factor, many failed sign-ins,
 //   reused session tokens, refused email-address changes), then the numbers: failed sign-ins and
 //   lockouts in the last 24 hours and 7 days, failed two-factor codes,
-//   accounts locked now, email-address changes, and the addresses with the most failed
-//   sign-ins today. Two more groups of numbers: what is waiting for an administrator
+//   accounts locked now, email-address changes, password-reset requests, two-factor
+//   switch-offs and lock-outs, and the addresses with the most failed
+//   sign-ins today and, when there are any, the addresses with the most password-reset
+//   requests in the last hour. Two more groups of numbers: what is waiting for an administrator
 //   (reports, listings, receipts, verifications, auctions, payments, refunds) and
 //   what may be stuck (items past their expiry, which means a background job may
 //   have stopped, plus new accounts and listings in the last hour, where a sudden
@@ -91,6 +93,9 @@ export default function AdminSecurity() {
             <Stat label="Admins without two-factor" value={data.adminsWithoutMfa.length} />
             <Stat label="Email changes refused (24h)" value={data.emailChangeFailed24h || 0} hint="Wrong password" />
             <Stat label="Email addresses changed (24h)" value={data.emailChanged24h || 0} />
+            <Stat label="Password resets asked (1h)" value={data.resetRequests1h || 0} hint="A sudden jump can mean address testing" />
+            <Stat label="Two-factor switched off (24h)" value={data.mfaDisabled24h || 0} />
+            <Stat label="Locked out of two-factor (24h)" value={data.mfaLocked24h || 0} hint="After repeated wrong codes" />
           </section>
 
           <section className="mt-8" aria-label="Waiting for a decision">
@@ -138,6 +143,20 @@ export default function AdminSecurity() {
               </ul>
             )}
           </section>
+
+          {(data.topResetIps || []).length > 0 && (
+            <section className="mt-8">
+              <h2 className="text-lg font-bold text-graphite-900">Most password-reset requests in the last hour, by address</h2>
+              <ul className="card mt-3 divide-y divide-ivory-200">
+                {data.topResetIps.map((r) => (
+                  <li key={r.ip} className="flex items-center justify-between px-5 py-3 text-sm">
+                    <span className="font-mono text-graphite-800">{r.ip}</span>
+                    <span className="font-semibold text-graphite-900">{r.count} requests</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <p className="mt-8 text-xs text-slate">
             Updated {new Date(data.generatedAt).toLocaleString()}. Every sign-in event is also in the{' '}

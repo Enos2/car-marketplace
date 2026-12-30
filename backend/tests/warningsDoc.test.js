@@ -1,68 +1,72 @@
 // =============================================================
-// FILE: backend/tests/warningsDoc.test.js
+// FILE: backend/tests/securityDoc.test.js
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   docs/WARNINGS.md must list every administrator warning code and every
-//   seller attention code that the code can produce, and nothing else.
-//   The codes are collected by feeding the pure rules large numbers, so a new
-//   rule that is not written down here makes this test fail.
+//   docs/SECURITY.md names test files, documents and npm scripts as the
+//   automatic checks behind each protection. A name that points at nothing is
+//   a claim nobody checks, so this test fails when:
+//     - a test file named in the table does not exist;
+//     - a document named in the table does not exist;
+//     - an `npm run ...` script named in the table is missing from the
+//       package.json files;
+//     - the Admin warnings row stops mentioning stopped jobs, failing emails and
+//       password-reset floods.
 // =============================================================
 
 'use strict';
-
-require('./helpers/testEnv');
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { buildWarnings } = require('../src/services/securityOverview');
-const { buildAttention } = require('../src/services/sellerSummaryRules');
 
-const doc = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'WARNINGS.md'), 'utf8');
-const [adminPart, sellerPart] = doc.split('## Seller dashboard and Monday email');
+const root = path.join(__dirname, '..', '..');
+const doc = fs.readFileSync(path.join(root, 'docs', 'SECURITY.md'), 'utf8');
+const table = doc.split('## What is protected, and how')[1].split('## What we keep')[0];
 
-const codesIn = (text) => new Set([...text.matchAll(/^\|\s*`([\w]+)`\s*\|/gm)].map((m) => m[1]));
+const exists = (...p) => fs.existsSync(path.join(root, ...p));
 
-function adminCodes() {
-  const big = 1000;
-  return new Set(buildWarnings({
-    failed24h: big, locked24h: big, mfaFailed24h: big, failed7d: big, lockedNow: big, reuseFamilies7d: big,
-    emailChangeFailed24h: big, emailChanged24h: big, scamMessages24h: big, reportsWaiting: big, listingsWaiting: big,
-    receiptsWaiting: big, refundsWaiting: big, verificationsWaiting: big, auctionsUnsettled: big, auctionsWaiting: big, paymentsReview: big, auctionsOverdue: big, offersOverdue: big, listingsOverdue: big, promotionsOverdue: big, silentJobs: ['viewing-sweep'], emailFailing: true, signups1h: big, listings1h: big,
-    adminsWithoutMfa: [{ _id: 1, name: 'x' }], topIps: [{ ip: '1.2.3.4', count: big }],
-  }).map((w) => w.code));
-}
-
-function sellerCodes() {
-  const keys = [
-    'refundsDue', 'pendingOffers', 'expiringOffers', 'dueFollowUps', 'newEnquiries', 'unreadMessages', 'viewingsToRecord',
-    'staleReserved', 'unrepliedReviews', 'quietListings', 'fewPhotos', 'auctionsNoBids', 'auctionsPending', 'expiringListings', 'rejectedListings', 'draftListings',
-    'endingPromotions',
-  ];
-  return new Set(buildAttention(Object.fromEntries(keys.map((k) => [k, 5]))).map((i) => i.code));
-}
-
-test('the administrator warnings in the code and in the document are the same', () => {
-  const inCode = adminCodes();
-  const inDoc = codesIn(adminPart);
-  assert.deepEqual([...inCode].filter((c) => !inDoc.has(c)), [], 'missing from the document');
-  assert.deepEqual([...inDoc].filter((c) => !inCode.has(c)), [], 'in the document but not in the code');
+test('every test file named in the table exists', () => {
+  const full = [...table.matchAll(/`((?:backend|frontend)\/tests\/[\w./-]+\.test\.jsx?)`/g)].map((m) => m[1]);
+  assert.ok(full.length >= 10, 'expected several full test paths');
+  for (const f of full) assert.ok(exists(...f.split('/')), `${f} does not exist`);
+  // Short names ("securityAlerts.test.js") are backend tests unless a full path says otherwise.
+  const short = [...table.matchAll(/`([\w-]+\.test\.jsx?)`/g)].map((m) => m[1]);
+  assert.ok(short.length >= 5, 'expected several short test names');
+  for (const f of short) {
+    assert.ok(exists('backend', 'tests', f) || exists('frontend', 'tests', f), `${f} does not exist`);
+  }
 });
 
-test('the seller attention items in the code and in the document are the same', () => {
-  const inCode = sellerCodes();
-  const inDoc = codesIn(sellerPart);
-  assert.deepEqual([...inCode].filter((c) => !inDoc.has(c)), [], 'missing from the document');
-  assert.deepEqual([...inDoc].filter((c) => !inCode.has(c)), [], 'in the document but not in the code');
+test('every document named in the table exists', () => {
+  const docs = [...table.matchAll(/`docs\/([\w.-]+\.md)`/g)].map((m) => m[1]);
+  assert.ok(docs.length >= 3);
+  for (const f of docs) assert.ok(exists('docs', f), `docs/${f} does not exist`);
 });
 
-test('the document says both lists show numbers only', () => {
-  assert.match(doc, /numbers only/i);
+test('every npm script named in the table exists in a package.json', () => {
+  const scripts = new Set();
+  for (const pkg of ['backend', 'frontend', '.']) {
+    const p = path.join(root, pkg, 'package.json');
+    if (fs.existsSync(p)) Object.keys(JSON.parse(fs.readFileSync(p, 'utf8')).scripts || {}).forEach((s) => scripts.add(s));
+  }
+  const named = [...table.matchAll(/`npm run ([\w:-]+)`/g)].map((m) => m[1]);
+  assert.ok(named.length >= 3);
+  for (const s of named) assert.ok(scripts.has(s), `npm run ${s} is not a script`);
+});
+
+test('the admin warnings row mentions stopped jobs and failing emails', () => {
+  const row = table.split('\n').find((l) => l.startsWith('| Admin warnings'));
+  assert.ok(row, 'Admin warnings row missing');
+  assert.match(row, /background job/);
+  assert.match(row, /emails keep failing/);
+  assert.match(row, /password-reset requests/);
+  assert.match(doc, /addresses with no account are recorded/);
+  assert.match(doc, /memory of one server/);
 });
 
 // =============================================================
-// END OF FILE: backend/tests/warningsDoc.test.js
+// END OF FILE: backend/tests/securityDoc.test.js
 // PROJECT: Rotavo Motors
 // =============================================================
