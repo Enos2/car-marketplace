@@ -23,7 +23,7 @@ that is not listed here, or when an action listed here no longer exists.
 ## Sign-in and sessions
 
 | Action | Written when | Read by |
-|---|---|---|
+| --- | --- | --- |
 | `auth.register` | A new account is created | `signups_burst` warning |
 | `auth.register.refused` | A sign-up is refused because the address already has an account (no actor, no email) | `signup_probing` warning |
 | `auth.login.success` | A sign-in completes (with two-factor, the entry says which kind of code) | Account activity list |
@@ -37,11 +37,11 @@ that is not listed here, or when an action listed here no longer exists.
 ## Passwords and email address
 
 | Action | Written when | Read by |
-|---|---|---|
+| --- | --- | --- |
 | `auth.password.changed` | The owner changes the password | Account activity list |
-| `auth.password.change.failed` | A password change with the wrong current password | Account activity list, security checkup |
+| `auth.password.change.failed` | A password change with the wrong current password | Account activity list, security checkup, `password_change_failures` warning |
 | `auth.password.reset.requested` | A reset link is asked for. Also written for an address with no account (no actor, no email) | Account activity list (known accounts only), `reset_flood` warning, the reset-request addresses list |
-| `auth.password.reset` | A reset link is used to set a new password | Account activity list |
+| `auth.password.reset` | A reset link is used to set a new password | Account activity list, `resets_completed` warning |
 | `auth.email.change.requested` | The owner asks to change the email address (the new address is stored masked) | Account activity list |
 | `auth.email.change.failed` | An email change with the wrong password | Account activity list, `email_change_failures` warning |
 | `auth.email.changed` | The new address is confirmed (stored masked) | Account activity list, `email_changes` note |
@@ -50,7 +50,7 @@ that is not listed here, or when an action listed here no longer exists.
 ## Two-factor
 
 | Action | Written when | Read by |
-|---|---|---|
+| --- | --- | --- |
 | `auth.mfa.enabled` | Two-factor is switched on | Account activity list |
 | `auth.mfa.disabled` | Two-factor is switched off | Account activity list, `mfa_disabled` warning |
 | `auth.mfa.failed` | A wrong two-factor code | Account activity list, failed two-factor number, security checkup |
@@ -60,7 +60,7 @@ that is not listed here, or when an action listed here no longer exists.
 ## Accounts
 
 | Action | Written when | Read by |
-|---|---|---|
+| --- 6| ---|---|
 | `account.exported` | The owner downloads their data | History only |
 | `account.delete.failed` | Closing an account with a wrong password | History only |
 | `account.deleted` | An account is closed | Nothing (history only) |
@@ -68,7 +68,7 @@ that is not listed here, or when an action listed here no longer exists.
 ## Administrator decisions
 
 | Action | Written when | Read by |
-|---|---|---|
+| --- | --- | --- |
 | `vehicle.approve` | A listing is approved | History only |
 | `vehicle.reject` | A listing is rejected (with the reason) | History only |
 | `vehicle.remove` | A listing is removed (with the reason) | History only |
@@ -102,7 +102,7 @@ that is not listed here, or when an action listed here no longer exists.
 ## Sellers and the system
 
 | Action | Written when | Read by |
-|---|---|---|
+| --- | --- | --- |
 | `verification.submitted` | A seller sends a verification request | History only |
 | `listing.duplicate` | A seller copies a listing | History only |
 | `listings.bulk_price` | A seller changes many prices at once | History only |

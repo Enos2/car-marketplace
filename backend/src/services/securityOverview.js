@@ -40,6 +40,8 @@
 //                                 (someone is checking which addresses are registered)
 //     reset_flood           warn  30+ password-reset requests in the last hour (someone is mass-testing addresses,
 //                                 or flooding inboxes)
+//     password_change_failures warn 5+ refused password changes in a day (a stolen session trying to lock the owner out)
+//     resets_completed      warn  15+ password resets finished in a day (accounts may be taken over through email)
 //     mfa_disabled          warn  5+ two-factor switch-offs in a day (accounts being taken over)
 //     mfa_locked            warn  3+ accounts locked out of two-factor codes in a day (a stolen password in use)
 //     refunds_waiting       warn  1+ paid promotions that could not start and are still not refunded
@@ -71,11 +73,13 @@ const THRESHOLDS = Object.freeze({
   resetRequestsPerHour: 30,
   mfaDisabledPerDay: 5,
   mfaLockedPerDay: 3,
+  passwordChangeFailuresPerDay: 5,
+  resetsCompletedPerDay: 15,
 });
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, signups1h?: number, listings1h?: number, resetRequests1h?: number, signupsRefused1h?: number, mfaDisabled24h?: number, mfaLocked24h?: number, lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, signups1h?: number, listings1h?: number, resetRequests1h?: number, signupsRefused1h?: number, mfaDisabled24h?: number, mfaLocked24h?: number, passwordChangeFailed24h?: number, resetsCompleted24h?: number, lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[], topResetIps?: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -271,6 +275,22 @@ function buildWarnings(d) {
       level: 'warn',
       code: 'mfa_locked',
       message: `${mfaLock} accounts were locked out of two-factor codes in the last 24 hours after repeated wrong codes. Someone who knows those passwords may be trying to get in. Check the audit log.`,
+    });
+  }
+  const pwFail = Number(d.passwordChangeFailed24h) || 0;
+  if (pwFail >= THRESHOLDS.passwordChangeFailuresPerDay) {
+    out.push({
+      level: 'warn',
+      code: 'password_change_failures',
+      message: `${pwFail} password changes were refused in the last 24 hours because the current password was wrong. Someone using a stolen session may be trying to lock an owner out. Check the audit log.`,
+    });
+  }
+  const resetsDone = Number(d.resetsCompleted24h) || 0;
+  if (resetsDone >= THRESHOLDS.resetsCompletedPerDay) {
+    out.push({
+      level: 'warn',
+      code: 'resets_completed',
+      message: `${resetsDone} password resets were finished in the last 24 hours. That is more than usual and can mean email accounts are being used to take over accounts. Check the audit log.`,
     });
   }
   const refunds = Number(d.refundsWaiting) || 0;

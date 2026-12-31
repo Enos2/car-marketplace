@@ -21,7 +21,7 @@ code but is missing here, or is listed here but no longer exists.
 ## Administrator security page (`/admin/security`)
 
 | Code | Level | When it appears | What to do |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `admins_without_mfa` | warn | An active administrator has no two-factor | Ask them to switch it on today |
 | `credential_stuffing` | warn | One address failed 20+ sign-ins in a day, or 100+ failures in total | Check the addresses listed; consider blocking them |
 | `token_reuse` | warn | An old session token was used again (7 days) | Treat the account as possibly stolen; ask the owner to change the password |
@@ -45,6 +45,8 @@ code but is missing here, or is listed here but no longer exists.
 | `signup_probing` | warn | 30+ sign-ups refused in the last hour because the address already has an account | Someone may be checking which addresses are registered; check the sign-in addresses and the sign-up rate limit |
 | `reset_flood` | warn | 30+ password-reset requests in the last hour | Someone may be testing many addresses or flooding inboxes; check the sign-in addresses and the rate limits |
 | `mfa_disabled` | warn | Two-factor switched off 5+ times in a day | Possible account takeovers; check the audit log (`auth.mfa.disabled`) |
+| `password_change_failures` | warn | 5+ refused password changes in a day (wrong current password) | A stolen session may be trying to lock an owner out; check the audit log (`auth.password.change.failed`) |
+| `resets_completed` | warn | 15+ password resets finished in a day | Email accounts may be used to take over accounts; check the audit log (`auth.password.reset`) |
 | `mfa_locked` | warn | 3+ accounts locked out of two-factor codes in a day | Someone knows those passwords; check the audit log (`auth.mfa.locked`) and tell the owners to change them |
 | `refunds_waiting` | warn | A paid promotion could not start and is not refunded after 24 hours | Refund it; money is owed to a seller |
 | `scam_messages` | warn | 10+ chat messages flagged as advance-payment scams in a day | Check the reports and the newest listings |
@@ -53,7 +55,7 @@ code but is missing here, or is listed here but no longer exists.
 ## Seller dashboard and Monday email
 
 | Code | Level | When it appears | Where it links |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `refund_due` | high | A promotion payment is being refunded because it could not start | Payments |
 | `offers_waiting` | high | Offers wait for an answer | Offers |
 | `offers_expiring` | high | Pending offers run out within 24 hours | Offers |
