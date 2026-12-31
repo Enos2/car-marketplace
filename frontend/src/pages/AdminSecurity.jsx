@@ -93,6 +93,7 @@ export default function AdminSecurity() {
             <Stat label="Admins without two-factor" value={data.adminsWithoutMfa.length} />
             <Stat label="Email changes refused (24h)" value={data.emailChangeFailed24h || 0} hint="Wrong password" />
             <Stat label="Email addresses changed (24h)" value={data.emailChanged24h || 0} />
+            <Stat label="Sign-ups refused (1h)" value={data.signupsRefused1h || 0} hint="Address already registered" />
             <Stat label="Password resets asked (1h)" value={data.resetRequests1h || 0} hint="A sudden jump can mean address testing" />
             <Stat label="Two-factor switched off (24h)" value={data.mfaDisabled24h || 0} />
             <Stat label="Locked out of two-factor (24h)" value={data.mfaLocked24h || 0} hint="After repeated wrong codes" />

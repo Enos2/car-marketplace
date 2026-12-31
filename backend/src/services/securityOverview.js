@@ -36,6 +36,8 @@
 //     email_failing         warn  recent email deliveries keep failing (this server's memory since it started)
 //     signups_burst         warn  30+ new accounts created in the last hour (automatic sign-ups, or a campaign)
 //     listings_burst        warn  20+ new listings created in the last hour (spam, or one account flooding the site)
+//     signup_probing        warn  30+ sign-ups refused in the last hour because the address already has an account
+//                                 (someone is checking which addresses are registered)
 //     reset_flood           warn  30+ password-reset requests in the last hour (someone is mass-testing addresses,
 //                                 or flooding inboxes)
 //     mfa_disabled          warn  5+ two-factor switch-offs in a day (accounts being taken over)
@@ -65,6 +67,7 @@ const THRESHOLDS = Object.freeze({
   paymentsReviewWarn: 3,
   signupsPerHour: 30,
   listingsPerHour: 20,
+  signupsRefusedPerHour: 30,
   resetRequestsPerHour: 30,
   mfaDisabledPerDay: 5,
   mfaLockedPerDay: 3,
@@ -72,7 +75,7 @@ const THRESHOLDS = Object.freeze({
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, signups1h?: number, listings1h?: number, resetRequests1h?: number, mfaDisabled24h?: number, mfaLocked24h?: number, lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, signups1h?: number, listings1h?: number, resetRequests1h?: number, signupsRefused1h?: number, mfaDisabled24h?: number, mfaLocked24h?: number, lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[], topResetIps?: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -236,6 +239,14 @@ function buildWarnings(d) {
       level: 'warn',
       code: 'listings_burst',
       message: `${newListings} new listings were created in the last hour. That is far more than usual. Someone may be flooding the site with spam. Check the newest listings.`,
+    });
+  }
+  const refused = Number(d.signupsRefused1h) || 0;
+  if (refused >= THRESHOLDS.signupsRefusedPerHour) {
+    out.push({
+      level: 'warn',
+      code: 'signup_probing',
+      message: `${refused} sign-ups were refused in the last hour because the address already has an account. Someone may be checking which addresses are registered. Check the sign-in addresses below and the sign-up rate limit.`,
     });
   }
   const resets = Number(d.resetRequests1h) || 0;

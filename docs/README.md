@@ -22,6 +22,7 @@ Start here. Each line says when to open the document.
 | [`WARNINGS.md`](WARNINGS.md) | You see a warning on the admin security page, or a "needs your attention" item on the seller dashboard, and want to know what it means |
 | [`NOTIFICATIONS.md`](NOTIFICATIONS.md) | You want to know which notices exist, who gets them and which can be switched off |
 | [`JOBS.md`](JOBS.md) | You want to know which background jobs run, when, and how to tell one has stopped |
+| [`AUDIT.md`](AUDIT.md) | You are reading the audit log and want to know what an entry means, or which warning reads it |
 
 ## A good first read
 

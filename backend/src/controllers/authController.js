@@ -24,7 +24,8 @@
 //       refresh token, which ends all other sessions immediately.
 //     - Security events are written to the append-only audit log.
 //     - Sign-in and reset attempts for unknown addresses are recorded too
-//       (no email, no account), so guessing against them stays visible.
+//       (no email, no account), so guessing against them stays visible, and
+//       so are sign-ups refused because the address is taken.
 //     - Emails that carry a link (confirm your email, reset your password) and
 //       the security alerts are written in the account's language (English or
 //       Kiswahili); sign-up and "forgot password" accept an optional language.
@@ -223,7 +224,11 @@ const register = asyncHandler(async (req, res) => {
   const { name, email, password, role, phone } = req.body;
 
   const existing = await User.findOne({ email }).lean();
-  if (existing) throw ApiError.conflict('Email already registered');
+  if (existing) {
+    // Recorded without any email, so repeated "is this address registered?" probing shows on the admin security page.
+    await audit(req, null, 'auth.register.refused', null, { reason: 'email-taken' });
+    throw ApiError.conflict('Email already registered');
+  }
   await assertNotBreached(password);
 
   const user = await User.create({
