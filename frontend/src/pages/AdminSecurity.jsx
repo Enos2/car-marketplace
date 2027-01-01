@@ -97,6 +97,12 @@ export default function AdminSecurity() {
             <Stat label="Password resets asked (1h)" value={data.resetRequests1h || 0} hint="A sudden jump can mean address testing" />
             <Stat label="Two-factor switched off (24h)" value={data.mfaDisabled24h || 0} />
             <Stat label="Locked out of two-factor (24h)" value={data.mfaLocked24h || 0} hint="After repeated wrong codes" />
+            <Stat label="Password changes refused (24h)" value={data.passwordChangeFailed24h || 0} hint="Wrong current password" />
+            <Stat label="Password resets finished (24h)" value={data.resetsCompleted24h || 0} />
+            <Stat label="Verification records opened (24h)" value={data.recordsViewed24h || 0} hint="By administrators" />
+            <Stat label="Audit and revenue downloads (24h)" value={data.adminExports24h || 0} />
+            <Stat label="Accounts suspended (24h)" value={data.suspensions24h || 0} />
+            <Stat label="Listings removed (24h)" value={data.removals24h || 0} hint="By administrators" />
           </section>
 
           <section className="mt-8" aria-label="Waiting for a decision">

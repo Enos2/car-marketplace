@@ -30,7 +30,7 @@ function adminCodes() {
   return new Set(buildWarnings({
     failed24h: big, locked24h: big, mfaFailed24h: big, failed7d: big, lockedNow: big, reuseFamilies7d: big,
     emailChangeFailed24h: big, emailChanged24h: big, scamMessages24h: big, reportsWaiting: big, listingsWaiting: big,
-    receiptsWaiting: big, refundsWaiting: big, verificationsWaiting: big, auctionsUnsettled: big, auctionsWaiting: big, paymentsReview: big, auctionsOverdue: big, offersOverdue: big, listingsOverdue: big, promotionsOverdue: big, silentJobs: ['viewing-sweep'], emailFailing: true, signups1h: big, listings1h: big, resetRequests1h: big, signupsRefused1h: big, mfaDisabled24h: big, mfaLocked24h: big, passwordChangeFailed24h: big, resetsCompleted24h: big,
+    receiptsWaiting: big, refundsWaiting: big, verificationsWaiting: big, auctionsUnsettled: big, auctionsWaiting: big, paymentsReview: big, auctionsOverdue: big, offersOverdue: big, listingsOverdue: big, promotionsOverdue: big, silentJobs: ['viewing-sweep'], emailFailing: true, signups1h: big, listings1h: big, resetRequests1h: big, signupsRefused1h: big, mfaDisabled24h: big, mfaLocked24h: big, passwordChangeFailed24h: big, resetsCompleted24h: big, recordsViewed24h: big, adminExports24h: big, suspensions24h: big, removals24h: big,
     adminsWithoutMfa: [{ _id: 1, name: 'x' }], topIps: [{ ip: '1.2.3.4', count: big }],
   }).map((w) => w.code));
 }

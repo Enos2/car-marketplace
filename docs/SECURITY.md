@@ -35,7 +35,7 @@ answer as fast as a small team can, fix the problem, and thank you.
 ## What is protected, and how
 
 | Area | Protection | Guarded by an automatic check |
-|---|---|---|
+| --- | --- | --- |
 | Sign-in | bcrypt passwords, strong password rules, lockout after 5 failures, optional authenticator-app two-factor (required for administrators in production), rotating refresh tokens with theft detection. Sign-in and password-reset answers are the same whether or not an account exists, so they cannot be used to guess who has one | backend tests, `backend/tests/loginUniformity.test.js` |
 | Account alerts | Owners are emailed and notified in the app when their password is changed or reset, two-factor is turned on or off, backup codes are used or replaced, a sign-in comes from a new device, or wrong guesses lock the account (once per streak, so it cannot flood an inbox). The Security page also lists the last 30 security events of the account, with failed attempts highlighted; it shows only fixed labels, the device and a shortened address | `backend/tests/securityAlerts.test.js`, `lockoutAlert.test.js`, `accountActivity.test.js`, `securityRound15.test.js` |
 | Crashed-page reports | When a page crashes in a browser, the site sends the server log only the error name, a short message and the page path (no query string, no hash, long ids replaced). Nothing is stored in the database, nothing about the visitor is sent, at most 3 reports per page load, and the endpoint is rate limited (20 per 10 minutes), cut to fixed lengths, stripped of control characters and passed through the log redaction | `backend/tests/clientErrors.test.js`, `frontend/tests/reportCrash.test.js` |

@@ -65,6 +65,7 @@ const offerExpiryCron = require('./jobs/offerExpiryCron');
 const promotionExpiryCron = require('./jobs/promotionExpiryCron');
 const sellerDigestCron = require('./jobs/sellerDigestCron');
 const buyerDigestCron = require('./jobs/buyerDigestCron');
+const adminDigestCron = require('./jobs/adminDigestCron');
 const { UPLOAD_ROOT } = require('./services/imageService');
 
 const app = express();
@@ -205,6 +206,7 @@ async function start() {
   promotionExpiryCron.start();
   sellerDigestCron.start();
   buyerDigestCron.start();
+  adminDigestCron.start();
 
   let shuttingDown = false;
   const shutdown = async (signal) => {
@@ -219,6 +221,7 @@ async function start() {
     promotionExpiryCron.stop();
     sellerDigestCron.stop();
     buyerDigestCron.stop();
+    adminDigestCron.stop();
 
     // Do not hang forever if a connection refuses to close.
     const force = setTimeout(() => process.exit(1), 10_000);

@@ -15,10 +15,11 @@
 //   review and paid promotions not refunded for over 24 hours, and seller verification
 //   requests waiting over 48 hours auctions won but not settled after 7 days, auctions waiting for approval and payments held for review over 24 hours, and live auctions
 //   not closed 10 minutes after their end time, open offers (pending or countered) 45 minutes past expiry and published listings
-//   3 hours past expiry, and ended promotions not cleared after 45 minutes (numbers only), and the names of background jobs that have gone quiet, and whether recent emails are failing (outcome counts only), and how many accounts and listings were created in the last hour, sign-ups refused in the last hour, password-reset requests in the last hour, and two-factor switch-offs and lock-outs, refused password changes and finished password resets in the last day (numbers only)
+//   3 hours past expiry, and ended promotions not cleared after 45 minutes (numbers only), and the names of background jobs that have gone quiet, and whether recent emails are failing (outcome counts only), and how many accounts and listings were created in the last hour, sign-ups refused in the last hour, password-reset requests in the last hour, and two-factor switch-offs and lock-outs, refused password changes and finished password resets in the last day, and how many private verification records were opened, how many audit-log or revenue downloads were made, and how many accounts were suspended and listings removed by administrators in the last day (numbers only)
 //   and the five addresses with the most failed
 //   sign-ins today and the five with the most password-reset requests in the last hour. Plain warnings come from services/securityOverview.js.
 //   Read-only: it changes nothing. Emails and passwords are never shown.
+//   getOverview() gives the same data to the daily security email (jobs/adminDigestCron.js).
 // =============================================================
 
 'use strict';
@@ -137,6 +138,10 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
   const mfaLocked24h = await count('auth.mfa.locked', d1);
   const passwordChangeFailed24h = await count('auth.password.change.failed', d1);
   const resetsCompleted24h = await count('auth.password.reset', d1);
+  const recordsViewed24h = await count('verification.viewed', d1);
+  const adminExports24h = (await count('audit.exported', d1)) + (await count('admin.revenue.export', d1));
+  const suspensions24h = await count('user.suspend', d1);
+  const removals24h = await count('vehicle.remove', d1);
   const resetIpRows = await AuditLog.aggregate([
     { $match: { action: 'auth.password.reset.requested', createdAt: { $gte: h1 }, ip: { $ne: '' } } },
     { $group: { _id: '$ip', count: { $sum: 1 } } },
@@ -150,7 +155,7 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
   const emailFailing = !!(email && email.failing);
 
   const data = {
-    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, auctionsOverdue, offersOverdue, listingsOverdue, promotionsOverdue, silentJobs, emailFailing, signups1h, listings1h, signupsRefused1h, resetRequests1h, mfaDisabled24h, mfaLocked24h, passwordChangeFailed24h, resetsCompleted24h, emailSent: email ? email.sent : 0, emailFailed: email ? email.failed : 0, lockedNow,
+    failed24h, failed7d, locked24h, mfaFailed24h, emailChangeFailed24h, emailChanged24h, scamMessages24h, reportsWaiting, listingsWaiting, receiptsWaiting, refundsWaiting, verificationsWaiting, auctionsUnsettled, auctionsWaiting, paymentsReview, auctionsOverdue, offersOverdue, listingsOverdue, promotionsOverdue, silentJobs, emailFailing, signups1h, listings1h, signupsRefused1h, resetRequests1h, mfaDisabled24h, mfaLocked24h, passwordChangeFailed24h, resetsCompleted24h, recordsViewed24h, adminExports24h, suspensions24h, removals24h, emailSent: email ? email.sent : 0, emailFailed: email ? email.failed : 0, lockedNow,
     reuseFamilies7d: Array.isArray(reuseFamilies) ? reuseFamilies.length : 0,
     adminsWithoutMfa: admins.map((a) => ({ _id: a._id, name: a.name })),
     topIps: rules.cleanTopIps(ipRows),
@@ -159,11 +164,16 @@ async function gather(now = new Date(), { Report, Vehicle, Viewing, Payment, Sel
   return { ...data, warnings: rules.buildWarnings(data), generatedAt: now };
 }
 
+/** The full overview with every model, for the daily security email (jobs/adminDigestCron.js). */
+function getOverview(now = new Date()) {
+  return gather(now, { Report, Vehicle, Viewing, Payment, SellerProfile, Auction, Offer, JobLock, emailHealth });
+}
+
 const getSecurityOverview = asyncHandler(async (req, res) => {
   res.json({ data: await gather(new Date(), { Report, Vehicle, Viewing, Payment, SellerProfile, Auction, Offer, JobLock, emailHealth }) });
 });
 
-module.exports = { getSecurityOverview, _internal: { gather } };
+module.exports = { getSecurityOverview, getOverview, _internal: { gather } };
 
 // =============================================================
 // END OF FILE: backend/src/controllers/adminSecurityController.js

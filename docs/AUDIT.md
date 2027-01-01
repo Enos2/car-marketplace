@@ -60,7 +60,7 @@ that is not listed here, or when an action listed here no longer exists.
 ## Accounts
 
 | Action | Written when | Read by |
-| --- 6| ---|---|
+| --- | --- | --- |
 | `account.exported` | The owner downloads their data | History only |
 | `account.delete.failed` | Closing an account with a wrong password | History only |
 | `account.deleted` | An account is closed | Nothing (history only) |
@@ -71,11 +71,11 @@ that is not listed here, or when an action listed here no longer exists.
 | --- | --- | --- |
 | `vehicle.approve` | A listing is approved | History only |
 | `vehicle.reject` | A listing is rejected (with the reason) | History only |
-| `vehicle.remove` | A listing is removed (with the reason) | History only |
+| `vehicle.remove` | A listing is removed (with the reason) | `removals_burst` warning |
 | `vehicle.restore` | A removed listing is restored | History only |
 | `vehicle.feature` | A listing is marked featured | History only |
 | `vehicle.unfeature` | A listing stops being featured | History only |
-| `user.suspend` | An account is suspended (with the reason) | History only |
+| `user.suspend` | An account is suspended (with the reason) | `suspensions_burst` warning |
 | `user.reactivate` | A suspended account is reactivated | History only |
 | `report.open` | A report is set back to open | History only |
 | `report.reviewing` | A report is marked as being reviewed | History only |
@@ -87,7 +87,7 @@ that is not listed here, or when an action listed here no longer exists.
 | `auction.reject` | An auction is rejected | History only |
 | `auction.cancel` | An auction is cancelled | History only |
 | `auction.settle` | An ended auction is marked settled | History only |
-| `verification.viewed` | An administrator opens a seller's private verification record | History only |
+| `verification.viewed` | An administrator opens a seller's private verification record | `records_viewed` warning |
 | `verification.approve` | A seller is verified | History only |
 | `verification.reject` | A verification request is rejected (with the reason) | History only |
 | `verification.revoke` | A verified seller loses the badge (with the reason) | History only |
@@ -96,8 +96,8 @@ that is not listed here, or when an action listed here no longer exists.
 | `offer.admin_cancel` | An administrator cancels an open offer | History only |
 | `payment.refunded` | An administrator refunds a payment | History only (the `refunds_waiting` warning reads the payment itself) |
 | `listing.unpromote` | An administrator switches off a seller's promotion (the seller is told) | History only |
-| `admin.revenue.export` | The revenue report is downloaded | History only |
-| `audit.exported` | The audit log is downloaded | History only |
+| `admin.revenue.export` | The revenue report is downloaded | `admin_exports` warning |
+| `audit.exported` | The audit log is downloaded | `admin_exports` warning |
 
 ## Sellers and the system
 

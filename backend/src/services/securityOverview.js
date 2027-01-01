@@ -42,6 +42,11 @@
 //                                 or flooding inboxes)
 //     password_change_failures warn 5+ refused password changes in a day (a stolen session trying to lock the owner out)
 //     resets_completed      warn  15+ password resets finished in a day (accounts may be taken over through email)
+//     records_viewed        warn  20+ private seller verification records opened by administrators in a day
+//                                 (an administrator account may be misused)
+//     admin_exports         warn  5+ audit-log or revenue downloads in a day (data may be taken out)
+//     suspensions_burst     warn  10+ accounts suspended in a day (an administrator account may be misused, or a mistake)
+//     removals_burst        warn  20+ listings removed by administrators in a day (same reasons)
 //     mfa_disabled          warn  5+ two-factor switch-offs in a day (accounts being taken over)
 //     mfa_locked            warn  3+ accounts locked out of two-factor codes in a day (a stolen password in use)
 //     refunds_waiting       warn  1+ paid promotions that could not start and are still not refunded
@@ -75,11 +80,15 @@ const THRESHOLDS = Object.freeze({
   mfaLockedPerDay: 3,
   passwordChangeFailuresPerDay: 5,
   resetsCompletedPerDay: 15,
+  recordsViewedPerDay: 20,
+  adminExportsPerDay: 5,
+  suspensionsPerDay: 10,
+  removalsPerDay: 20,
 });
 
 /**
  * @param {{ failed24h: number, locked24h: number, mfaFailed24h: number, failed7d: number,
- *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, signups1h?: number, listings1h?: number, resetRequests1h?: number, signupsRefused1h?: number, mfaDisabled24h?: number, mfaLocked24h?: number, passwordChangeFailed24h?: number, resetsCompleted24h?: number, lockedNow: number, reuseFamilies7d: number,
+ *           emailChangeFailed24h?: number, emailChanged24h?: number, scamMessages24h?: number, reportsWaiting?: number, listingsWaiting?: number, receiptsWaiting?: number, refundsWaiting?: number, verificationsWaiting?: number, auctionsUnsettled?: number, auctionsWaiting?: number, paymentsReview?: number, auctionsOverdue?: number, offersOverdue?: number, listingsOverdue?: number, promotionsOverdue?: number, silentJobs?: string[], emailFailing?: boolean, signups1h?: number, listings1h?: number, resetRequests1h?: number, signupsRefused1h?: number, mfaDisabled24h?: number, mfaLocked24h?: number, passwordChangeFailed24h?: number, resetsCompleted24h?: number, recordsViewed24h?: number, adminExports24h?: number, suspensions24h?: number, removals24h?: number, lockedNow: number, reuseFamilies7d: number,
  *           adminsWithoutMfa: {_id: any, name: string}[], topIps: {ip: string, count: number}[], topResetIps?: {ip: string, count: number}[] }} d
  */
 function buildWarnings(d) {
@@ -291,6 +300,38 @@ function buildWarnings(d) {
       level: 'warn',
       code: 'resets_completed',
       message: `${resetsDone} password resets were finished in the last 24 hours. That is more than usual and can mean email accounts are being used to take over accounts. Check the audit log.`,
+    });
+  }
+  const viewedRecords = Number(d.recordsViewed24h) || 0;
+  if (viewedRecords >= THRESHOLDS.recordsViewedPerDay) {
+    out.push({
+      level: 'warn',
+      code: 'records_viewed',
+      message: `Administrators opened ${viewedRecords} private seller verification records in the last 24 hours. That is more than usual. An administrator account may be misused. Check the audit log.`,
+    });
+  }
+  const exportsDone = Number(d.adminExports24h) || 0;
+  if (exportsDone >= THRESHOLDS.adminExportsPerDay) {
+    out.push({
+      level: 'warn',
+      code: 'admin_exports',
+      message: `The audit log or the revenue report was downloaded ${exportsDone} times in the last 24 hours. That is more than usual. Data may be taken out through an administrator account. Check the audit log.`,
+    });
+  }
+  const suspended = Number(d.suspensions24h) || 0;
+  if (suspended >= THRESHOLDS.suspensionsPerDay) {
+    out.push({
+      level: 'warn',
+      code: 'suspensions_burst',
+      message: `${suspended} accounts were suspended in the last 24 hours. That is more than usual. An administrator account may be misused, or a mistake is being repeated. Check the audit log.`,
+    });
+  }
+  const removed = Number(d.removals24h) || 0;
+  if (removed >= THRESHOLDS.removalsPerDay) {
+    out.push({
+      level: 'warn',
+      code: 'removals_burst',
+      message: `${removed} listings were removed by administrators in the last 24 hours. That is more than usual. An administrator account may be misused, or a mistake is being repeated. Check the audit log.`,
     });
   }
   const refunds = Number(d.refundsWaiting) || 0;
