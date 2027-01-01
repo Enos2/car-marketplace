@@ -13,7 +13,10 @@
 //   /revenue.csv?days= to download it), the security overview
 //   (GET /security) and the Best match inspector (GET /ranking,
 //   GET /ranking/:id) and the audit trail as a CSV download
-//   (GET /audit-logs.csv?action=&from=&to=).
+//   (GET /audit-logs.csv?action=&from=&to=), and two tools for an account in
+//   danger: POST /users/:id/sign-out (end every session) and POST
+//   /users/:id/unlock (clear a sign-in lockout), each with a written reason,
+//   and GET /users/:id/activity (one account's recent security events).
 // =============================================================
 
 'use strict';
@@ -40,6 +43,8 @@ const { analytics } = require('../controllers/adminAnalyticsController');
 const { listOffers, getOffer, cancelOffer } = require('../controllers/adminOfferController');
 const { listPromotions } = require('../controllers/adminPromotionController');
 const { getSecurityOverview } = require('../controllers/adminSecurityController');
+const { signOutEverywhere, unlockAccount } = require('../controllers/adminAccountSecurityController');
+const { getUserActivity } = require('../controllers/adminAccountActivityController');
 const { listPayments, markRefunded } = require('../controllers/adminPaymentController');
 const { getRevenue, exportRevenueCsv } = require('../controllers/adminRevenueController');
 const { exportAuditLogs } = require('../controllers/adminAuditExportController');
@@ -59,6 +64,10 @@ router.get('/listings', listListings);
 router.patch('/listings/:id/moderate', moderateVehicleRules, validate, moderateVehicle);
 router.get('/users', listUsers);
 router.patch('/users/:id/status', userStatusRules, validate, setUserStatus);
+const reasonRules = [param('id').isMongoId(), body('reason').isString().trim().isLength({ min: 5, max: 300 })];
+router.get('/users/:id/activity', [param('id').isMongoId()], validate, getUserActivity);
+router.post('/users/:id/sign-out', reasonRules, validate, signOutEverywhere);
+router.post('/users/:id/unlock', reasonRules, validate, unlockAccount);
 router.get('/reports', listReports);
 router.patch('/reports/:id', resolveReportRules, validate, resolveReport);
 router.get('/audit-logs', listAuditLogs);
