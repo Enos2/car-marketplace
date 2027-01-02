@@ -47,14 +47,14 @@ code but is missing here, or is listed here but no longer exists.
 | `mfa_disabled` | warn | Two-factor switched off 5+ times in a day | Possible account takeovers; check the audit log (`auth.mfa.disabled`) |
 | `password_change_failures` | warn | 5+ refused password changes in a day (wrong current password) | A stolen session may be trying to lock an owner out; check the audit log (`auth.password.change.failed`) |
 | `resets_completed` | warn | 15+ password resets finished in a day | Email accounts may be used to take over accounts; check the audit log (`auth.password.reset`) |
-| `records_viewed` | warn | Administrators opened 20+ private seller verification records in a day | An administrator account may be misused; check the audit log (`verification.viewed`) to see which administrator |
+| `records_viewed` | warn | Administrators opened 20+ private records in a day (seller verification records and account activity histories together) | An administrator account may be misused; check the audit log (`verification.viewed` and `user.activity.viewed`) to see which administrator |
 | `admin_exports` | warn | 5+ audit-log or revenue downloads in a day | Data may be taken out through an administrator account; check the audit log (`audit.exported`, `admin.revenue.export`) |
 | `suspensions_burst` | warn | 10+ accounts suspended in a day | An administrator account may be misused, or a mistake is being repeated; check the audit log (`user.suspend`) to see which administrator |
 | `removals_burst` | warn | 20+ listings removed by administrators in a day | Same as above; check the audit log (`vehicle.remove`) |
 | `mfa_locked` | warn | 3+ accounts locked out of two-factor codes in a day | Someone knows those passwords; check the audit log (`auth.mfa.locked`) and tell the owners to change them |
 | `refunds_waiting` | warn | A paid promotion could not start and is not refunded after 24 hours | Refund it; money is owed to a seller |
 | `scam_messages` | warn | 10+ chat messages flagged as advance-payment scams in a day | Check the reports and the newest listings |
-| `many_locked` | info | 5+ accounts locked right now | Look for a guessing attack |
+| `many_locked` | info | 5+ accounts locked right now | Look for a guessing attack. On the Users page, the "Locked out" filter lists them |
 
 ## Seller dashboard and Monday email
 

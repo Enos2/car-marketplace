@@ -33,7 +33,7 @@ function Stat({ label, value, hint, to }) {
     </>
   );
   // With "to" the whole card opens the admin page where the work is done.
-  if (to) return <Link to={to} className="card block p-5 hover:shadow-md focus-visible:outline focus-visible:outline-2">{body}</Link>;
+  if (to) return <Link to={to} className="card block p-5 hover:shadow-md focus-visible:outline">{body}</Link>;
   return <div className="card p-5">{body}</div>;
 }
 
@@ -62,7 +62,7 @@ export default function AdminSecurity() {
       <Link to="/admin" className="text-xs font-semibold uppercase tracking-wider text-zinc-500 hover:text-zinc-900">← Admin</Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold text-graphite-900">Security</h1>
-        <button type="button" onClick={load} disabled={loading} className="btn btn-outline !py-2 !px-4">
+        <button type="button" onClick={load} disabled={loading} className="btn btn-outline py-2! px-4!">
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
@@ -99,7 +99,7 @@ export default function AdminSecurity() {
             <Stat label="Locked out of two-factor (24h)" value={data.mfaLocked24h || 0} hint="After repeated wrong codes" />
             <Stat label="Password changes refused (24h)" value={data.passwordChangeFailed24h || 0} hint="Wrong current password" />
             <Stat label="Password resets finished (24h)" value={data.resetsCompleted24h || 0} />
-            <Stat label="Verification records opened (24h)" value={data.recordsViewed24h || 0} hint="By administrators" />
+            <Stat label="Private records opened (24h)" value={data.recordsViewed24h || 0} hint="Verification records and account histories, by administrators" />
             <Stat label="Audit and revenue downloads (24h)" value={data.adminExports24h || 0} />
             <Stat label="Accounts suspended (24h)" value={data.suspensions24h || 0} />
             <Stat label="Listings removed (24h)" value={data.removals24h || 0} hint="By administrators" />

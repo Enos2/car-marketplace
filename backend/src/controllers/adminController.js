@@ -21,6 +21,10 @@
 //     - Administrators cannot suspend administrators or themselves.
 //     - An account the owner has closed ("deleted") cannot be
 //       reactivated; its personal data is already erased.
+//     - The user list can be filtered by role, status, ?locked=1 (locked out
+//       of signing in now) and ?q= (2 to 60 characters, matched inside the name
+//       or email; escaped first); each row says "locked" true or false, never
+//       the time. It is paged (?page=).
 //     - The listing queue can be filtered (?risk=high|medium) and
 //       sorted (?sort=risk) by the advisory risk score, and the
 //       dashboard counts high-risk listings. The score never blocks
@@ -263,16 +267,27 @@ const listUsers = asyncHandler(async (req, res) => {
   const status = one(req.query.status, 20);
   if (role) filter.role = role;
   if (status) filter.status = status;
+  // ?locked=1 lists only accounts locked out of signing in right now.
+  const now = new Date();
+  if (one(req.query.locked, 5) === '1') filter.lockedUntil = { $gt: now };
+  // ?q= looks inside the name and the email. Too short a search (1 character) is ignored.
+  const q = one(req.query.q, 60);
+  if (q.length >= 2) {
+    const rx = new RegExp(escapeRegex(q), 'i');
+    filter.$or = [{ name: rx }, { email: rx }];
+  }
 
-  const [items, total] = await Promise.all([
+  const [rows, total] = await Promise.all([
     User.find(filter)
-      .select('-tokenVersion -failedLoginAttempts -lockedUntil -lastFailedAt')
+      .select('-tokenVersion -failedLoginAttempts -lastFailedAt')
       .sort({ createdAt: -1 })
       .skip(p.skip)
       .limit(p.limit)
       .lean(),
     User.countDocuments(filter),
   ]);
+  // The lock time itself stays private; the list only says whether the account is locked now.
+  const items = rows.map(({ lockedUntil, ...u }) => ({ ...u, locked: Boolean(lockedUntil && new Date(lockedUntil) > now) }));
   res.json(paginatedResponse(items, total, p));
 });
 

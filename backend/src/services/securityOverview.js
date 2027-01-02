@@ -42,7 +42,7 @@
 //                                 or flooding inboxes)
 //     password_change_failures warn 5+ refused password changes in a day (a stolen session trying to lock the owner out)
 //     resets_completed      warn  15+ password resets finished in a day (accounts may be taken over through email)
-//     records_viewed        warn  20+ private seller verification records opened by administrators in a day
+//     records_viewed        warn  20+ private records (seller verification records and account activity histories) opened by administrators in a day
 //                                 (an administrator account may be misused)
 //     admin_exports         warn  5+ audit-log or revenue downloads in a day (data may be taken out)
 //     suspensions_burst     warn  10+ accounts suspended in a day (an administrator account may be misused, or a mistake)
@@ -307,7 +307,7 @@ function buildWarnings(d) {
     out.push({
       level: 'warn',
       code: 'records_viewed',
-      message: `Administrators opened ${viewedRecords} private seller verification records in the last 24 hours. That is more than usual. An administrator account may be misused. Check the audit log.`,
+      message: `Administrators opened ${viewedRecords} private records (seller verification records or account activity histories) in the last 24 hours. That is more than usual. An administrator account may be misused. Check the audit log.`,
     });
   }
   const exportsDone = Number(d.adminExports24h) || 0;

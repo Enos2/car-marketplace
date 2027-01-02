@@ -78,7 +78,7 @@ that is not listed here, or when an action listed here no longer exists.
 | `user.suspend` | An account is suspended (with the reason) | `suspensions_burst` warning |
 | `user.reactivate` | A suspended account is reactivated | History only |
 | `user.signout` | An administrator ends every session of an account (with the reason; the owner is not shown it) | History only |
-| `user.activity.viewed` | An administrator opens one account's security activity (no reason is asked; the entry records who looked) | History only |
+| `user.activity.viewed` | An administrator opens one account's security activity (no reason is asked; the entry records who looked) | `records_viewed` warning |
 | `user.unlock` | An administrator clears an account's sign-in lockout (with the reason, and whether it was locked) | History only |
 | `report.open` | A report is set back to open | History only |
 | `report.reviewing` | A report is marked as being reviewed | History only |

@@ -30,7 +30,7 @@ test('opened verification records warn at 20 in a day, not below', () => {
   assert.deepEqual(buildWarnings({ ...base }), []);
   const w = buildWarnings({ ...base, recordsViewed24h: 20 });
   assert.deepEqual(w.map((x) => [x.code, x.level]), [['records_viewed', 'warn']]);
-  assert.match(w[0].message, /^Administrators opened 20 private seller verification records/);
+  assert.match(w[0].message, /^Administrators opened 20 private records \(seller verification records or account activity histories\)/);
 });
 
 test('audit and revenue downloads warn at 5 in a day, not below', () => {
@@ -42,13 +42,14 @@ test('audit and revenue downloads warn at 5 in a day, not below', () => {
   assert.doesNotMatch(w[0].message, /@/);
 });
 
-test('the overview counts the views, and adds both kinds of download together', async () => {
+test('the overview counts record and account-history views together, and adds both kinds of download together', async () => {
   const now = new Date('2027-01-01T07:00:00Z');
   const seen = [];
   const orig = { ac: AuditLog.countDocuments, aa: AuditLog.aggregate, uc: User.countDocuments, uf: User.find, rd: RefreshToken.distinct, mc: Message.countDocuments };
   AuditLog.countDocuments = async (q) => {
     seen.push(q);
-    if (q.action === 'verification.viewed') return 25;
+    if (q.action === 'verification.viewed') return 20;
+    if (q.action === 'user.activity.viewed') return 5;
     if (q.action === 'audit.exported') return 3;
     if (q.action === 'admin.revenue.export') return 4;
     return 0;
@@ -65,7 +66,7 @@ test('the overview counts the views, and adds both kinds of download together', 
     const codes = out.warnings.map((w) => w.code);
     assert.ok(codes.includes('records_viewed'));
     assert.ok(codes.includes('admin_exports'));
-    for (const a of ['verification.viewed', 'audit.exported', 'admin.revenue.export']) {
+    for (const a of ['verification.viewed', 'user.activity.viewed', 'audit.exported', 'admin.revenue.export']) {
       const q = seen.find((x) => x.action === a);
       assert.equal(q.createdAt.$gte.getTime(), now.getTime() - 24 * 3600000);
     }

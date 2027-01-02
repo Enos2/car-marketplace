@@ -8,7 +8,9 @@
 //   clear a sign-in lockout (each of the last two asks for a written reason
 //   that goes into the audit log), and open an account's recent security
 //   activity (its own sign-in and password events, and what administrators did
-//   on it; every look is recorded in the audit log). Filter by role and status.
+//   on it; every look is recorded in the audit log). Filter by role, status and
+//   "locked out now" (locked accounts also carry a Locked badge), search by
+//   name or email, and page through the list 50 at a time.
 // =============================================================
 
 import { Fragment, useEffect, useState } from 'react';
@@ -21,8 +23,13 @@ export default function AdminUsers() {
   const [params, setParams] = useSearchParams();
   const role = params.get('role') || '';
   const status = params.get('status') || '';
+  const locked = params.get('locked') === '1';
+  const q = params.get('q') || '';
+  const page = Math.max(parseInt(params.get('page'), 10) || 1, 1);
 
   const [items, setItems] = useState([]);
+  const [pager, setPager] = useState({ page: 1, pages: 1, total: 0 });
+  const [text, setText] = useState(q);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -32,11 +39,14 @@ export default function AdminUsers() {
     setLoading(true);
     setError(null);
     try {
-      const q = { limit: 50 };
-      if (role) q.role = role;
-      if (status) q.status = status;
-      const r = await api.get('/admin/users', { params: q });
+      const query = { limit: 50, page };
+      if (role) query.role = role;
+      if (status) query.status = status;
+      if (locked) query.locked = '1';
+      if (q) query.q = q;
+      const r = await api.get('/admin/users', { params: query });
       setItems(r.data.data || []);
+      setPager(r.data.pagination || { page, pages: 1, total: (r.data.data || []).length });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -45,7 +55,7 @@ export default function AdminUsers() {
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { load(); }, [role, status]);
+  useEffect(() => { load(); }, [role, status, locked, q, page]);
 
   function setFilter(next) {
     const p = new URLSearchParams(params);
@@ -55,7 +65,24 @@ export default function AdminUsers() {
     if (next.status !== undefined) {
       if (next.status) p.set('status', next.status); else p.delete('status');
     }
+    if (next.locked !== undefined) {
+      if (next.locked) p.set('locked', '1'); else p.delete('locked');
+    }
+    if (next.q !== undefined) {
+      if (next.q) p.set('q', next.q); else p.delete('q');
+    }
+    // Any change of filter or search starts again from the first page.
+    if (next.page !== undefined) {
+      if (next.page > 1) p.set('page', String(next.page)); else p.delete('page');
+    } else {
+      p.delete('page');
+    }
     setParams(p);
+  }
+
+  function search(e) {
+    e.preventDefault();
+    setFilter({ q: text.trim() });
   }
 
   async function setStatus_(id, next) {
@@ -111,16 +138,34 @@ export default function AdminUsers() {
       <h1 className="mt-2 text-3xl font-extrabold text-zinc-900">Users</h1>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <Chip active={!role && !status} onClick={() => setFilter({ role: '', status: '' })}>All</Chip>
+        <Chip active={!role && !status && !locked && !q} onClick={() => { setText(''); setFilter({ role: '', status: '', locked: false, q: '' }); }}>All</Chip>
         {ROLES.map((r) => (
           <Chip key={r} active={role === r} onClick={() => setFilter({ role: r })}>{r}</Chip>
         ))}
         <Chip active={status === 'suspended'} onClick={() => setFilter({ status: 'suspended' })}>Suspended</Chip>
+        <Chip active={locked} onClick={() => setFilter({ locked: !locked })}>Locked out</Chip>
       </div>
+
+      <form onSubmit={search} className="mt-4 flex max-w-md gap-2" role="search">
+        <input
+          type="search"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={60}
+          placeholder="Search name or email (2+ letters)"
+          aria-label="Search users by name or email"
+          className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
+        />
+        <button type="submit" className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white">Search</button>
+      </form>
 
       {loading && <p className="mt-8 text-sm text-zinc-500">Loading…</p>}
       {error && (
         <div className="mt-8 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>
+      )}
+
+      {!loading && !error && items.length === 0 && (
+        <p className="mt-8 text-sm text-zinc-500">No users match.</p>
       )}
 
       {items.length > 0 && (
@@ -152,6 +197,11 @@ export default function AdminUsers() {
                     }`}>
                       {u.status}
                     </span>
+                    {u.locked && (
+                      <span className="ml-2 text-xs font-semibold uppercase tracking-wider rounded px-2 py-1 bg-amber-100 text-amber-800">
+                        Locked
+                      </span>
+                    )}
                   </td>
                   <td className="px-5 py-4 text-right space-x-4">
                     {u.status !== 'deleted' && (
@@ -208,6 +258,28 @@ export default function AdminUsers() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {pager.pages > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm text-zinc-600">
+          <button
+            type="button"
+            disabled={loading || pager.page <= 1}
+            onClick={() => setFilter({ page: pager.page - 1 })}
+            className="text-xs font-semibold uppercase tracking-wider disabled:opacity-40"
+          >
+            ← Previous
+          </button>
+          <span>Page {pager.page} of {pager.pages} · {pager.total} users</span>
+          <button
+            type="button"
+            disabled={loading || pager.page >= pager.pages}
+            onClick={() => setFilter({ page: pager.page + 1 })}
+            className="text-xs font-semibold uppercase tracking-wider disabled:opacity-40"
+          >
+            Next →
+          </button>
         </div>
       )}
     </div>
