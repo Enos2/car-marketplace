@@ -17,6 +17,9 @@
 //   have stopped, plus new accounts and listings in the last hour, where a sudden
 //   jump means automatic sign-ups or spam); each linked card opens the admin page where the work is
 //   done. Read-only; emails are never shown.
+//   Many number cards open the page that explains them: the locked accounts and
+//   administrators open the Users list, and each count taken from the audit log
+//   opens the audit log already filtered to that action.
 //   Uses GET /api/admin/security.
 // =============================================================
 
@@ -85,24 +88,24 @@ export default function AdminSecurity() {
           </section>
 
           <section className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-3" aria-label="Numbers">
-            <Stat label="Failed sign-ins (24h)" value={data.failed24h} hint={`${data.failed7d.toLocaleString('en-KE')} in 7 days`} />
+            <Stat to="/admin/audit-logs?action=auth.login.failed" label="Failed sign-ins (24h)" value={data.failed24h} hint={`${data.failed7d.toLocaleString('en-KE')} in 7 days`} />
             <Stat label="Blocked while locked (24h)" value={data.locked24h} hint="Attempts on locked accounts" />
-            <Stat label="Failed two-factor codes (24h)" value={data.mfaFailed24h} />
-            <Stat label="Accounts locked now" value={data.lockedNow} />
+            <Stat to="/admin/audit-logs?action=auth.mfa.failed" label="Failed two-factor codes (24h)" value={data.mfaFailed24h} />
+            <Stat to="/admin/users?locked=1" label="Accounts locked now" value={data.lockedNow} />
             <Stat label="Sessions ended for token reuse (7d)" value={data.reuseFamilies7d} hint="An old token was used again" />
-            <Stat label="Admins without two-factor" value={data.adminsWithoutMfa.length} />
-            <Stat label="Email changes refused (24h)" value={data.emailChangeFailed24h || 0} hint="Wrong password" />
+            <Stat to="/admin/users?role=admin" label="Admins without two-factor" value={data.adminsWithoutMfa.length} />
+            <Stat to="/admin/audit-logs?action=auth.email.change.failed" label="Email changes refused (24h)" value={data.emailChangeFailed24h || 0} hint="Wrong password" />
             <Stat label="Email addresses changed (24h)" value={data.emailChanged24h || 0} />
-            <Stat label="Sign-ups refused (1h)" value={data.signupsRefused1h || 0} hint="Address already registered" />
-            <Stat label="Password resets asked (1h)" value={data.resetRequests1h || 0} hint="A sudden jump can mean address testing" />
-            <Stat label="Two-factor switched off (24h)" value={data.mfaDisabled24h || 0} />
-            <Stat label="Locked out of two-factor (24h)" value={data.mfaLocked24h || 0} hint="After repeated wrong codes" />
-            <Stat label="Password changes refused (24h)" value={data.passwordChangeFailed24h || 0} hint="Wrong current password" />
-            <Stat label="Password resets finished (24h)" value={data.resetsCompleted24h || 0} />
-            <Stat label="Private records opened (24h)" value={data.recordsViewed24h || 0} hint="Verification records and account histories, by administrators" />
-            <Stat label="Audit and revenue downloads (24h)" value={data.adminExports24h || 0} />
-            <Stat label="Accounts suspended (24h)" value={data.suspensions24h || 0} />
-            <Stat label="Listings removed (24h)" value={data.removals24h || 0} hint="By administrators" />
+            <Stat to="/admin/audit-logs?action=auth.register.refused" label="Sign-ups refused (1h)" value={data.signupsRefused1h || 0} hint="Address already registered" />
+            <Stat to="/admin/audit-logs?action=auth.password.reset.requested" label="Password resets asked (1h)" value={data.resetRequests1h || 0} hint="A sudden jump can mean address testing" />
+            <Stat to="/admin/audit-logs?action=auth.mfa.disabled" label="Two-factor switched off (24h)" value={data.mfaDisabled24h || 0} />
+            <Stat to="/admin/audit-logs?action=auth.mfa.locked" label="Locked out of two-factor (24h)" value={data.mfaLocked24h || 0} hint="After repeated wrong codes" />
+            <Stat to="/admin/audit-logs?action=auth.password.change.failed" label="Password changes refused (24h)" value={data.passwordChangeFailed24h || 0} hint="Wrong current password" />
+            <Stat to="/admin/audit-logs?action==auth.password.reset" label="Password resets finished (24h)" value={data.resetsCompleted24h || 0} />
+            <Stat to="/admin/audit-logs?action=verification.viewed,user.activity.viewed" label="Private records opened (24h)" value={data.recordsViewed24h || 0} hint="Verification records and account histories, by administrators" />
+            <Stat to="/admin/audit-logs?action=audit.exported,admin.revenue.export" label="Audit and revenue downloads (24h)" value={data.adminExports24h || 0} />
+            <Stat to="/admin/audit-logs?action=user.suspend" label="Accounts suspended (24h)" value={data.suspensions24h || 0} />
+            <Stat to="/admin/audit-logs?action=vehicle.remove" label="Listings removed (24h)" value={data.removals24h || 0} hint="By administrators" />
           </section>
 
           <section className="mt-8" aria-label="Waiting for a decision">

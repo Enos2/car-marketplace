@@ -8,6 +8,10 @@
 //       with the text given, createdAt between two dates (YYYY-MM-DD, whole
 //       days, Nairobi is not applied: dates are read as UTC days). A bad date
 //       is a 400 error, never ignored silently.
+//       The action box may hold up to 6 terms separated by commas (any one
+//       may match), and a term that begins with "=" must match the whole
+//       action name: "=auth.password.reset" does not also find
+//       "auth.password.reset.requested". Every term is escaped first.
 //     - buildAuditCsv(logs)  one line per entry: time (ISO), actor email,
 //       actor name, action, target type, target id, ip and details (the
 //       metadata as JSON, cut at 500 characters).
@@ -37,10 +41,31 @@ function parseDay(v, name) {
   return d;
 }
 
+const MAX_TERMS = 6;
+const MAX_TERM_LENGTH = 60;
+
+/** "a, =b.c" -> /^(?:a|b\.c$)/ or null when no usable term is left. */
+function actionPattern(text) {
+  if (typeof text !== 'string') return null;
+  const parts = text
+    .slice(0, 400)
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, MAX_TERMS)
+    .map((t) => {
+      const exact = t.startsWith('=');
+      const body = (exact ? t.slice(1) : t).trim().slice(0, MAX_TERM_LENGTH);
+      return body ? escapeRegex(body) + (exact ? '$' : '') : '';
+    })
+    .filter(Boolean);
+  return parts.length ? new RegExp(`^(?:${parts.join('|')})`) : null;
+}
+
 function buildFilter({ action, from, to } = {}) {
   const filter = {};
-  const a = typeof action === 'string' ? action.trim().slice(0, 60) : '';
-  if (a) filter.action = new RegExp(`^${escapeRegex(a)}`);
+  const pattern = actionPattern(action);
+  if (pattern) filter.action = pattern;
   const start = parseDay(from, 'from');
   const end = parseDay(to, 'to');
   if (start && end && end < start) throw ApiError.badRequest('to must not be before from');

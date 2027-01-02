@@ -5,18 +5,24 @@
 // Purpose:
 //   Admin overview. Stats + links to queues (listings, users, reports,
 //   verification, reviews, offers, promotions, payments, revenue, Best match
-//   ranking, security, analytics, audit log).
+//   ranking, security, analytics, audit log). At the top, one line from the
+//   security page: how many warnings need attention (numbers only; the text
+//   of a warning is never copied here) and, when there are any, how many
+//   accounts are locked out, linking to the filtered user list. If the
+//   security numbers cannot be loaded the line is simply left out.
 // =============================================================
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../services/api';
+import api, { adminApi } from '../services/api';
+import { summariseWarnings } from '../utils/securitySummary';
 import Reveal from '../components/Reveal';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [security, setSecurity] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -25,6 +31,11 @@ export default function AdminDashboard() {
       .then((r) => { if (!cancelled) setStats(r.data.data); })
       .catch((e) => { if (!cancelled) setError(e.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
+    // The security line is a bonus: if it fails, the dashboard still works.
+    adminApi
+      .security()
+      .then((r) => { if (!cancelled) setSecurity(summariseWarnings(r.data.warnings, r.data.lockedNow)); })
+      .catch(() => {});
     return () => { cancelled = true; };
   }, []);
 
@@ -44,6 +55,32 @@ export default function AdminDashboard() {
       )}
 
       {loading && <p className="mt-8 text-sm text-zinc-500">Loading…</p>}
+
+      {security && (
+        <div
+          role="status"
+          className={`mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 text-sm ${
+            security.tone === 'warn'
+              ? 'border-amber-300 bg-amber-50 text-amber-900'
+              : security.tone === 'info'
+                ? 'border-sky-200 bg-sky-50 text-sky-900'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+          }`}
+        >
+          <span>
+            <strong>Security:</strong> {security.text}.
+            {security.locked > 0 && (
+              <>
+                {' '}
+                <Link to="/admin/users?locked=1" className="underline">
+                  {security.locked} {security.locked === 1 ? 'account is' : 'accounts are'} locked out
+                </Link>.
+              </>
+            )}
+          </span>
+          <Link to="/admin/security" className="font-semibold underline">Open security page</Link>
+        </div>
+      )}
 
       {stats && (
         <>

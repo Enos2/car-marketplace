@@ -25,6 +25,8 @@
 //       of signing in now) and ?q= (2 to 60 characters, matched inside the name
 //       or email; escaped first); each row says "locked" true or false, never
 //       the time. It is paged (?page=).
+//     - The audit log list takes the same filter as its CSV download (action
+//       prefix and a day range) and is paged (?page=).
 //     - The listing queue can be filtered (?risk=high|medium) and
 //       sorted (?sort=risk) by the advisory risk score, and the
 //       dashboard counts high-risk listings. The score never blocks
@@ -56,6 +58,7 @@ const { supportHint } = require('../services/supportContact');
 const { messagesFor } = require('../services/securityMessages');
 const { languageOf } = require('../services/languagePrefs');
 const { notifyMatchingSavedSearches } = require('../services/alertService');
+const { buildFilter: auditFilter } = require('../services/auditCsv');
 
 // Which source states each action may start from.
 const VEHICLE_TRANSITIONS = {
@@ -402,9 +405,9 @@ const resolveReport = asyncHandler(async (req, res) => {
 
 const listAuditLogs = asyncHandler(async (req, res) => {
   const p = parsePagination(req.query);
-  const filter = {};
-  const action = one(req.query.action, 60);
-  if (action) filter.action = new RegExp(`^${escapeRegex(action)}`);
+  // Same filter as the CSV download: action starts with the text, and an optional
+  // day range (?from= and ?to=, YYYY-MM-DD). A bad date is a 400, never ignored.
+  const filter = auditFilter({ action: req.query.action, from: req.query.from, to: req.query.to });
 
   const [items, total] = await Promise.all([
     AuditLog.find(filter)

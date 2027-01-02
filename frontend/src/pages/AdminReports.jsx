@@ -5,32 +5,40 @@
 // PROJECT: Rotavo Motors
 // =============================================================
 // Purpose:
-//   Buyer-submitted reports on vehicles or users.
+//   Buyer-submitted reports on vehicles or users, 50 a page (the page number is
+//   kept in the address, so the back button and a reload keep your place).
 // =============================================================
 
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
+import Pagination from '../components/Pagination';
 
 const FILTERS = ['open', 'reviewing', 'resolved', 'dismissed'];
 
 export default function AdminReports() {
   const [params, setParams] = useSearchParams();
   const status = params.get('status') || 'open';
+  const page = Math.max(parseInt(params.get('page'), 10) || 1, 1);
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [pages, setPages] = useState(1);
 
   async function load() {
     setLoading(true);
     setError(null);
     try {
-      const q = { limit: 50 };
+      const q = { limit: 50, page };
       if (status) q.status = status;
       const r = await api.get('/admin/reports', { params: q });
-      setItems(r.data.data || []);
+      const rows = r.data.data || [];
+      // The last report on a later page was just dealt with: step back one page.
+      if (rows.length === 0 && page > 1) { goToPage(page - 1); return; }
+      setItems(rows);
+      setPages((r.data.pagination && r.data.pagination.pages) || 1);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -38,11 +46,18 @@ export default function AdminReports() {
     }
   }
 
-  useEffect(() => { load(); }, [status]);
+  useEffect(() => { load(); }, [status, page]);
 
   function setFilter(s) {
     const p = new URLSearchParams(params);
     if (s) p.set('status', s); else p.delete('status');
+    p.delete('page');
+    setParams(p);
+  }
+
+  function goToPage(n) {
+    const p = new URLSearchParams(params);
+    if (n > 1) p.set('page', String(n)); else p.delete('page');
     setParams(p);
   }
 
@@ -131,6 +146,8 @@ export default function AdminReports() {
           </li>
         ))}
       </ul>
+
+      {pages > 1 && <div className="mt-6"><Pagination page={page} pages={pages} onChange={goToPage} /></div>}
     </div>
   );
 }

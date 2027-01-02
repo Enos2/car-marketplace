@@ -5,12 +5,14 @@
 // =============================================================
 // Purpose:
 //   Moderation queue. Approve, reject, remove, feature,
-//   restore. Filter by status and featured flag.
+//   restore. Filter by status and featured flag, 50 a page (the page number is
+//   kept in the address, so the back button and a reload keep your place).
 // =============================================================
 
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
+import Pagination from '../components/Pagination';
 import { formatPrice } from '../utils/formatPrice';
 
 const STATUS_STYLE = {
@@ -30,11 +32,13 @@ export default function AdminListings() {
   const [params, setParams] = useSearchParams();
   const status = params.get('status') || '';
   const featured = params.get('featured') || '';
+  const page = Math.max(parseInt(params.get('page'), 10) || 1, 1);
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [pages, setPages] = useState(1);
 
   async function load() {
     setLoading(true);
@@ -44,8 +48,12 @@ export default function AdminListings() {
       if (status) query.status = status;
       if (featured === 'true') query.featured = 'true';
       if (featured === 'false') query.featured = 'false';
-      const r = await api.get('/admin/listings', { params: { ...query, limit: 50 } });
-      setItems(r.data.data || []);
+      const r = await api.get('/admin/listings', { params: { ...query, limit: 50, page } });
+      const rows = r.data.data || [];
+      // The last listing on a later page was just moderated away: step back one page.
+      if (rows.length === 0 && page > 1) { goToPage(page - 1); return; }
+      setItems(rows);
+      setPages((r.data.pagination && r.data.pagination.pages) || 1);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -54,7 +62,7 @@ export default function AdminListings() {
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { load(); }, [status, featured]);
+  useEffect(() => { load(); }, [status, featured, page]);
 
   async function action(id, act) {
     let reason = '';
@@ -80,6 +88,13 @@ export default function AdminListings() {
     if (next.featured !== undefined) {
       if (next.featured) p.set('featured', next.featured); else p.delete('featured');
     }
+    p.delete('page');
+    setParams(p);
+  }
+
+  function goToPage(n) {
+    const p = new URLSearchParams(params);
+    if (n > 1) p.set('page', String(n)); else p.delete('page');
     setParams(p);
   }
 
@@ -185,6 +200,8 @@ export default function AdminListings() {
           </table>
         </div>
       )}
+
+      {pages > 1 && <div className="mt-6"><Pagination page={page} pages={pages} onChange={goToPage} /></div>}
     </div>
   );
 }
